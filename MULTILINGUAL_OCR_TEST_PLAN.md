@@ -2,7 +2,7 @@
 
 ## Current status
 
-The invoice service selects OCR by file type: [36mGLM-OCR[0m for images, [36mDocling[0m for PDFs, then [36mGLiNER[0m for field extraction. The existing invoice-service tests stub the SIE client; they check mapping and validation behavior, not real OCR quality by language. No language-specific benchmark has been run, so this project currently makes **no verified language-coverage claim**.
+The invoice service selects OCR by file type: `GLM-OCR` for images, `Docling` for PDFs, then `GLiNER` for field extraction. The existing invoice-service tests stub the SIE client; they check mapping and validation behavior, not real OCR quality by language. No language-specific benchmark has been run, so this project currently makes **no verified language-coverage claim**.
 
 The target workflow is automatic language/script detection with a manual override, source text and image evidence preserved for review, deterministic amount/date/GST checks, and owner approval before saving. These are target behaviors, not a claim that the current app already implements language detection or language-specific accuracy.
 
