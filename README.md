@@ -175,6 +175,9 @@ Latest recorded verification: **2026-12-02**.
 
 Read the [full page-by-page test report](TEST_REPORT.md) for inputs, actions, expected proof, and limitations.
 
+
+Run `pnpm test:report` in the configured Replit workspace to regenerate the Markdown report and PDF.
+
 ## Checks
 
 ```sh
