@@ -74,6 +74,14 @@ SIE suggestions are aids for review, not financial, legal, medical, or employmen
 
 Without SIE or WhatsApp configuration, keep those live actions disabled and describe them as setup-dependent; do not present a simulated send as a real message.
 
+## Indian-language invoice OCR coverage
+
+**Current status: no language has a verified coverage claim yet.** The invoice service selects OCR by file type (GLM-OCR for images and Docling for PDFs), then extracts fields from recognized text with GLiNER. Existing SIE tests use a stub client; they do not benchmark real OCR per language.
+
+The planned approach is automatic language/script detection with a manual override, preservation of original text, deterministic validation of dates and Indian currency/tax totals, and owner review of uncertain fields. These are target behaviors, not claims that language detection or language-specific accuracy is already implemented.
+
+See the [multilingual OCR test plan and 23-language status matrix](MULTILINGUAL_OCR_TEST_PLAN.md). Every language remains **Not evaluated** until real, language-labeled results are recorded.
+
 ## SIE components
 
 The server uses the SIE SDK and a server-side `SIE_API_KEY`. Current specialist tasks include:
