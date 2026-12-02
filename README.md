@@ -24,6 +24,7 @@ Existing GST and accounting products can record or file transactions, but the wo
 ### Invoice intake and follow-up
 
 - Create an invoice manually or provide an image, PDF, audio note, or pasted text for SIE extraction.
+- Detect likely scripts after recognition and let the owner choose a language hint before extraction or rerun field extraction from the preserved text.
 - Review and correct extracted fields before approving an invoice.
 - Receive paired-owner WhatsApp invoice messages through a verified Meta webhook; supported image/PDF content is fetched for extraction and not retained as a media file.
 - Schedule a WhatsApp reminder for the date and time the owner chooses. Sending stays paused until the provider credentials, approved reminder template, and recipient opt-in are configured.
@@ -78,7 +79,7 @@ Without SIE or WhatsApp configuration, keep those live actions disabled and desc
 
 **Current status: no language has a verified coverage claim yet.** The invoice service selects OCR by file type (GLM-OCR for images and Docling for PDFs), then extracts fields from recognized text with GLiNER. Existing SIE tests use a stub client; they do not benchmark real OCR per language.
 
-The planned approach is automatic language/script detection with a manual override, preservation of original text, deterministic validation of dates and Indian currency/tax totals, and owner review of uncertain fields. These are target behaviors, not claims that language detection or language-specific accuracy is already implemented.
+The app now applies a Unicode-script heuristic to recognized text, identifies a likely language only when the detected script maps to one candidate, and shows candidate languages for shared scripts such as Devanagari, Bengali, and Arabic-derived text. Owners can choose English or any of the 22 scheduled Indian languages as a field-extraction hint and rerun extraction from the recognized source text. The hint does not change the OCR model, and it is not a language classifier or proof of accuracy.
 
 See the [multilingual OCR test plan and 23-language status matrix](MULTILINGUAL_OCR_TEST_PLAN.md). Every language remains **Not evaluated** until real, language-labeled results are recorded.
 
@@ -173,11 +174,11 @@ Template names must match templates approved in Meta. The manager-report templat
 
 ## Test results and proof
 
-Latest recorded verification: **2026-12-02**.
+Latest recorded verification: **2026-12-03**.
 
 - **Route smoke:** 19/19 routes returned the app shell successfully; this does not verify authenticated page interactions.
-- **Mock workflows:** 19 per-page scenarios are documented in [TEST_REPORT.md](TEST_REPORT.md). The mock run made zero SIE calls, sent no external messages or calls, and changed no records.
-- **API service tests:** 39 passed.
+- **Mock workflows:** 19 per-page scenarios are documented in [TEST_REPORT.md](TEST_REPORT.md), including an ambiguous-script and owner-override example. The mock run made zero SIE calls, sent no external messages or calls, and changed no records.
+- **API service tests:** 47 passed, including script-heuristic and manual-hint tests.
 - **Automated checks:** 5/5 passed across mock-contract tests, API tests, workspace typecheck, and web/API production builds.
 - **Live SIE:** not run. The mock scenarios are fixtures, not live model output or proof of model accuracy.
 

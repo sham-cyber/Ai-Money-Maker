@@ -1,12 +1,12 @@
 # Ai Money Maker Test Report
 
-Generated: 2026-12-02T17:20:04.321Z
+Generated: 2026-12-02T18:45:22.442Z
 
 ## Summary
 
 - Page routes checked: 19/19 returned a successful SPA shell response.
 - Mock scenarios simulated: 19; SIE calls: 0; external side effects: 0; records changed: 0.
-- API test cases reported by Node: 39.
+- API test cases reported by Node: 47.
 - Build/typecheck commands passed: 5/5.
 - API health: PASS (HTTP 200).
 
@@ -157,10 +157,10 @@ Exit code: 0
 ### 11. Invoice capture (`/invoices/new`)
 
 - Route smoke: **PASS** — HTTP 200; SPA route shell pass.
-- Workflow: The owner captures an invoice from text or a document.
-- Input: Sample text: Invoice 104, total ₹1,180, dated 02/12/2026.
-- Action: Mock an editable extraction suggestion while keeping the source text.
-- Proof/result: Suggested fields are review-only; no invoice is saved.
+- Workflow: The owner captures an invoice, checks its language hint, and reviews extracted fields.
+- Input: Mock OCR text uses Devanagari and could be Hindi or Marathi.
+- Action: Show both language candidates; the owner may select Marathi and re-run field extraction.
+- Proof/result: The override guides extraction while the source text stays available; this mock does not measure OCR accuracy or save an invoice.
 - Mock safety: 0 SIE calls, 0 external side effects, 0 records changed.
 - Coverage note: route shell only; authenticated interaction was not run in this browser session.
 

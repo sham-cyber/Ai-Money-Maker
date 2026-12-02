@@ -389,6 +389,67 @@ export interface MarkInvoicePaidInput {
   note?: string;
 }
 
+export type InvoiceLanguageCode = typeof InvoiceLanguageCode[keyof typeof InvoiceLanguageCode];
+
+
+export const InvoiceLanguageCode = {
+  en: 'en',
+  as: 'as',
+  bn: 'bn',
+  brx: 'brx',
+  doi: 'doi',
+  gu: 'gu',
+  hi: 'hi',
+  kn: 'kn',
+  ks: 'ks',
+  kok: 'kok',
+  mai: 'mai',
+  ml: 'ml',
+  mni: 'mni',
+  mr: 'mr',
+  ne: 'ne',
+  or: 'or',
+  pa: 'pa',
+  sa: 'sa',
+  sat: 'sat',
+  sd: 'sd',
+  ta: 'ta',
+  te: 'te',
+  ur: 'ur',
+} as const;
+
+export type InvoiceLanguageDetectionStatus = typeof InvoiceLanguageDetectionStatus[keyof typeof InvoiceLanguageDetectionStatus];
+
+
+export const InvoiceLanguageDetectionStatus = {
+  detected: 'detected',
+  ambiguous: 'ambiguous',
+  mixed: 'mixed',
+  insufficient_text: 'insufficient_text',
+  manual_override: 'manual_override',
+} as const;
+
+export type InvoiceLanguageDetectionMethod = typeof InvoiceLanguageDetectionMethod[keyof typeof InvoiceLanguageDetectionMethod];
+
+
+export const InvoiceLanguageDetectionMethod = {
+  script_heuristic: 'script_heuristic',
+  manual_override: 'manual_override',
+  none: 'none',
+} as const;
+
+export interface InvoiceLanguageDetection {
+  /** @nullable */
+  selectedLanguage: string | null;
+  /** @nullable */
+  detectedLanguage: string | null;
+  /** @nullable */
+  script: string | null;
+  candidateLanguages: InvoiceLanguageCode[];
+  status: InvoiceLanguageDetectionStatus;
+  method: InvoiceLanguageDetectionMethod;
+}
+
 export interface InvoiceExtractInput {
   /**
      * @minLength 1
@@ -396,6 +457,7 @@ export interface InvoiceExtractInput {
      */
   sourceText: string;
   sourceChannel: InvoiceSourceChannel;
+  languageHint?: InvoiceLanguageCode;
 }
 
 export type InvoiceDocumentUploadContentType = typeof InvoiceDocumentUploadContentType[keyof typeof InvoiceDocumentUploadContentType];
@@ -415,6 +477,7 @@ export interface InvoiceDocumentUpload {
      * @maxLength 7000000
      */
   base64: string;
+  languageHint?: InvoiceLanguageCode;
 }
 
 export type InvoiceAudioUploadFormat = typeof InvoiceAudioUploadFormat[keyof typeof InvoiceAudioUploadFormat];
@@ -437,6 +500,7 @@ export interface InvoiceAudioUpload {
      * @maxLength 7000000
      */
   base64: string;
+  languageHint?: InvoiceLanguageCode;
 }
 
 export interface InvoiceExtractedFields {
@@ -465,12 +529,14 @@ export interface InvoiceAudioExtractResult {
   /** @maxLength 12000 */
   transcript: string;
   fields: InvoiceExtractedFields;
+  languageDetection: InvoiceLanguageDetection;
   reviewRequired: boolean;
   message: string;
 }
 
 export interface InvoiceExtractResult {
   fields: InvoiceExtractedFields;
+  languageDetection: InvoiceLanguageDetection;
   reviewRequired: boolean;
   message: string;
 }

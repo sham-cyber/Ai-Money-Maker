@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { InvoiceDocumentUploadContentType } from './invoiceDocumentUploadContentType';
+import type { InvoiceLanguageCode } from './invoiceLanguageCode';
 
 export interface InvoiceDocumentUpload {
   contentType: InvoiceDocumentUploadContentType;
@@ -14,4 +15,5 @@ export interface InvoiceDocumentUpload {
      * @maxLength 7000000
      */
   base64: string;
+  languageHint?: InvoiceLanguageCode;
 }

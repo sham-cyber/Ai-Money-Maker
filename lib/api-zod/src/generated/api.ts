@@ -623,7 +623,8 @@ export const extractInvoiceFollowupFieldsBodySourceTextMax = 12000;
 
 export const ExtractInvoiceFollowupFieldsBody = zod.object({
   "sourceText": zod.string().min(1).max(extractInvoiceFollowupFieldsBodySourceTextMax),
-  "sourceChannel": zod.enum(['manual', 'paper', 'whatsapp', 'phone'])
+  "sourceChannel": zod.enum(['manual', 'paper', 'whatsapp', 'phone']),
+  "languageHint": zod.enum(['en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur']).optional()
 })
 
 export const ExtractInvoiceFollowupFieldsResponse = zod.object({
@@ -639,6 +640,14 @@ export const ExtractInvoiceFollowupFieldsResponse = zod.object({
   "totalAmount": zod.number().nullable(),
   "sourceText": zod.string()
 }),
+  "languageDetection": zod.object({
+  "selectedLanguage": zod.string().nullable(),
+  "detectedLanguage": zod.string().nullable(),
+  "script": zod.string().nullable(),
+  "candidateLanguages": zod.array(zod.enum(['en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur'])),
+  "status": zod.enum(['detected', 'ambiguous', 'mixed', 'insufficient_text', 'manual_override']),
+  "method": zod.enum(['script_heuristic', 'manual_override', 'none'])
+}),
   "reviewRequired": zod.boolean(),
   "message": zod.string()
 })
@@ -653,7 +662,8 @@ export const extractInvoiceFollowupDocumentBodyBase64Max = 7000000;
 
 export const ExtractInvoiceFollowupDocumentBody = zod.object({
   "contentType": zod.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
-  "base64": zod.string().min(1).max(extractInvoiceFollowupDocumentBodyBase64Max)
+  "base64": zod.string().min(1).max(extractInvoiceFollowupDocumentBodyBase64Max),
+  "languageHint": zod.enum(['en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur']).optional()
 })
 
 export const ExtractInvoiceFollowupDocumentResponse = zod.object({
@@ -669,6 +679,14 @@ export const ExtractInvoiceFollowupDocumentResponse = zod.object({
   "totalAmount": zod.number().nullable(),
   "sourceText": zod.string()
 }),
+  "languageDetection": zod.object({
+  "selectedLanguage": zod.string().nullable(),
+  "detectedLanguage": zod.string().nullable(),
+  "script": zod.string().nullable(),
+  "candidateLanguages": zod.array(zod.enum(['en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur'])),
+  "status": zod.enum(['detected', 'ambiguous', 'mixed', 'insufficient_text', 'manual_override']),
+  "method": zod.enum(['script_heuristic', 'manual_override', 'none'])
+}),
   "reviewRequired": zod.boolean(),
   "message": zod.string()
 })
@@ -683,7 +701,8 @@ export const extractInvoiceFollowupAudioBodyBase64Max = 7000000;
 
 export const ExtractInvoiceFollowupAudioBody = zod.object({
   "format": zod.enum(['wav', 'mp3', 'ogg', 'flac', 'm4a', 'mp4', 'webm']),
-  "base64": zod.string().min(1).max(extractInvoiceFollowupAudioBodyBase64Max)
+  "base64": zod.string().min(1).max(extractInvoiceFollowupAudioBodyBase64Max),
+  "languageHint": zod.enum(['en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur']).optional()
 })
 
 export const extractInvoiceFollowupAudioResponseTranscriptMax = 12000;
@@ -703,6 +722,14 @@ export const ExtractInvoiceFollowupAudioResponse = zod.object({
   "gstAmount": zod.number().nullable(),
   "totalAmount": zod.number().nullable(),
   "sourceText": zod.string()
+}),
+  "languageDetection": zod.object({
+  "selectedLanguage": zod.string().nullable(),
+  "detectedLanguage": zod.string().nullable(),
+  "script": zod.string().nullable(),
+  "candidateLanguages": zod.array(zod.enum(['en', 'as', 'bn', 'brx', 'doi', 'gu', 'hi', 'kn', 'ks', 'kok', 'mai', 'ml', 'mni', 'mr', 'ne', 'or', 'pa', 'sa', 'sat', 'sd', 'ta', 'te', 'ur'])),
+  "status": zod.enum(['detected', 'ambiguous', 'mixed', 'insufficient_text', 'manual_override']),
+  "method": zod.enum(['script_heuristic', 'manual_override', 'none'])
 }),
   "reviewRequired": zod.boolean(),
   "message": zod.string()

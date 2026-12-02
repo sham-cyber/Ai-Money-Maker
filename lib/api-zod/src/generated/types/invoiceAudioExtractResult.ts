@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { InvoiceExtractedFields } from './invoiceExtractedFields';
+import type { InvoiceLanguageDetection } from './invoiceLanguageDetection';
 
 export interface InvoiceAudioExtractResult {
   /** @maxLength 12000 */
   transcript: string;
   fields: InvoiceExtractedFields;
+  languageDetection: InvoiceLanguageDetection;
   reviewRequired: boolean;
   message: string;
 }

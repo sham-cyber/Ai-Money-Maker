@@ -4,7 +4,7 @@
 
 The invoice service selects OCR by file type: `GLM-OCR` for images, `Docling` for PDFs, then `GLiNER` for field extraction. The existing invoice-service tests stub the SIE client; they check mapping and validation behavior, not real OCR quality by language. No language-specific benchmark has been run, so this project currently makes **no verified language-coverage claim**.
 
-The target workflow is automatic language/script detection with a manual override, source text and image evidence preserved for review, deterministic amount/date/GST checks, and owner approval before saving. These are target behaviors, not a claim that the current app already implements language detection or language-specific accuracy.
+The current app applies a deterministic Unicode-script heuristic after OCR or transcription. It maps scripts to likely language candidates, reports mixed or ambiguous scripts instead of guessing, and exposes an owner-selected language hint for field extraction across English and the 22 scheduled Indian languages. The owner can rerun field extraction from the recognized source text without uploading the document again. The selected hint does not change the OCR model. This is not an ML language classifier, and it does not establish OCR accuracy for any language.
 
 ## Coverage status
 

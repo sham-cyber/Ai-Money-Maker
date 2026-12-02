@@ -38,9 +38,17 @@ import {
   useGetMetaSocialConnectionStatus,
   useStartMetaSocialAuthorization,
   useDisconnectMetaSocialAccounts,
+  useGetYouTubeConnectionStatus,
+  useStartYouTubeAuthorization,
+  useListYouTubeChannels,
+  useSelectYouTubeChannel,
+  useImportYouTubeComments,
+  useDisconnectYouTube,
   getListSocialInquiriesQueryKey,
   getGetTelegramConnectionStatusQueryKey,
   getGetMetaSocialConnectionStatusQueryKey,
+  getGetYouTubeConnectionStatusQueryKey,
+  getListYouTubeChannelsQueryKey,
   getGetInvoiceFollowupDashboardQueryKey,
   getGetInvoiceFollowupInvoiceQueryKey,
   getGetInvoiceFollowupSIESettingQueryKey,
@@ -53,6 +61,8 @@ import {
   type InvoiceAudioUpload,
   type InvoiceDocumentUpload,
   type InvoiceExtractResult,
+  type InvoiceLanguageCode,
+  type InvoiceLanguageDetection,
   type InvoiceStatus,
   type InvoiceSourceChannel,
   type SocialInquiry,
@@ -61,6 +71,7 @@ import {
   type SocialInquiryReviewInput,
   type TelegramConnectionStatus,
   type MetaSocialConnectionStatus,
+  type YouTubeConnectionStatus,
   type WhatsAppPairingCode,
 } from '@workspace/api-client-react';
 import {
@@ -76,6 +87,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { BusinessHub } from '@/components/BusinessHub';
+import { PublicAnalyticsPreview } from '@/components/PublicAnalyticsPreview';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -179,30 +191,26 @@ function ButtonLink({ href, children, variant = 'primary', testId }: { href: str
 
 function Landing() {
   return <main className="min-h-[100dvh] bg-[#f7f4eb] text-[#193e35]">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-10">
+    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
       <Brand />
-      <nav className="flex items-center gap-3"><Link href="/sign-in" data-testid="link-sign-in" className="hidden px-3 py-2 text-sm font-semibold text-[#43665c] sm:block">Sign in</Link><ButtonLink href="/sign-up" testId="link-get-started">Get started <ArrowRight size={16} /></ButtonLink></nav>
+      <nav className="flex items-center gap-3"><Link href="/sign-in" data-testid="link-sign-in" className="px-3 py-2 text-sm font-semibold text-[#43665c]">Sign in</Link><ButtonLink href="/sign-up" testId="link-get-started">Start <ArrowRight size={16} /></ButtonLink></nav>
     </header>
-    <section className="mx-auto max-w-7xl px-5 pb-14 pt-7 md:px-10 md:pb-20 md:pt-10">
-      <div className="page-enter mb-7 text-center">
-        <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#d9d3c3] bg-[#fbfaf5] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-[#547369]"><span className="h-2 w-2 rounded-full bg-[#ec896e]" /> One workspace for business</p>
-        <h1 className="font-display text-4xl font-extrabold tracking-[-.05em] md:text-6xl">Ai Money Maker</h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#61746b] md:text-base">Choose a department to open its tools. AI stays under the owner’s control, and each AI feature still needs its own approval.</p>
-      </div>
+    <section className="mx-auto max-w-7xl px-4 pb-8 pt-2 md:px-10 md:pb-10">
       <div className="page-enter">
         <BusinessHub publicMode />
       </div>
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <ButtonLink href="/sign-up" testId="link-start-workspace">Start your workspace <ArrowRight size={16} /></ButtonLink>
-        <Link href="/sign-in" data-testid="link-existing-account" className="px-3 py-2 text-sm font-semibold text-[#42675c]">I already have an account</Link>
-      </div>
-      <p className="business-hub-disclaimer mt-4 text-center text-xs text-[#77877f]">Department links on this public page open after sign-in. Manual invoice entry remains available when AI is off.</p>
+      <PublicAnalyticsPreview />
     </section>
-    <section className="border-y border-[#e2ddcf] bg-[#eeece1]"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-2 md:px-10 md:py-16 xl:grid-cols-4">
-      {[['01','Catch it where it lands','Paper, a phone call, a WhatsApp note. Manual entry stays simple; pasted text can offer a first pass.'],['02','Check before it counts','Suggestions stay editable. You review every field before approving an invoice.'],['03','Follow up on your terms','Schedule a reminder only when you want one. Sends pause until WhatsApp setup is ready.'],['04','Make room for your day','Opt-in AI ideas, self-reported monthly tracking, bank reviews, and transcripts from recordings you consent to upload.']].map(([n,title,copy])=><article key={n} className="grid grid-cols-[42px_1fr] gap-4"><span className="font-mono-ui text-sm text-[#d37055]">{n} /</span><div><h2 className="font-display text-lg font-bold">{title}</h2><p className="mt-2 max-w-sm text-sm leading-6 text-[#68786f]">{copy}</p></div></article>)}
-    </div></section>
-    <section className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-12 md:flex-row md:items-center md:justify-between md:px-10 md:py-16"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#d37055]">Your books stay yours</p><h2 className="font-display mt-3 text-3xl font-extrabold tracking-tight">Ready for the tools you already use.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#69796f]">Export invoice records as CSV for your existing GST or accounting software. Ai Money Maker does not file GST or verify payments.</p></div><ButtonLink href="/sign-up" testId="link-build-your-desk">Build your desk <ArrowRight size={16} /></ButtonLink></section>
-    <footer className="flex flex-col items-center justify-between gap-4 border-t border-[#e2ddcf] px-5 py-6 text-xs text-[#78857c] md:flex-row md:px-10"><Brand /><span>Small-business admin, with a little less chasing.</span><Link href="/sign-in" data-testid="footer-sign-in" className="font-semibold text-[#42675c]">Sign in</Link></footer>
+    <footer className="border-t border-[#e2ddcf] bg-[#eeece1] px-5 py-5 text-xs text-[#78857c] md:px-10">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <span className="font-semibold text-[#5b6d63]">Sponsors</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <a href="https://AshaRatnatech.com" target="_blank" rel="noreferrer" className="font-semibold text-[#42675c] hover:underline">AshaRatnatech.com</a>
+          <span>Suanpower Industries</span>
+          <a href="mailto:connect@asharatnatech.com" className="font-semibold text-[#42675c] hover:underline">Support: connect@asharatnatech.com</a>
+        </div>
+      </div>
+    </footer>
   </main>;
 }
 
@@ -352,6 +360,8 @@ function Dashboard() {
       aiEnabled={aiEnabled}
       aiEnabledUntil={aiSettingQuery.data?.enabledUntil}
       aiTotalUsageSeconds={aiSettingQuery.data?.totalUsageSeconds}
+      aiCallsRemainingThisHour={aiSettingQuery.data?.callsRemainingThisHour}
+      aiCallsPerHourLimit={aiSettingQuery.data?.callsPerHourLimit}
       aiModels={aiSettingQuery.data?.models}
       aiPending={aiSettingQuery.isLoading || aiSettingQuery.isError || updateAISetting.isPending}
       aiError={aiSettingError || (aiSettingQuery.isError ? 'AI status could not load. Refresh to try again.' : undefined)}
@@ -441,6 +451,34 @@ const invoiceSchema = z.object({
 type InvoiceFormValues = z.infer<typeof invoiceSchema>;
 const formDefaults: InvoiceFormValues = { invoiceNumber: '', supplierGstin: '', customerName: '', customerPhone: '', sourceChannel: 'manual', invoiceDate: todayIso(), dueDate: '', taxableAmount: '', gstAmount: '', totalAmount: '', sourceText: '', whatsappOptIn: false };
 const toNumber = (value?: string) => value?.trim() ? Number(value) : undefined;
+const invoiceLanguageOptions: { value: InvoiceLanguageCode; label: string }[] = [
+  { value: 'en', label: 'English' }, { value: 'as', label: 'Assamese' }, { value: 'bn', label: 'Bengali' },
+  { value: 'brx', label: 'Bodo' }, { value: 'doi', label: 'Dogri' }, { value: 'gu', label: 'Gujarati' },
+  { value: 'hi', label: 'Hindi' }, { value: 'kn', label: 'Kannada' }, { value: 'ks', label: 'Kashmiri' },
+  { value: 'kok', label: 'Konkani' }, { value: 'mai', label: 'Maithili' }, { value: 'ml', label: 'Malayalam' },
+  { value: 'mni', label: 'Manipuri' }, { value: 'mr', label: 'Marathi' }, { value: 'ne', label: 'Nepali' },
+  { value: 'or', label: 'Odia' }, { value: 'pa', label: 'Punjabi' }, { value: 'sa', label: 'Sanskrit' },
+  { value: 'sat', label: 'Santali' }, { value: 'sd', label: 'Sindhi' }, { value: 'ta', label: 'Tamil' },
+  { value: 'te', label: 'Telugu' }, { value: 'ur', label: 'Urdu' },
+];
+const invoiceLanguageName = (code: string) =>
+  invoiceLanguageOptions.find(language => language.value === code)?.label ?? code;
+
+function languageDetectionSummary(detection: InvoiceLanguageDetection) {
+  if (detection.status === 'manual_override') {
+    return `Manual language hint: ${invoiceLanguageName(detection.selectedLanguage ?? '')}.`;
+  }
+  if (detection.status === 'detected') {
+    return `Likely ${invoiceLanguageName(detection.detectedLanguage ?? '')}, based on the ${detection.script} script.`;
+  }
+  if (detection.status === 'ambiguous') {
+    return `${detection.script} script detected; the exact language is ambiguous.`;
+  }
+  if (detection.status === 'mixed') {
+    return `${detection.script} detected. Choose a language if one should guide field extraction.`;
+  }
+  return 'There was too little readable text to detect a script. Choose a language if known.';
+}
 
 function CapturePage() {
   const [, setLocation] = useLocation();
@@ -449,6 +487,9 @@ function CapturePage() {
   const [extractError, setExtractError] = useState('');
   const [documentError, setDocumentError] = useState('');
   const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [languageHint, setLanguageHint] = useState<InvoiceLanguageCode | 'auto'>('auto');
+  const [languageDetection, setLanguageDetection] = useState<InvoiceLanguageDetection | null>(null);
+  const [lastExtractionLanguageHint, setLastExtractionLanguageHint] = useState<InvoiceLanguageCode | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioTranscript, setAudioTranscript] = useState('');
   const [audioError, setAudioError] = useState('');
@@ -465,6 +506,12 @@ function CapturePage() {
   const sieEnabled = sieSetting.data?.enabled ?? false;
   const sourceText = form.watch('sourceText');
   const sourceChannel = form.watch('sourceChannel');
+  const selectedLanguageHint = languageHint === 'auto' ? undefined : languageHint;
+  const needsLanguageReextract = Boolean(
+    languageDetection &&
+    sourceText?.trim() &&
+    (selectedLanguageHint ?? null) !== lastExtractionLanguageHint,
+  );
   const startValues = (fields: InvoiceExtractResult['fields']) => {
     if (fields.customerName) form.setValue('customerName', fields.customerName);
     if (fields.customerPhone) form.setValue('customerPhone', fields.customerPhone);
@@ -481,9 +528,28 @@ function CapturePage() {
     setExtractError('');
     if (!sieEnabled) { setExtractError('Business AI is off. Turn it on from the Owner dashboard to use suggestions; manual entry is still available.'); return; }
     if (!sourceText?.trim()) { setExtractError('Paste a note first, or enter the invoice manually below.'); return; }
-    extract.mutate({ data: { sourceText, sourceChannel } }, {
-      onSuccess: result => { startValues(result.fields); },
+    extract.mutate({ data: { sourceText, sourceChannel, languageHint: selectedLanguageHint } }, {
+      onSuccess: result => {
+        startValues(result.fields);
+        setLanguageDetection(result.languageDetection);
+        setLastExtractionLanguageHint(selectedLanguageHint ?? null);
+      },
       onError: error => setExtractError(apiErrorMessage(error) || 'SIE could not prepare suggestions. Your note is still here to review and enter manually.'),
+    });
+  };
+  const handleLanguageReextract = () => {
+    const text = sourceText?.trim();
+    if (!text) return;
+    setExtractError('');
+    extract.mutate({
+      data: { sourceText: text, sourceChannel, languageHint: selectedLanguageHint },
+    }, {
+      onSuccess: result => {
+        startValues(result.fields);
+        setLanguageDetection(result.languageDetection);
+        setLastExtractionLanguageHint(selectedLanguageHint ?? null);
+      },
+      onError: error => setExtractError(apiErrorMessage(error) || 'SIE could not re-extract these fields. Your source text is still available to review.'),
     });
   };
   const handleDocumentExtract = async () => {
@@ -506,9 +572,14 @@ function CapturePage() {
     try {
       const base64 = await fileToBase64(documentFile);
       extractDocument.mutate({
-        data: { contentType, base64 },
+        data: { contentType, base64, languageHint: selectedLanguageHint },
       }, {
-        onSuccess: result => { startValues(result.fields); setDocumentError(''); },
+        onSuccess: result => {
+          startValues(result.fields);
+          setLanguageDetection(result.languageDetection);
+          setLastExtractionLanguageHint(selectedLanguageHint ?? null);
+          setDocumentError('');
+        },
         onError: error => setDocumentError(apiErrorMessage(error) || 'SIE could not read this file. Try a clearer image or enter the details manually.'),
       });
     } catch {
@@ -538,11 +609,13 @@ function CapturePage() {
     }
     try {
       const base64 = await fileToBase64(audioFile);
-      extractAudio.mutate({ data: { format, base64 } }, {
+      extractAudio.mutate({ data: { format, base64, languageHint: selectedLanguageHint } }, {
         onSuccess: result => {
           startValues(result.fields);
           form.setValue('sourceText', result.transcript);
           form.setValue('sourceChannel', 'phone');
+          setLanguageDetection(result.languageDetection);
+          setLastExtractionLanguageHint(selectedLanguageHint ?? null);
           setAudioTranscript(result.transcript);
           setAudioError('');
         },
@@ -577,8 +650,37 @@ function CapturePage() {
       <section className="order-2 rounded-2xl border border-[#e3ddd0] bg-[#fbfaf5] p-5 lg:order-2"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e7dc] text-[#b36549]"><Sparkles size={17} /></div><div><h2 className="font-display text-sm font-bold">Business-wide AI</h2><p className="mt-1 text-xs leading-5 text-[#7b887e]">{sieEnabled ? 'AI is active. Each module still needs its own opt-in; SIE suggestions require owner review.' : 'AI is off. Manual invoice entry remains available.'}</p></div></div><span className={`flex shrink-0 items-center gap-1.5 text-[9px] font-bold uppercase ${sieEnabled ? 'text-[#347a4b]' : 'text-[#b54139]'}`}><span className={`h-2 w-2 rounded-full ${sieEnabled ? 'bg-[#39a858] shadow-[0_0_9px_rgba(57,168,88,.8)]' : 'bg-[#cf4a40]'}`} />{sieSetting.isLoading ? 'Loading' : sieSetting.isError ? 'Unavailable' : sieEnabled ? 'AI on' : 'AI off'}</span></div><Link href="/dashboard" data-testid="link-manage-ai-from-invoice" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#b15e43] underline underline-offset-2">Manage AI in Owner hub · PIN required to turn on <ArrowRight size={13} /></Link>
         {sieSetting.isError && <p className="mt-3 text-[10px] text-[#a04c3b]" role="alert" data-testid="status-sie-setting">Could not load the business AI setting. Manual entry is still available.</p>}
         <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
+          <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-language">Invoice language</label>
+          <select
+            id="invoice-language"
+            value={languageHint}
+            onChange={event => setLanguageHint(event.target.value === 'auto' ? 'auto' : event.target.value as InvoiceLanguageCode)}
+            data-testid="select-invoice-language"
+            className="h-11 w-full rounded-xl border border-[#e0dbcf] bg-[#fffdf8] px-3 text-sm text-[#355a4f]"
+          >
+            <option value="auto">Auto-detect from recognized text</option>
+            {invoiceLanguageOptions.map(language => <option key={language.value} value={language.value}>{language.label}</option>)}
+          </select>
+          <p className="mt-2 text-[10px] leading-4 text-[#849087]">Automatic detection checks the script in recognized text. A selected language guides field extraction; it does not change the OCR model or guarantee accuracy.</p>
+          {languageDetection && <div className="mt-3 rounded-lg border border-[#dce5da] bg-[#fbfaf5] p-3" role="status" data-testid="status-invoice-language">
+            <p className="text-xs font-semibold text-[#426d5d]">{languageDetectionSummary(languageDetection)}</p>
+            {languageDetection.candidateLanguages.length > 1 && <p className="mt-1 text-[10px] leading-4 text-[#718077]">Possible languages: {languageDetection.candidateLanguages.map(invoiceLanguageName).join(', ')}.</p>}
+            <p className="mt-1 text-[10px] leading-4 text-[#849087]">This is a script-based hint, not a language-accuracy benchmark. Review the source text and every extracted field.</p>
+          </div>}
+          {needsLanguageReextract && <button
+            type="button"
+            onClick={handleLanguageReextract}
+            disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extract.isPending}
+            data-testid="button-reextract-invoice-language"
+            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d7d0c3] px-4 py-2.5 text-xs font-bold text-[#426d5d] hover:bg-[#f2f0e8] disabled:opacity-50"
+          >
+            <Sparkles size={14} />
+            {extract.isPending ? 'Re-extracting fields…' : `Re-extract fields using ${selectedLanguageHint ? invoiceLanguageName(selectedLanguageHint) : 'automatic detection'}`}
+          </button>}
+        </div>
+        <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
           <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-document">Invoice photo or PDF</label>
-          <Input id="invoice-document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => { setDocumentFile(e.target.files?.[0] || null); setDocumentError(''); }} data-testid="input-invoice-document" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
+          <Input id="invoice-document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => { setDocumentFile(e.target.files?.[0] || null); setDocumentError(''); setLanguageDetection(null); setLastExtractionLanguageHint(null); }} data-testid="input-invoice-document" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
           {documentFile && <p className="mt-2 truncate text-[10px] text-[#68786f]" data-testid="text-selected-invoice-file">{documentFile.name}</p>}
           {documentError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-document-extraction">{documentError}</p>}
           <button type="button" onClick={handleDocumentExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractDocument.isPending || !documentFile} data-testid="button-read-invoice" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractDocument.isPending ? 'Reading with SIE…' : sieEnabled ? 'Read invoice with SIE' : 'Business AI is off'}</button>
@@ -586,15 +688,15 @@ function CapturePage() {
         </div>
         <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
           <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-audio">Phone recording or voice note</label>
-          <Input id="invoice-audio" type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/ogg,audio/flac,audio/mp4,video/mp4,audio/webm,.wav,.mp3,.ogg,.flac,.m4a,.mp4,.webm" onChange={e => { const file = e.target.files?.[0] || null; setAudioFile(file); setAudioError(''); setAudioTranscript(''); if (file) form.setValue('sourceChannel', 'phone'); }} data-testid="input-invoice-audio" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
+          <Input id="invoice-audio" type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/ogg,audio/flac,audio/mp4,video/mp4,audio/webm,.wav,.mp3,.ogg,.flac,.m4a,.mp4,.webm" onChange={e => { const file = e.target.files?.[0] || null; setAudioFile(file); setAudioError(''); setAudioTranscript(''); setLanguageDetection(null); setLastExtractionLanguageHint(null); if (file) form.setValue('sourceChannel', 'phone'); }} data-testid="input-invoice-audio" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
           {audioFile && <p className="mt-2 truncate text-[10px] text-[#68786f]" data-testid="text-selected-audio-file">{audioFile.name}</p>}
           {audioError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-audio-extraction">{audioError}</p>}
           {audioTranscript && <div className="mt-3 rounded-lg border border-[#dce5da] bg-[#fbfaf5] p-3" data-testid="panel-audio-transcript"><p className="text-[10px] font-bold uppercase tracking-wide text-[#567360]">Transcript · review before saving</p><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-[#52675a]" data-testid="text-audio-transcript">{audioTranscript}</p></div>}
           <button type="button" onClick={handleAudioExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractAudio.isPending || !audioFile} data-testid="button-transcribe-invoice-audio" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractAudio.isPending ? 'Transcribing and suggesting…' : sieEnabled ? 'Transcribe and suggest fields' : 'Business AI is off'}</button>
           <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The recording is sent to SIE for transcription and field suggestions and is not saved. Only the transcript may be saved with your reviewed draft. This never places a call.' : 'Turn business AI on from the Owner dashboard to transcribe this recording. The audio is not saved, and manual entry remains available.'}</p>
         </div>
-        {audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Transcript and invoice note</label><Textarea id="source-note" value={sourceText} onChange={e => form.setValue('sourceText', e.target.value)} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
-        {!audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Invoice note or message</label><Textarea id="source-note" value={sourceText} onChange={e => form.setValue('sourceText', e.target.value)} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
+        {audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Transcript and invoice note</label><Textarea id="source-note" value={sourceText} onChange={e => { form.setValue('sourceText', e.target.value); setLanguageDetection(null); setLastExtractionLanguageHint(null); }} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
+        {!audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Invoice note or message</label><Textarea id="source-note" value={sourceText} onChange={e => { form.setValue('sourceText', e.target.value); setLanguageDetection(null); setLastExtractionLanguageHint(null); }} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
         <div className="mt-4"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-channel">Where did it arrive?</label><select id="source-channel" value={sourceChannel} onChange={e => form.setValue('sourceChannel', e.target.value as InvoiceFormValues['sourceChannel'])} data-testid="select-source-channel" className="h-11 w-full rounded-xl border border-[#e0dbcf] bg-[#fffdf8] px-3 text-sm text-[#355a4f]"><option value="manual">Manual entry</option><option value="paper">Paper invoice</option><option value="whatsapp">WhatsApp</option><option value="phone">Phone call</option></select></div>
         {extractError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert">{extractError}</p>}
         <button type="button" onClick={handleExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extract.isPending} data-testid="button-suggest-fields" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d7d0c3] px-4 py-2.5 text-xs font-bold text-[#426d5d] hover:bg-[#f2f0e8] disabled:opacity-50"><Sparkles size={14} />{extract.isPending ? 'Reading your note…' : sieEnabled ? 'Suggest fields from note' : 'Business AI is off'}</button>
@@ -857,6 +959,19 @@ function SocialInquiriesPage() {
   const disconnectTelegram = useDisconnectTelegramBot();
   const startMetaAuthorization = useStartMetaSocialAuthorization();
   const disconnectMetaAccounts = useDisconnectMetaSocialAccounts();
+  const youtubeStatusQuery = useGetYouTubeConnectionStatus({
+    query: { queryKey: getGetYouTubeConnectionStatusQueryKey() },
+  });
+  const youtubeChannelsQuery = useListYouTubeChannels({
+    query: {
+      queryKey: getListYouTubeChannelsQueryKey(),
+      enabled: youtubeStatusQuery.data?.authorized ?? false,
+    },
+  });
+  const startYouTubeAuthorization = useStartYouTubeAuthorization();
+  const selectYouTubeChannel = useSelectYouTubeChannel();
+  const importYouTubeComments = useImportYouTubeComments();
+  const disconnectYouTube = useDisconnectYouTube();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [captureMode, setCaptureMode] = useState<'manual' | 'demo'>('manual');
@@ -867,6 +982,9 @@ function SocialInquiriesPage() {
   const [telegramError, setTelegramError] = useState('');
   const [metaError, setMetaError] = useState('');
   const [metaNotice, setMetaNotice] = useState('');
+  const [youtubeChannelId, setYoutubeChannelId] = useState('');
+  const [youtubeError, setYoutubeError] = useState('');
+  const [youtubeNotice, setYoutubeNotice] = useState('');
   const telegramForm = useForm<TelegramConnectValues>({
     resolver: zodResolver(telegramConnectSchema),
     defaultValues: { botToken: '', confirmWebhookReplacement: false },
@@ -877,6 +995,7 @@ function SocialInquiriesPage() {
   });
   const telegramStatus = telegramStatusQuery.data;
   const metaStatus = metaStatusQuery.data;
+  const youtubeStatus = youtubeStatusQuery.data;
   const form = useForm<SocialCaptureValues>({
     resolver: zodResolver(socialCaptureSchema),
     defaultValues: { channel: 'whatsapp', senderLabel: '', sourceUrl: '', externalEventId: '', messageText: '' },
@@ -897,6 +1016,64 @@ function SocialInquiriesPage() {
       queryClient.setQueryData(getGetMetaSocialConnectionStatusQueryKey(), status);
     }
     queryClient.invalidateQueries({ queryKey: getGetMetaSocialConnectionStatusQueryKey() });
+  };
+  const refreshYouTubeStatus = (status?: YouTubeConnectionStatus) => {
+    if (status) {
+      queryClient.setQueryData(getGetYouTubeConnectionStatusQueryKey(), status);
+    }
+    queryClient.invalidateQueries({ queryKey: getGetYouTubeConnectionStatusQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListYouTubeChannelsQueryKey() });
+  };
+  const connectYouTube = () => {
+    setYoutubeError('');
+    startYouTubeAuthorization.mutate(undefined, {
+      onSuccess: result => window.location.assign(result.authorizationUrl),
+      onError: () => setYoutubeError('YouTube could not start authorization. Check the app setup and try again.'),
+    });
+  };
+  const selectYouTube = () => {
+    setYoutubeError('');
+    selectYouTubeChannel.mutate({ data: { channelId: youtubeChannelId } }, {
+      onSuccess: result => {
+        queryClient.setQueryData(getGetYouTubeConnectionStatusQueryKey(), (current: YouTubeConnectionStatus | undefined) => current ? {
+          ...current,
+          selectedChannel: result.selectedChannel,
+        } : current);
+        setYoutubeNotice(`Selected ${result.selectedChannel.channelTitle}.`);
+      },
+      onError: () => setYoutubeError('That channel could not be selected. Refresh the channel list and try again.'),
+    });
+  };
+  const importYouTube = () => {
+    setYoutubeError('');
+    setYoutubeNotice('');
+    importYouTubeComments.mutate(undefined, {
+      onSuccess: result => {
+        refresh();
+        setYoutubeNotice(
+          result.imported
+            ? `Imported ${result.imported} comment${result.imported === 1 ? '' : 's'}; ${result.alreadyImported} were already in the queue.`
+            : `No new comments to add. ${result.alreadyImported} were already in the queue.`,
+        );
+      },
+      onError: () => setYoutubeError('YouTube comments could not be imported. Check the connection and try again.'),
+    });
+  };
+  const disconnectYouTubeAccount = () => {
+    if (!window.confirm('Disconnect YouTube and remove the saved authorization?')) return;
+    setYoutubeError('');
+    disconnectYouTube.mutate(undefined, {
+      onSuccess: () => {
+        setYoutubeChannelId('');
+        setYoutubeNotice('YouTube was disconnected. Existing review items were kept.');
+        refreshYouTubeStatus({
+          configured: youtubeStatus?.configured ?? false,
+          authorized: false,
+          selectedChannel: null,
+        });
+      },
+      onError: () => setYoutubeError('YouTube could not be disconnected. Try again.'),
+    });
   };
   const connectMetaAccounts = () => {
     setMetaError('');
@@ -924,6 +1101,24 @@ function SocialInquiriesPage() {
       window.history.replaceState({}, '', url);
     }
   }, []);
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get('youtube');
+    if (result === 'authorized') {
+      setYoutubeNotice('YouTube is connected. Choose the channel you want to import.');
+      refreshYouTubeStatus();
+    }
+    if (result === 'failed') setYoutubeError('YouTube authorization did not finish. Check the setup and try again.');
+    if (result) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('youtube');
+      window.history.replaceState({}, '', url);
+    }
+  }, []);
+  useEffect(() => {
+    if (youtubeStatus?.selectedChannel && !youtubeChannelId) {
+      setYoutubeChannelId(youtubeStatus.selectedChannel.channelId);
+    }
+  }, [youtubeStatus?.selectedChannel?.channelId]);
   const submitTelegramConnection = (values: TelegramConnectValues) => {
     setTelegramError('');
     connectTelegram.mutate({
@@ -1054,6 +1249,47 @@ function SocialInquiriesPage() {
         </section>
       </div>
 
+      <section className="mb-6 rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="panel-youtube-connection">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-[240px] flex-1">
+            <p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">YouTube · read only</p>
+            <h2 className="font-display mt-1 text-lg font-bold">Import comments for owner review</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-[#7b887e]" data-testid="status-youtube-connection">
+              {youtubeStatusQuery.isLoading ? 'Checking YouTube setup…' :
+                youtubeStatusQuery.isError ? 'YouTube setup status could not be loaded.' :
+                  !youtubeStatus?.configured ? 'YouTube authorization is not configured on the server yet.' :
+                    youtubeStatus.authorized ? youtubeStatus.selectedChannel
+                      ? `Connected to ${youtubeStatus.selectedChannel.channelTitle}. Imports appear in the owner review queue.`
+                      : 'YouTube is authorized. Select one of your channels before importing.' :
+                      'Authorize read-only access to choose a channel you manage. Only public comments are imported; no replies are sent.'}
+            </p>
+            {!youtubeStatusQuery.isLoading && !youtubeStatusQuery.isError && !youtubeStatus?.configured &&
+              <p className="mt-3 text-[10px] leading-4 text-[#8c7666]">Required server settings: YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, and YOUTUBE_OAUTH_REDIRECT_URI ending in /api/integrations/youtube/callback.</p>}
+            {youtubeStatus?.authorized && youtubeChannelsQuery.data?.items && <>
+              <label htmlFor="youtube-channel-select" className="mt-4 block text-xs font-semibold text-[#607268]">Channel to import</label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <select id="youtube-channel-select" value={youtubeChannelId} onChange={event => setYoutubeChannelId(event.target.value)} data-testid="select-youtube-channel" className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#ded8cc] bg-[#fffdf7] px-3 text-sm text-[#294a40] focus:outline-none focus:ring-2 focus:ring-[#6c9c88]">
+                  <option value="">Choose a channel</option>
+                  {youtubeChannelsQuery.data.items.map(channel => <option key={channel.id} value={channel.id}>{channel.title}</option>)}
+                </select>
+                <button onClick={selectYouTube} disabled={!youtubeChannelId || selectYouTubeChannel.isPending || youtubeChannelsQuery.isFetching} data-testid="button-select-youtube-channel" className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064] disabled:opacity-50">{selectYouTubeChannel.isPending ? 'Saving…' : 'Select channel'}</button>
+              </div>
+            </>}
+            {youtubeStatus?.authorized && youtubeChannelsQuery.isError && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#a04c3b]"><span>Channel list could not be loaded.</span><button onClick={() => youtubeChannelsQuery.refetch()} data-testid="button-retry-youtube-channels" className="rounded-lg border border-[#ded8cc] px-3 py-1.5 font-bold text-[#597064]">Retry</button></div>}
+            {youtubeStatus?.authorized && !youtubeChannelsQuery.isLoading && !youtubeChannelsQuery.isError && youtubeChannelsQuery.data?.items.length === 0 && <p className="mt-3 text-xs text-[#8c7666]">No channels are available in this Google account.</p>}
+            {youtubeNotice && <p className="mt-3 text-xs text-[#53745f]" role="status" data-testid="status-youtube-notice">{youtubeNotice}</p>}
+            {youtubeError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-youtube-error">{youtubeError}</p>}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {youtubeStatusQuery.isError && <button onClick={() => youtubeStatusQuery.refetch()} data-testid="button-retry-youtube-status" className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064]">Retry</button>}
+            {youtubeStatus?.configured && <button onClick={connectYouTube} disabled={startYouTubeAuthorization.isPending} data-testid="button-connect-youtube" className="rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">{startYouTubeAuthorization.isPending ? 'Opening Google…' : youtubeStatus.authorized ? 'Reconnect Google' : 'Connect YouTube'}</button>}
+            {youtubeStatus?.authorized && youtubeStatus.selectedChannel && <button onClick={importYouTube} disabled={importYouTubeComments.isPending} data-testid="button-import-youtube-comments" className="rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">{importYouTubeComments.isPending ? 'Importing…' : 'Import comments'}</button>}
+            {youtubeStatus?.authorized && <button onClick={disconnectYouTubeAccount} disabled={disconnectYouTube.isPending} data-testid="button-disconnect-youtube" className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064] disabled:opacity-50">{disconnectYouTube.isPending ? 'Disconnecting…' : 'Disconnect'}</button>}
+          </div>
+        </div>
+        <p className="mt-4 border-t border-[#ece8de] pt-3 text-[10px] leading-4 text-[#89938a]">Only public top-level comments are imported. YouTube comments are not WhatsApp consent. Imported comments remain unreviewed with follow-up turned off; this app does not reply to comments or send messages automatically.</p>
+      </section>
+
       <section className="mb-6 rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="panel-meta-social-connection">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-[240px] flex-1">
@@ -1153,7 +1389,7 @@ function SocialInquiriesPage() {
         <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="panel-social-inquiry-detail">
           {selected ? <><div className="border-b border-[#ece8de] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Inquiry / {selected.id}</p><h2 className="font-display mt-1 text-lg font-bold">{selected.senderLabel || socialChannelLabel[selected.channel]}</h2></div><Pill tone={selected.reviewStatus === 'reviewed' ? 'green' : selected.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'} testId={`status-social-review-${selected.id}`}>{socialStatusLabel[selected.reviewStatus]}</Pill></div></div>
             <div className="space-y-5 p-5">
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#7d8a80]"><span data-testid={`text-social-channel-${selected.id}`}>Channel: <b className="text-[#49675a]">{socialChannelLabel[selected.channel]}</b></span><span>Captured {dateTimeLabel(selected.createdAt)}</span><span>Source: {selected.sourceMode === 'demo' ? 'Development demo' : selected.sourceMode === 'telegram' ? 'Telegram webhook' : selected.sourceMode === 'meta' ? 'Meta webhook' : 'Manual'}</span></div>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#7d8a80]"><span data-testid={`text-social-channel-${selected.id}`}>Channel: <b className="text-[#49675a]">{socialChannelLabel[selected.channel]}</b></span><span>Captured {dateTimeLabel(selected.createdAt)}</span><span>Source: {selected.sourceMode === 'demo' ? 'Development demo' : selected.sourceMode === 'telegram' ? 'Telegram webhook' : selected.sourceMode === 'meta' ? 'Meta webhook' : selected.sourceMode === 'youtube' ? 'YouTube import' : 'Manual'}</span></div>
               <div className="rounded-xl border border-[#e7e2d7] bg-[#f7f5ee] p-4"><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#8a958c]">Original message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#39584c]" data-testid={`text-social-message-${selected.id}`}>{selected.messageText}</p>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer" data-testid={`link-social-source-${selected.id}`} className="mt-3 inline-flex text-xs font-bold text-[#397061] underline underline-offset-2">Open source reference</a>}</div>
               <div className="rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid={`panel-social-suggestion-${selected.id}`}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#a56749]">SIE suggestion</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">AI-generated details are suggestions only. Verify against the original message before deciding.</p>{selected.channel === 'telegram' && selected.reviewStatus !== 'reviewed' && <p className="mt-2 text-xs leading-5 text-[#895b3d]">Review this Telegram message before preparing a suggestion.</p>}</div><button disabled={!aiEnabled || aiSettingQuery.isLoading || aiSettingQuery.isError || analyzeInquiry.isPending || (selected.channel === 'telegram' && selected.reviewStatus !== 'reviewed')} onClick={() => analyze(selected)} data-testid={`button-analyze-social-${selected.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-3 py-2 text-xs font-bold text-[#895b3d] disabled:opacity-60"><Sparkles size={14} />{analyzeInquiry.isPending ? 'Preparing…' : !aiEnabled ? 'AI is off' : selected.analyzedAt ? 'Refresh suggestion' : 'Prepare suggestion'}</button></div>
                 {selected.summary || selected.intent || selected.keyDetails.length ? <div className="mt-4 border-t border-[#eadfce] pt-4" data-testid={`content-social-suggestion-${selected.id}`}>{selected.summary && <p className="text-sm leading-6 text-[#4f6255]" data-testid={`text-social-summary-${selected.id}`}>{selected.summary}</p>}<div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wide text-[#8b8d7c]">Possible intent</span><Pill tone="orange" testId={`text-social-intent-${selected.id}`}>{selected.intent ? socialIntentLabel[selected.intent] || selected.intent : 'Not classified'}</Pill></div>{selected.keyDetails.length > 0 && <ul className="mt-3 space-y-1.5">{selected.keyDetails.map((detail, index) => <li key={`${index}-${detail}`} data-testid={`text-social-detail-${selected.id}-${index}`} className="flex gap-2 text-xs leading-5 text-[#657569]"><span className="text-[#bd795c]">—</span>{detail}</li>)}</ul>}<p className="mt-3 text-[10px] text-[#9a8d7b]">Prepared {dateTimeLabel(selected.analyzedAt)}</p></div> : <p className="mt-4 border-t border-[#eadfce] pt-3 text-xs text-[#8b8273]" data-testid={`text-social-not-analyzed-${selected.id}`}>No suggestion prepared yet.</p>}
@@ -1181,7 +1417,7 @@ function SocialInquiriesPage() {
           </> : <div className="flex min-h-[500px] flex-col items-center justify-center px-6 text-center" data-testid="empty-social-detail"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><MessageSquareText size={20} /></span><h2 className="font-display mt-4 font-bold">Choose a message to review</h2><p className="mt-2 max-w-xs text-xs leading-5 text-[#77857b]">Your original message and any SIE suggestion will appear here, side by side.</p></div>}
         </section>
       </div>}
-      <p className="mt-5 text-[10px] leading-5 text-[#89938a]" data-testid="text-social-provider-note">Telegram imports private messages sent to each owner’s connected bot. Unsupported attachments appear as review notes. Group chats and automatic replies are not supported.</p>
+      <p className="mt-5 text-[10px] leading-5 text-[#89938a]" data-testid="text-social-provider-note">Telegram imports private messages sent to each owner’s connected bot. YouTube imports public comments from one owner-selected channel. Public comments do not count as WhatsApp consent. No automatic replies or follow-ups are sent.</p>
     </div>
   </AppShell>;
 }

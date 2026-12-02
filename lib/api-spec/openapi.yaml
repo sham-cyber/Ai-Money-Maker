@@ -2606,6 +2606,29 @@ components:
         note:
           type: string
           maxLength: 500
+    InvoiceLanguageCode:
+      type: string
+      enum: [en, as, bn, brx, doi, gu, hi, kn, ks, kok, mai, ml, mni, mr, ne, or, pa, sa, sat, sd, ta, te, ur]
+    InvoiceLanguageDetection:
+      type: object
+      properties:
+        selectedLanguage:
+          type: [string, "null"]
+        detectedLanguage:
+          type: [string, "null"]
+        script:
+          type: [string, "null"]
+        candidateLanguages:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceLanguageCode"
+        status:
+          type: string
+          enum: [detected, ambiguous, mixed, insufficient_text, manual_override]
+        method:
+          type: string
+          enum: [script_heuristic, manual_override, none]
+      required: [selectedLanguage, detectedLanguage, script, candidateLanguages, status, method]
     InvoiceExtractInput:
       type: object
       properties:
@@ -2615,6 +2638,8 @@ components:
           maxLength: 12000
         sourceChannel:
           $ref: "#/components/schemas/InvoiceSourceChannel"
+        languageHint:
+          $ref: "#/components/schemas/InvoiceLanguageCode"
       required: [sourceText, sourceChannel]
     InvoiceDocumentUpload:
       type: object
@@ -2626,6 +2651,8 @@ components:
           type: string
           minLength: 1
           maxLength: 7000000
+        languageHint:
+          $ref: "#/components/schemas/InvoiceLanguageCode"
       required: [contentType, base64]
     InvoiceAudioUpload:
       type: object
@@ -2637,6 +2664,8 @@ components:
           type: string
           minLength: 1
           maxLength: 7000000
+        languageHint:
+          $ref: "#/components/schemas/InvoiceLanguageCode"
       required: [format, base64]
     InvoiceAudioExtractResult:
       type: object
@@ -2646,21 +2675,25 @@ components:
           maxLength: 12000
         fields:
           $ref: "#/components/schemas/InvoiceExtractedFields"
+        languageDetection:
+          $ref: "#/components/schemas/InvoiceLanguageDetection"
         reviewRequired:
           type: boolean
         message:
           type: string
-      required: [transcript, fields, reviewRequired, message]
+      required: [transcript, fields, languageDetection, reviewRequired, message]
     InvoiceExtractResult:
       type: object
       properties:
         fields:
           $ref: "#/components/schemas/InvoiceExtractedFields"
+        languageDetection:
+          $ref: "#/components/schemas/InvoiceLanguageDetection"
         reviewRequired:
           type: boolean
         message:
           type: string
-      required: [fields, reviewRequired, message]
+      required: [fields, languageDetection, reviewRequired, message]
     CallReadiness:
       type: object
       properties:

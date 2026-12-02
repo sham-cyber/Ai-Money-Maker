@@ -65,6 +65,7 @@ import {
   AI_MODEL_LABELS,
   getAIMasterState,
   getSIEEnabled,
+  requireSIECallAllowance,
   setAIMasterEnabled,
 } from "../services/invoice-followup-settings";
 import { getOwnerCredential } from "../services/owner-api-vault";
@@ -79,6 +80,7 @@ import {
   transcribeInvoiceAudioWithSIE,
   InvoiceDocumentSIEError,
 } from "../services/invoice-followup-sie";
+import { detectInvoiceLanguage } from "../services/invoice-followup-language";
 import { validateInvoiceDocumentUpload } from "../services/invoice-followup-validation";
 import { isInboundWhatsAppConfigured } from "./whatsapp-webhook";
 
@@ -943,11 +945,21 @@ router.post("/invoice-followup/extract", async (req, res): Promise<void> => {
   }
   const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
   if (!apiKey) return;
+  if (!(await requireSIECallAllowance(ownerIdFrom(res), res))) return;
   try {
-    const fields = await extractInvoiceTextWithSIE(input.sourceText, undefined, apiKey);
+    const fields = await extractInvoiceTextWithSIE(
+      input.sourceText,
+      undefined,
+      apiKey,
+      input.languageHint,
+    );
     res.json(
       ExtractInvoiceFollowupFieldsResponse.parse({
         fields,
+        languageDetection: detectInvoiceLanguage(
+          fields.sourceText,
+          input.languageHint,
+        ),
         reviewRequired: true,
         message: "SIE suggestions are not verified. Review and correct every field before saving.",
       }),
@@ -978,6 +990,7 @@ router.post("/invoice-followup/extract-document", async (req, res): Promise<void
   }
   const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
   if (!apiKey) return;
+  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 2))) return;
 
   try {
     const fields = await extractInvoiceDocumentWithSIE(
@@ -986,10 +999,15 @@ router.post("/invoice-followup/extract-document", async (req, res): Promise<void
       "",
       undefined,
       apiKey,
+      input.languageHint,
     );
     res.json(
       ExtractInvoiceFollowupFieldsResponse.parse({
         fields,
+        languageDetection: detectInvoiceLanguage(
+          fields.sourceText,
+          input.languageHint,
+        ),
         reviewRequired: true,
         message: "SIE suggestions are not verified. Review and correct every field before saving.",
       }),
@@ -1042,6 +1060,7 @@ router.post("/invoice-followup/extract-audio", async (req, res): Promise<void> =
   }
   const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
   if (!apiKey) return;
+  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 2))) return;
 
   try {
     const { transcript, fields } = await transcribeInvoiceAudioWithSIE(
@@ -1049,11 +1068,16 @@ router.post("/invoice-followup/extract-audio", async (req, res): Promise<void> =
       input.format,
       undefined,
       apiKey,
+      input.languageHint,
     );
     res.json(
       ExtractInvoiceFollowupAudioResponse.parse({
         transcript,
         fields,
+        languageDetection: detectInvoiceLanguage(
+          transcript,
+          input.languageHint,
+        ),
         reviewRequired: true,
         message: "The transcript and field suggestions are not verified. Review and correct every field before saving.",
       }),
@@ -1096,6 +1120,8 @@ router.get("/invoice-followup/sie-setting", async (_req, res): Promise<void> => 
         enabledUntil: state.enabledUntil?.toISOString() ?? null,
         hardStopAt: state.hardStopAt?.toISOString() ?? null,
         totalUsageSeconds: state.totalUsageSeconds,
+        callsRemainingThisHour: state.callsRemainingThisHour,
+        callsPerHourLimit: state.callsPerHourLimit,
         pinConfigured: Boolean(security?.aiPinHash),
         apiKeyConfigured: Boolean(credential),
         models: [...AI_MODEL_LABELS],
@@ -1139,6 +1165,8 @@ router.patch("/invoice-followup/sie-setting", async (req, res): Promise<void> =>
         enabledUntil: state.enabledUntil?.toISOString() ?? null,
         hardStopAt: state.hardStopAt?.toISOString() ?? null,
         totalUsageSeconds: state.totalUsageSeconds,
+        callsRemainingThisHour: state.callsRemainingThisHour,
+        callsPerHourLimit: state.callsPerHourLimit,
         pinConfigured: Boolean(security?.aiPinHash),
         apiKeyConfigured: Boolean(credential),
         models: [...AI_MODEL_LABELS],

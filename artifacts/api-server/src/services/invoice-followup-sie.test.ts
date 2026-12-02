@@ -64,6 +64,30 @@ test("maps common Indian invoice fields and handles grouped rupee amounts", asyn
   assert.equal(fields.totalAmount, 118000);
 });
 
+test("passes a selected language as extraction context without changing saved source text", async () => {
+  let modelInputText = "";
+  const clientFactory: InvoiceSIEClientFactory = () =>
+    ({
+      extract: async (_model: unknown, input: unknown) => {
+        modelInputText = (input as { text: string }).text;
+        return { entities: [] };
+      },
+      close: async () => {},
+    }) as unknown as InvoiceSIEClient;
+  const sourceText = "Invoice No: INV-7\nTotal: ₹1,250";
+
+  const fields = await extractInvoiceTextWithSIE(
+    sourceText,
+    clientFactory,
+    undefined,
+    "mr",
+  );
+
+  assert.match(modelInputText, /Owner-selected language hint: Marathi/);
+  assert.equal(fields.sourceText, sourceText);
+  assert.equal(fields.invoiceNumber, "INV-7");
+});
+
 test("parses buyer layouts, INR amounts, and Indian day/month dates", async () => {
   const text = [
     "Invoice: INV-88/25",

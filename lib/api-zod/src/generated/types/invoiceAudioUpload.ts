@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { InvoiceAudioUploadFormat } from './invoiceAudioUploadFormat';
+import type { InvoiceLanguageCode } from './invoiceLanguageCode';
 
 export interface InvoiceAudioUpload {
   format: InvoiceAudioUploadFormat;
@@ -14,4 +15,5 @@ export interface InvoiceAudioUpload {
      * @maxLength 7000000
      */
   base64: string;
+  languageHint?: InvoiceLanguageCode;
 }

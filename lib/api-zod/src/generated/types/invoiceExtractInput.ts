@@ -5,6 +5,7 @@
  * API for the Invoice Follow-up app
  * OpenAPI spec version: 0.1.0
  */
+import type { InvoiceLanguageCode } from './invoiceLanguageCode';
 import type { InvoiceSourceChannel } from './invoiceSourceChannel';
 
 export interface InvoiceExtractInput {
@@ -14,4 +15,5 @@ export interface InvoiceExtractInput {
      */
   sourceText: string;
   sourceChannel: InvoiceSourceChannel;
+  languageHint?: InvoiceLanguageCode;
 }
