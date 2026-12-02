@@ -1,0 +1,1087 @@
+import { useEffect, useMemo, useRef, useState, type ElementType, type ReactNode } from 'react';
+import { ClerkProvider, Show, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
+import { publishableKeyFromHost } from '@clerk/react/internal';
+import { shadcn } from '@clerk/themes';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import {
+  useApproveInvoiceFollowupInvoice,
+  useCancelInvoiceFollowupInvoice,
+  useCancelInvoiceFollowupReminder,
+  useCreateInvoiceFollowupInvoice,
+  useExportInvoiceFollowupInvoicesCsv,
+  useExtractInvoiceFollowupAudio,
+  useExtractInvoiceFollowupDocument,
+  useExtractInvoiceFollowupFields,
+  useGetInvoiceFollowupDashboard,
+  useGetInvoiceFollowupInvoice,
+  useGetInvoiceFollowupSIESetting,
+  useGetInvoiceFollowupWhatsAppStatus,
+  useGetInvoiceFollowupWhatsAppIntake,
+  useCreateInvoiceFollowupWhatsAppPairingCode,
+  useDisconnectInvoiceFollowupWhatsAppIntake,
+  useListInvoiceFollowupInvoices,
+  useMarkInvoiceFollowupPaid,
+  useScheduleInvoiceFollowupReminder,
+  useSimulateInvoiceFollowupWhatsAppStatus,
+  useUpdateInvoiceFollowupInvoice,
+  useUpdateInvoiceFollowupSIESetting,
+  useListSocialInquiries,
+  useCreateSocialInquiry,
+  useAnalyzeSocialInquiry,
+  useReviewSocialInquiry,
+  useGetTelegramConnectionStatus,
+  useConnectTelegramBot,
+  useDisconnectTelegramBot,
+  getListSocialInquiriesQueryKey,
+  getGetTelegramConnectionStatusQueryKey,
+  getGetInvoiceFollowupDashboardQueryKey,
+  getGetInvoiceFollowupInvoiceQueryKey,
+  getGetInvoiceFollowupSIESettingQueryKey,
+  getGetInvoiceFollowupWhatsAppStatusQueryKey,
+  getGetInvoiceFollowupWhatsAppIntakeQueryKey,
+  getListInvoiceFollowupInvoicesQueryKey,
+  getExportInvoiceFollowupInvoicesCsvQueryKey,
+  type Invoice,
+  type InvoiceCreateInput,
+  type InvoiceAudioUpload,
+  type InvoiceDocumentUpload,
+  type InvoiceExtractResult,
+  type InvoiceStatus,
+  type InvoiceSourceChannel,
+  type SocialInquiry,
+  type SocialInquiryChannel,
+  type SocialInquiryInput,
+  type SocialInquiryReviewInput,
+  type TelegramConnectionStatus,
+  type WhatsAppPairingCode,
+} from '@workspace/api-client-react';
+import {
+  ArrowDownToLine, ArrowLeft, ArrowRight, Bell, CalendarDays, Check, CheckCircle2,
+  CircleAlert, Clock3, FilePlus2, FileText, Filter, HandCoins, LayoutDashboard,
+  Building2, LogOut, Menu, MessageCircle, MoreHorizontal, Phone, Plus, Search, Settings2, ShieldCheck,
+  Sparkles, WalletCards, X,
+  Instagram, Youtube, Send, MessageSquareText, ClipboardCheck, CircleCheck,
+} from 'lucide-react';
+import {
+  Route, Switch, Link, Redirect, useLocation, Router as WouterRouter,
+} from 'wouter';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import NotFound from '@/pages/not-found';
+import CallSchedulePage from '@/pages/CallSchedulePage';
+import WelcomeMessagesPage from '@/pages/WelcomeMessagesPage';
+import CompanionPage from '@/pages/CompanionPage';
+import BusinessPage from '@/pages/BusinessPage';
+
+const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const queryClient = new QueryClient();
+const stripBase = (path: string) => basePath && path.startsWith(basePath) ? path.slice(basePath.length) || '/' : path;
+if (!clerkPubKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
+
+const appearance = {
+  theme: shadcn,
+  cssLayerName: 'clerk',
+  options: { logoPlacement: 'inside' as const, logoLinkUrl: basePath || '/', logoImageUrl: `${window.location.origin}${basePath}/logo.svg` },
+  variables: {
+    colorPrimary: '#2b695a', colorForeground: '#213d36', colorMutedForeground: '#697a73',
+    colorDanger: '#bd463f', colorBackground: '#fbfaf5', colorInput: '#fbfaf5',
+    colorInputForeground: '#213d36', colorNeutral: '#213d36', fontFamily: 'DM Sans',
+    borderRadius: '0.85rem',
+  },
+  elements: {
+    rootBox: 'w-full flex justify-center',
+    cardBox: 'bg-[#fbfaf5] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl',
+    card: '!shadow-none !border-0 !bg-transparent !rounded-none',
+    footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
+    headerTitle: 'text-[#213d36] font-semibold', headerSubtitle: 'text-[#697a73]',
+    socialButtonsBlockButtonText: 'text-[#213d36]', formFieldLabel: 'text-[#213d36]',
+    footerActionLink: 'text-[#2b695a]', footerActionText: 'text-[#697a73]',
+    dividerText: 'text-[#697a73]', identityPreviewEditButton: 'text-[#2b695a]',
+    formFieldSuccessText: 'text-[#2b695a]', alertText: 'text-[#9c3933]',
+    logoBox: 'rounded-xl overflow-hidden', logoImage: 'w-10 h-10',
+    socialButtonsBlockButton: 'border-[#dedacf] rounded-xl', formButtonPrimary: 'rounded-xl text-[#fbf7ec] hover:text-white',
+    formFieldInput: 'rounded-xl border-[#dedacf]', footerAction: 'text-[#697a73]',
+    dividerLine: 'bg-[#dedacf]', alert: 'rounded-xl', otpCodeFieldInput: 'rounded-lg',
+    formFieldRow: 'gap-2', main: 'gap-4',
+  },
+};
+
+const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
+}).format(value);
+const dateLabel = (value?: string | null) => value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)) : 'Not set';
+const shortDate = (value?: string | null) => value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(value)) : '—';
+const dateTimeLabel = (value?: string | null) => value ? `${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value))} IST` : 'Not set';
+const statusLabel = (status: string) => ({ draft: 'Draft', approved: 'Approved', reported_paid: 'Owner reported paid', cancelled: 'Cancelled' }[status] || status.replaceAll('_', ' '));
+const reminderDeliveryLabel = (status: string, mock: boolean, reminderStatus: string) => {
+  const label = ({
+    sent: 'Sent · waiting for WhatsApp',
+    delivered: 'Delivered',
+    read: 'Read · blue ticks',
+    failed: 'Delivery failed',
+  } as Record<string, string>)[status] || (reminderStatus === 'sent' ? 'Sent · waiting for status' : '');
+  return label ? `${mock ? 'Demo · ' : ''}${label}` : '';
+};
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+function apiErrorMessage(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('data' in error)) return null;
+  const data = error.data;
+  if (typeof data !== 'object' || data === null || !('error' in data)) return null;
+  return typeof data.error === 'string' ? data.error : null;
+}
+const sourceLabel = (source: string) => ({ manual: 'Manual entry', paper: 'Paper', whatsapp: 'WhatsApp', phone: 'Phone' }[source] || source);
+const todayIso = () => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+function Mark({ small = false }: { small?: boolean }) {
+  return <span className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-[#ef876b] text-[#183e35] font-display font-extrabold ${small ? 'h-8 w-8 text-sm' : 'h-10 w-10 text-lg'}`} aria-hidden="true">Ai</span>;
+}
+
+function Brand({ light = false }: { light?: boolean }) {
+  return <Link href="/" data-testid="link-brand" className={`flex items-center gap-3 font-display text-lg font-extrabold tracking-tight ${light ? 'text-[#f8f2e7]' : 'text-[#183e35]'}`}><Mark />Ai Money Maker</Link>;
+}
+
+function ButtonLink({ href, children, variant = 'primary', testId }: { href: string; children: ReactNode; variant?: 'primary' | 'outline'; testId: string }) {
+  return <Link href={href} data-testid={testId} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${variant === 'primary' ? 'bg-[#286252] text-[#fbf7ec] hover:bg-[#1e5144]' : 'border border-[#d8d2c4] bg-[#fbfaf5] text-[#244d42] hover:bg-[#f0eee5]'}`}>{children}</Link>;
+}
+
+function Landing() {
+  return <main className="min-h-[100dvh] bg-[#f7f4eb] text-[#193e35]">
+    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-10">
+      <Brand />
+      <nav className="flex items-center gap-3"><Link href="/sign-in" data-testid="link-sign-in" className="hidden px-3 py-2 text-sm font-semibold text-[#43665c] sm:block">Sign in</Link><ButtonLink href="/sign-up" testId="link-get-started">Get started <ArrowRight size={16} /></ButtonLink></nav>
+    </header>
+    <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-9 md:grid-cols-[1.02fr_.98fr] md:px-10 md:pb-24 md:pt-16">
+      <div className="page-enter">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#d9d3c3] bg-[#fbfaf5] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#547369]"><span className="h-2 w-2 rounded-full bg-[#ec896e]" /> A calmer way to follow up</div>
+        <h1 className="font-display max-w-2xl text-5xl font-extrabold leading-[1.03] tracking-[-.055em] md:text-[4.6rem]">The invoice is sent.<br /><span className="text-[#d66e53]">The follow-up?</span><br />Already handled.</h1>
+        <p className="mt-6 max-w-lg text-lg leading-8 text-[#61746b]">A practical desk for invoices and the busy days around them: follow-ups, SIE suggestions, monthly self-reports, bank-message summaries you review, and transcripts from calls you consent to upload.</p>
+        <div className="mt-8 flex flex-wrap items-center gap-3"><ButtonLink href="/sign-up" testId="link-start-workspace">Start your workspace <ArrowRight size={16} /></ButtonLink><Link href="/sign-in" data-testid="link-existing-account" className="px-3 py-2 text-sm font-semibold text-[#42675c]">I already have an account</Link></div>
+        <p className="mt-5 text-xs text-[#77877f]">Made for the owner who keeps the business moving.</p>
+      </div>
+      <div className="relative page-enter md:pl-4" style={{ animationDelay: '100ms' }}>
+        <div className="absolute -right-5 -top-8 h-52 w-52 rounded-full bg-[#e7c9a0]/40 blur-2xl" />
+        <div className="relative overflow-hidden rounded-[2rem] border border-[#ded7c8] bg-[#fbfaf5] p-4 shadow-[0_28px_80px_-35px_rgba(36,65,54,.32)] md:p-6">
+          <div className="flex items-center justify-between border-b border-[#ebe6da] pb-4"><div className="flex items-center gap-3"><Mark small /><div><p className="font-display text-sm font-bold">Example dashboard</p><p className="text-xs text-[#7c8982]">Illustrative workspace preview</p></div></div><span className="rounded-full bg-[#e8f0e8] px-3 py-1 text-[11px] font-semibold text-[#3a6d5c]">Preview</span></div>
+          <div className="grid grid-cols-2 gap-3 py-5"><div className="rounded-2xl bg-[#edf2e9] p-4"><p className="text-xs font-medium text-[#64786e]">To follow up</p><p className="mt-2 font-display text-3xl font-extrabold tracking-tight">₹1.84L</p><p className="mt-1 text-xs text-[#6a8074]">across 8 invoices</p></div><div className="rounded-2xl bg-[#f5e5da] p-4"><p className="text-xs font-medium text-[#88685b]">Reminders queued</p><p className="mt-2 font-display text-3xl font-extrabold tracking-tight">03</p><p className="mt-1 text-xs text-[#8c7163]">on dates you chose</p></div></div>
+          <div className="space-y-2"><div className="mb-2 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-[.15em] text-[#79847b]">Recent invoices</p><span className="text-xs text-[#89928b]">View all</span></div>{[['Shree Ganesh Traders','INV-2406','₹42,480','Overdue'],['Mira Electricals','INV-2411','₹18,950','Reminder set'],['Pavan Packaging','INV-2414','₹9,800','Draft']].map((row, i) => <div key={row[1]} className="flex items-center justify-between rounded-xl px-3 py-3 transition-colors hover:bg-[#f3f0e6]"><div className="flex items-center gap-3"><span className={`flex h-9 w-9 items-center justify-center rounded-xl font-display text-xs font-bold ${i === 0 ? 'bg-[#f3d8cb] text-[#9e5a43]' : 'bg-[#e8eee5] text-[#3e6959]'}`}>{row[0].split(' ').slice(0, 2).map(x => x[0]).join('')}</span><div><p className="text-sm font-semibold">{row[0]}</p><p className="font-mono-ui text-[10px] text-[#89928b]">{row[1]}</p></div></div><div className="text-right"><p className="font-mono-ui text-xs font-medium">{row[2]}</p><p className="mt-1 text-[10px] text-[#7f8b83]">{row[3]}</p></div></div>)}</div>
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#e5dfd1] bg-[#f8f5ed] px-3 py-2.5 text-xs text-[#68796f]"><ShieldCheck size={15} className="text-[#3f7866]" /> Your reminders only go out when you schedule them.</div>
+        </div>
+        <div className="absolute -bottom-5 -left-3 hidden rounded-2xl border border-[#e1dacb] bg-[#fffdf7] p-3 shadow-lg md:flex md:items-center md:gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e5da] text-[#b45e43]"><Bell size={16} /></span><div><p className="text-xs font-bold">A little nudge, on your terms.</p><p className="text-[10px] text-[#75837b]">You choose the date and time.</p></div></div>
+      </div>
+    </section>
+    <section className="border-y border-[#e2ddcf] bg-[#eeece1]"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-2 md:px-10 md:py-16 xl:grid-cols-4">
+      {[['01','Catch it where it lands','Paper, a phone call, a WhatsApp note. Manual entry stays simple; pasted text can offer a first pass.'],['02','Check before it counts','Suggestions stay editable. You review every field before approving an invoice.'],['03','Follow up on your terms','Schedule a reminder only when you want one. Sends pause until WhatsApp setup is ready.'],['04','Make room for your day','Opt-in AI ideas, self-reported monthly tracking, bank reviews, and transcripts from recordings you consent to upload.']].map(([n,title,copy])=><article key={n} className="grid grid-cols-[42px_1fr] gap-4"><span className="font-mono-ui text-sm text-[#d37055]">{n} /</span><div><h2 className="font-display text-lg font-bold">{title}</h2><p className="mt-2 max-w-sm text-sm leading-6 text-[#68786f]">{copy}</p></div></article>)}
+    </div></section>
+    <section className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-12 md:flex-row md:items-center md:justify-between md:px-10 md:py-16"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#d37055]">Your books stay yours</p><h2 className="font-display mt-3 text-3xl font-extrabold tracking-tight">Ready for the tools you already use.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[#69796f]">Export invoice records as CSV for your existing GST or accounting software. Ai Money Maker does not file GST or verify payments.</p></div><ButtonLink href="/sign-up" testId="link-build-your-desk">Build your desk <ArrowRight size={16} /></ButtonLink></section>
+    <footer className="flex flex-col items-center justify-between gap-4 border-t border-[#e2ddcf] px-5 py-6 text-xs text-[#78857c] md:flex-row md:px-10"><Brand /><span>Small-business admin, with a little less chasing.</span><Link href="/sign-in" data-testid="footer-sign-in" className="font-semibold text-[#42675c]">Sign in</Link></footer>
+  </main>;
+}
+
+function ClerkPage({ mode }: { mode: 'in' | 'up' }) {
+  return <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#e9eee5] px-4 py-12">
+    <div className="absolute left-[-10%] top-[-20%] h-[55vw] w-[55vw] rounded-full bg-[#f2d9c5]/60 blur-3xl" />
+    <div className="absolute bottom-[-30%] right-[-5%] h-[50vw] w-[50vw] rounded-full bg-[#cadbd0]/75 blur-3xl" />
+    <div className="relative z-10 w-full max-w-[480px]"><div className="mb-7 flex justify-center"><Brand /></div>
+      <div className="mb-5 text-center"><p className="font-mono-ui text-[10px] uppercase tracking-[.24em] text-[#c2694f]">A desk for your next step</p><h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight">{mode === 'in' ? 'Welcome back to your desk.' : 'Make follow-up feel lighter.'}</h1></div>
+      {mode === 'in' ? <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /> : <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />}
+      <Link href="/" data-testid="link-auth-home" className="mt-5 block text-center text-xs font-medium text-[#63766c]">Back to the overview</Link>
+    </div>
+  </div>;
+}
+
+function LoadingState() { return <div className="space-y-4" aria-label="Loading"><div className="h-10 w-56 animate-pulse rounded-xl bg-[#e8e4d9]" /><div className="grid gap-4 md:grid-cols-3"><div className="h-32 animate-pulse rounded-2xl bg-[#ece8dd]" /><div className="h-32 animate-pulse rounded-2xl bg-[#ece8dd]" /><div className="h-32 animate-pulse rounded-2xl bg-[#ece8dd]" /></div><div className="h-64 animate-pulse rounded-2xl bg-[#ece8dd]" /></div>; }
+function QueryError({ retry }: { retry: () => void }) { return <div className="rounded-2xl border border-[#e5c9ba] bg-[#fcf3eb] p-8 text-center" data-testid="status-load-error"><CircleAlert className="mx-auto text-[#b65f48]" /><h2 className="mt-3 font-display text-lg font-bold">We couldn't load your desk</h2><p className="mt-1 text-sm text-[#7c766c]">Your records are safe. Try again in a moment.</p><button onClick={retry} data-testid="button-retry-load" className="mt-4 rounded-xl bg-[#286252] px-4 py-2 text-sm font-semibold text-[#fbf7ec]">Try again</button></div>; }
+
+function AppShell({ children, active }: { children: ReactNode; active: string }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  const nav = [
+    { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+    { href: '/business', label: 'Business', icon: Building2 },
+    { href: '/invoices', label: 'Invoices', icon: FileText },
+    { href: '/calls', label: 'Call schedule', icon: Phone },
+    { href: '/welcome-messages', label: 'Welcome messages', icon: MessageCircle },
+    { href: '/social-inquiries', label: 'Social inquiries', icon: MessageSquareText },
+    { href: '/companion', label: 'AI Companion', icon: Sparkles },
+    { href: '/settings', label: 'Settings', icon: Settings2 },
+  ];
+  return <div className="min-h-[100dvh] bg-[#f7f5ee] text-[#193e35] md:flex">
+    <aside className="hidden w-[252px] shrink-0 flex-col bg-[#183e35] px-5 py-6 text-[#f5f1e6] md:flex">
+      <Brand light />
+      <p className="mt-9 px-3 font-mono-ui text-[9px] uppercase tracking-[.2em] text-[#8ba69b]">Your workspace</p>
+      <nav className="mt-3 space-y-1">{nav.map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} data-testid={`nav-${item.label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${active === item.href ? 'bg-[#2b594c] text-[#fff8eb]' : 'text-[#b9c9c0] hover:bg-[#234b40] hover:text-white'}`}><Icon size={17} />{item.label}{active === item.href && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#ed8d70]" />}</Link>; })}</nav>
+      <div className="mt-auto rounded-2xl border border-[#34594e] bg-[#21483e] p-4"><div className="flex items-center gap-2 text-[#ed987b]"><MessageCircle size={15} /><span className="text-xs font-bold">WhatsApp, when ready</span></div><p className="mt-2 text-xs leading-5 text-[#b5c5bc]">Reminders wait for your schedule and approved setup.</p><Link href="/settings" data-testid="link-sidebar-whatsapp-settings" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#f5d6bf]">View readiness <ArrowRight size={13} /></Link></div>
+      <div className="mt-5 flex items-center gap-3 border-t border-[#34594e] pt-5"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed8d70] font-display text-xs font-extrabold text-[#193e35]">{user?.firstName?.slice(0, 1) || 'O'}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{user?.fullName || 'Your account'}</p><p className="truncate text-[10px] text-[#9ab0a5]">{user?.primaryEmailAddress?.emailAddress || 'Owner workspace'}</p></div><button onClick={() => signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out-sidebar" aria-label="Sign out" className="rounded-lg p-2 text-[#b9c9c0] hover:bg-[#34594e]"><LogOut size={15} /></button></div>
+    </aside>
+    <div className="min-w-0 flex-1">
+      <header className="sticky top-0 z-20 flex h-[66px] items-center justify-between border-b border-[#e4dfd3] bg-[#f7f5ee]/95 px-4 backdrop-blur md:px-9">
+        <div className="flex items-center gap-3 md:hidden"><button onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu" className="rounded-lg p-2 text-[#315b4f]"><Menu size={19} /></button><Brand /></div>
+        <div className="hidden text-xs text-[#839087] md:block">Owner desk <span className="mx-2 text-[#c7c2b6]">/</span><span className="font-semibold text-[#49655c]">{nav.find(n => n.href === active)?.label || 'Invoices'}</span></div>
+        <div className="ml-auto flex items-center gap-3"><span className="hidden items-center gap-2 text-xs text-[#738278] sm:flex"><span className="h-2 w-2 rounded-full bg-[#6e9c7c]" /> Your workspace is private</span><Link href="/invoices/new" data-testid="button-header-add-invoice" className="flex items-center gap-2 rounded-xl bg-[#286252] px-3.5 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]"><Plus size={15} /><span className="hidden sm:inline">Add invoice</span><span className="sm:hidden">Add</span></Link></div>
+      </header>
+      {menuOpen && <nav className="absolute z-30 w-full border-b border-[#ded8cb] bg-[#fbfaf5] p-3 shadow-lg md:hidden">{nav.map(i => <Link href={i.href} key={i.href} data-testid={`mobile-nav-${i.label.toLowerCase()}`} onClick={() => setMenuOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold">{i.label}</Link>)}</nav>}
+      <main className="mx-auto max-w-[1440px] px-4 py-7 md:px-9 md:py-9">{children}</main>
+    </div>
+  </div>;
+}
+
+function Protected({ children }: { children: ReactNode }) {
+  return <><Show when="signed-in">{children}</Show><Show when="signed-out"><Redirect to="/" /></Show></>;
+}
+
+function PageHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
+  return <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="font-mono-ui text-[10px] uppercase tracking-[.2em] text-[#d07156]">{eyebrow}</p><h1 className="font-display mt-2 text-3xl font-extrabold tracking-[-.04em] md:text-[2.45rem]">{title}</h1></div>{children}</div>;
+}
+
+function Pill({ children, tone = 'neutral', testId }: { children: ReactNode; tone?: 'neutral' | 'green' | 'orange' | 'red'; testId?: string }) {
+  const colors = { neutral: 'bg-[#ebe9df] text-[#65736a]', green: 'bg-[#e4efe5] text-[#3d7059]', orange: 'bg-[#f7e7d9] text-[#a35d40]', red: 'bg-[#f5e1dc] text-[#a44d42]' };
+  return <span data-testid={testId} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${colors[tone]}`}>{children}</span>;
+}
+
+function ErrorNotice({ message }: { message: string }) { return <div className="mb-5 rounded-xl border border-[#e4c5b8] bg-[#fbede5] px-4 py-3 text-sm text-[#a04c3b]" role="alert">{message}</div>; }
+
+function InvoiceRows({ invoices, compact = false }: { invoices?: Invoice[]; compact?: boolean }) {
+  if (!invoices?.length) return <div className="px-5 py-12 text-center" data-testid="empty-recent-invoices"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><FilePlus2 size={21} /></div><h3 className="font-display mt-4 font-bold">A clean slate, for now.</h3><p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-[#77857b]">Add your first invoice when one lands. Paper, a call, a message — all welcome.</p><ButtonLink href="/invoices/new" testId="empty-add-invoice" ><Plus size={14} /> Add an invoice</ButtonLink></div>;
+  return <div className="divide-y divide-[#eeeadf]">{invoices.map(invoice => <Link href={`/invoices/${invoice.id}`} key={invoice.id} data-testid={`row-invoice-${invoice.id}`} className="group flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#f5f2e9] md:px-5"><div className="flex min-w-0 items-center gap-3"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-extrabold ${invoice.status === 'reported_paid' ? 'bg-[#e6eee4] text-[#52735e]' : 'bg-[#f4e3d8] text-[#a45d42]'}`}>{(invoice.customerName || 'IN').slice(0, 2).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#294a40]">{invoice.customerName}</p><p className="mt-0.5 truncate font-mono-ui text-[10px] text-[#839087]">{invoice.invoiceNumber || `Invoice ${invoice.id}`} <span className="mx-1">·</span>{sourceLabel(invoice.sourceChannel)}</p></div></div><div className="flex shrink-0 items-center gap-4"><div className="hidden text-right sm:block"><p className="font-mono-ui text-xs font-medium text-[#395d50]">{money(invoice.totalAmount)}</p><p className="mt-1 text-[10px] text-[#859087]">{compact ? `Due ${shortDate(invoice.dueDate)}` : dateLabel(invoice.invoiceDate)}</p></div><Pill tone={invoice.status === 'reported_paid' ? 'green' : invoice.status === 'cancelled' ? 'neutral' : invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? 'orange' : 'neutral'}>{invoice.reminderStatus === 'scheduled' ? 'Reminder set' : invoice.reminderStatus === 'awaiting_setup' ? 'Awaiting setup' : statusLabel(invoice.status)}</Pill><ArrowRight size={15} className="text-[#a6afa6] transition-transform group-hover:translate-x-1" /></div></Link>)}</div>;
+}
+
+function StatCard({ label, value, caption, icon: Icon, accent = false, testId }: { label: string; value: string | number; caption: string; icon: ElementType; accent?: boolean; testId: string }) {
+  return <div data-testid={testId} className={`rounded-2xl border p-5 ${accent ? 'border-[#285e50] bg-[#24594b] text-[#f8f3e7]' : 'border-[#e4dfd3] bg-[#fbfaf5]'}`}><div className="flex items-start justify-between"><span className={`text-xs font-semibold ${accent ? 'text-[#bfd2c6]' : 'text-[#75837a]'}`}>{label}</span><span className={`flex h-8 w-8 items-center justify-center rounded-xl ${accent ? 'bg-[#397262] text-[#f1a184]' : 'bg-[#eef0e7] text-[#567466]'}`}><Icon size={16} /></span></div><p className="font-display mt-4 text-3xl font-extrabold tracking-tight">{value}</p><p className={`mt-1 text-[11px] ${accent ? 'text-[#bdd0c5]' : 'text-[#8a958c]'}`}>{caption}</p></div>;
+}
+
+function Dashboard() {
+  const query = useGetInvoiceFollowupDashboard();
+  const dash = query.data;
+  const t = dash?.totals;
+  const { data: whatsapp } = useGetInvoiceFollowupWhatsAppStatus({ query: { queryKey: getGetInvoiceFollowupWhatsAppStatusQueryKey() } });
+  const isLoading = query.isLoading;
+  return <AppShell active="/dashboard"><div className="page-enter">
+    <PageHeading eyebrow="Tuesday, your desk is ready" title="Good work starts with a clear view."><span className="inline-flex items-center gap-2 rounded-xl border border-[#e3ded2] bg-[#fbfaf5] px-3 py-2 text-xs text-[#708077]"><CalendarDays size={14} />{new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></PageHeading>
+    {isLoading ? <LoadingState /> : query.isError ? <QueryError retry={() => query.refetch()} /> : <div className="space-y-6">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Outstanding" value={money(t?.outstandingAmount)} caption="Approved, not marked paid" icon={WalletCards} accent testId="metric-outstanding" />
+        <StatCard label="Needs a look" value={t?.drafts ?? 0} caption="Draft invoices to review" icon={FileText} testId="metric-drafts" />
+        <StatCard label="Past due" value={t?.overdue ?? 0} caption="Owner follow-up may help" icon={Clock3} testId="metric-overdue" />
+        <StatCard label="Reminders scheduled" value={t?.scheduledReminders ?? 0} caption="Only on the dates you chose" icon={Bell} testId="metric-reminders" />
+      </section>
+      <section className="grid gap-5 xl:grid-cols-[1.55fr_.8fr]">
+        <div className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]"><div className="flex items-center justify-between border-b border-[#ece8de] px-5 py-4"><div><h2 className="font-display text-base font-bold">Recently captured</h2><p className="mt-1 text-xs text-[#849087]">A quick pulse on your latest invoices</p></div><Link href="/invoices" data-testid="link-all-invoices" className="flex items-center gap-1 text-xs font-bold text-[#397061]">All invoices <ArrowRight size={14} /></Link></div><InvoiceRows invoices={dash?.recentInvoices} compact /></div>
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5"><div className="flex items-start justify-between"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.19em] text-[#d07156]">Coming up</p><h2 className="font-display mt-2 text-lg font-bold">Your reminders</h2></div><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f6e8dd] text-[#ae654a]"><Bell size={17} /></span></div>
+            {dash?.upcomingReminders?.length ? <div className="mt-4 space-y-2">{dash.upcomingReminders.slice(0, 4).map(item => <Link href={`/invoices/${item.id}`} key={item.id} data-testid={`reminder-upcoming-${item.id}`} className="flex items-center justify-between gap-2 rounded-xl bg-[#f5f2e9] px-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.customerName}</p><p className="mt-1 text-[10px] text-[#839087]">{dateTimeLabel(item.reminderScheduledAt)}</p></div><span className="font-mono-ui text-[10px] text-[#55766a]">{money(item.totalAmount)}</span></Link>)}</div> : <div className="mt-4 rounded-xl bg-[#f5f2e9] px-3 py-4"><p className="text-xs font-semibold">No dates on the calendar.</p><p className="mt-1 text-[11px] leading-5 text-[#818c83]">Schedule a reminder from an approved invoice whenever it suits you.</p></div>}
+          </div>
+          <div className="rounded-2xl border border-[#e3dacb] bg-[#f3eadc] p-5"><div className="flex items-center gap-2 text-[#a86146]"><MessageCircle size={16} /><p className="text-xs font-bold">WhatsApp readiness</p></div><p className="font-display mt-2 text-lg font-bold">{whatsapp?.ready ? 'Ready to send' : 'Setup is still in progress'}</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">{whatsapp?.ready ? whatsapp.message : 'You can schedule now. Sends stay paused until server credentials and an approved Meta template are configured.'}</p><Link href="/settings" data-testid="link-whatsapp-status" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#8b563d]">See setup details <ArrowRight size={13} /></Link></div>
+        </div>
+      </section>
+      <p className="text-[11px] leading-5 text-[#89938a]">Payment status is recorded as reported by you. No payment verification, GST filing, or calls are performed here.</p>
+    </div>}
+  </div></AppShell>;
+}
+
+function InvoiceListPage() {
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const params = useMemo(() => ({ ...(status ? { status: status as InvoiceStatus } : {}), ...(search.trim() ? { search: search.trim() } : {}), limit: 100 }), [status, search]);
+  const query = useListInvoiceFollowupInvoices(params);
+  const exportParams = useMemo(() => status ? { status: status as InvoiceStatus } : undefined, [status]);
+  const exportQuery = useExportInvoiceFollowupInvoicesCsv(exportParams, { query: { enabled: exporting, queryKey: getExportInvoiceFollowupInvoicesCsvQueryKey(exportParams) } });
+  useEffect(() => {
+    if (exportQuery.data && exporting && exportQuery.isSuccess && !exportQuery.isFetching) {
+      const blob = new Blob([exportQuery.data], { type: 'text/csv;charset=utf-8;' });
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = href; a.download = 'invoice-followup.csv'; a.click(); URL.revokeObjectURL(href);
+      setExporting(false);
+    }
+    if (exportQuery.isError) setExporting(false);
+  }, [exportQuery.data, exportQuery.isError, exportQuery.isFetching, exportQuery.isSuccess, exporting]);
+  const filters = [['', 'All'], ['draft', 'Draft'], ['approved', 'Approved'], ['reported_paid', 'Reported paid'], ['cancelled', 'Cancelled']];
+  return <AppShell active="/invoices"><div className="page-enter">
+    <PageHeading eyebrow="The paper trail, in one place" title="Invoices"><div className="flex gap-2"><button onClick={() => setExporting(true)} disabled={exporting} data-testid="button-export-invoices" className="inline-flex items-center gap-2 rounded-xl border border-[#d8d2c4] bg-[#fbfaf5] px-3.5 py-2.5 text-xs font-bold text-[#3c6357] disabled:opacity-50"><ArrowDownToLine size={15} />{exporting ? 'Preparing…' : 'Export CSV'}</button><ButtonLink href="/invoices/new" testId="button-create-invoice-list"><Plus size={15} /> Add invoice</ButtonLink></div></PageHeading>
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row"><label className="relative flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8c978e]" /><input value={search} onChange={e => setSearch(e.target.value)} data-testid="input-search-invoices" placeholder="Search customer, invoice number…" className="h-11 w-full rounded-xl border border-[#e2ddd1] bg-[#fbfaf5] pl-10 pr-4 text-sm outline-none placeholder:text-[#9ba49b] focus:border-[#709487] focus:ring-2 focus:ring-[#286252]/10" /></label><div className="flex items-center gap-2 overflow-x-auto"><Filter size={15} className="shrink-0 text-[#829087]" />{filters.map(([value,label])=><button key={value} onClick={() => setStatus(value)} data-testid={`filter-invoice-${value || 'all'}`} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold ${status === value ? 'bg-[#286252] text-[#fbf7ec]' : 'bg-[#ebe9df] text-[#64756b] hover:bg-[#e2dfd4]'}`}>{label}</button>)}</div></div>
+    {query.isLoading ? <LoadingState /> : query.isError ? <QueryError retry={() => query.refetch()} /> : <div className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]"><div className="flex items-center justify-between border-b border-[#ece8de] px-5 py-3"><p className="text-xs font-semibold text-[#718077]" data-testid="text-invoice-count">{query.data?.total ?? 0} records</p><span className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#9aa39a]">INR · India</span></div><InvoiceRows invoices={query.data?.items} compact /></div>}
+    <p className="mt-4 text-[11px] text-[#8c968d]">Export a CSV to continue in your existing GST or accounting software.</p>
+  </div></AppShell>;
+}
+
+const invoiceSchema = z.object({
+  invoiceNumber: z.string().optional(), supplierGstin: z.string().optional(), customerName: z.string().min(1, 'Add the customer or business name.'),
+  customerPhone: z.string().optional(), sourceChannel: z.enum(['manual','paper','whatsapp','phone']),
+  invoiceDate: z.string().optional(), dueDate: z.string().optional(),
+  taxableAmount: z.string().optional(), gstAmount: z.string().optional(), totalAmount: z.string().optional(),
+  sourceText: z.string().optional(), whatsappOptIn: z.boolean(),
+});
+type InvoiceFormValues = z.infer<typeof invoiceSchema>;
+const formDefaults: InvoiceFormValues = { invoiceNumber: '', supplierGstin: '', customerName: '', customerPhone: '', sourceChannel: 'manual', invoiceDate: todayIso(), dueDate: '', taxableAmount: '', gstAmount: '', totalAmount: '', sourceText: '', whatsappOptIn: false };
+const toNumber = (value?: string) => value?.trim() ? Number(value) : undefined;
+
+function CapturePage() {
+  const [, setLocation] = useLocation();
+  const { user } = useUser();
+  const [error, setError] = useState('');
+  const [extractError, setExtractError] = useState('');
+  const [documentError, setDocumentError] = useState('');
+  const [sieSettingError, setSieSettingError] = useState('');
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioTranscript, setAudioTranscript] = useState('');
+  const [audioError, setAudioError] = useState('');
+  const form = useForm<InvoiceFormValues>({ resolver: zodResolver(invoiceSchema), defaultValues: formDefaults });
+  const create = useCreateInvoiceFollowupInvoice();
+  const extractAudio = useExtractInvoiceFollowupAudio();
+  const extractDocument = useExtractInvoiceFollowupDocument();
+  const extract = useExtractInvoiceFollowupFields();
+  const sieSettingQueryKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
+  const sieSetting = useGetInvoiceFollowupSIESetting({
+    query: { queryKey: sieSettingQueryKey },
+  });
+  const updateSIESetting = useUpdateInvoiceFollowupSIESetting();
+  const qc = useQueryClient();
+  const sieEnabled = sieSetting.data?.enabled ?? false;
+  const extractionBusy = extractAudio.isPending || extractDocument.isPending || extract.isPending;
+  const sieToggleDisabled =
+    sieSetting.isLoading || sieSetting.isError || updateSIESetting.isPending || extractionBusy;
+  const toggleSIE = () => {
+    if (sieToggleDisabled || !sieSetting.data) return;
+    setSieSettingError('');
+    updateSIESetting.mutate(
+      { data: { enabled: !sieEnabled } },
+      {
+        onSuccess: setting => {
+          qc.setQueryData(sieSettingQueryKey, setting);
+        },
+        onError: error =>
+          setSieSettingError(apiErrorMessage(error) || 'Could not save the SIE setting. Try again.'),
+      },
+    );
+  };
+  const sourceText = form.watch('sourceText');
+  const sourceChannel = form.watch('sourceChannel');
+  const startValues = (fields: InvoiceExtractResult['fields']) => {
+    if (fields.customerName) form.setValue('customerName', fields.customerName);
+    if (fields.customerPhone) form.setValue('customerPhone', fields.customerPhone);
+    form.setValue('invoiceNumber', fields.invoiceNumber || '');
+    form.setValue('supplierGstin', fields.supplierGstin || '');
+    form.setValue('invoiceDate', fields.invoiceDate?.slice(0, 10) || todayIso());
+    form.setValue('dueDate', fields.dueDate?.slice(0, 10) || '');
+    form.setValue('taxableAmount', fields.taxableAmount == null ? '' : String(fields.taxableAmount));
+    form.setValue('gstAmount', fields.gstAmount == null ? '' : String(fields.gstAmount));
+    form.setValue('totalAmount', fields.totalAmount == null ? '' : String(fields.totalAmount));
+    if (fields.sourceText) form.setValue('sourceText', fields.sourceText);
+  };
+  const handleExtract = () => {
+    setExtractError('');
+    if (!sieEnabled) { setExtractError('SIE is off. Turn it on to use suggestions; manual entry is still available.'); return; }
+    if (!sourceText?.trim()) { setExtractError('Paste a note first, or enter the invoice manually below.'); return; }
+    extract.mutate({ data: { sourceText, sourceChannel } }, {
+      onSuccess: result => { startValues(result.fields); },
+      onError: error => setExtractError(apiErrorMessage(error) || 'SIE could not prepare suggestions. Your note is still here to review and enter manually.'),
+    });
+  };
+  const handleDocumentExtract = async () => {
+    setDocumentError('');
+    if (!sieEnabled) { setDocumentError('SIE is off. Turn it on to read this file; manual entry is still available.'); return; }
+    if (!documentFile) { setDocumentError('Choose an invoice image or PDF first.'); return; }
+    if (documentFile.size > 5 * 1024 * 1024) { setDocumentError('Keep invoice files under 5 MB.'); return; }
+    const supportedTypes: InvoiceDocumentUpload['contentType'][] = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    const extension = documentFile.name.toLowerCase().split('.').pop();
+    const extensionType: Partial<Record<string, InvoiceDocumentUpload['contentType']>> = {
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
+    };
+    const contentType = supportedTypes.includes(documentFile.type as InvoiceDocumentUpload['contentType'])
+      ? documentFile.type as InvoiceDocumentUpload['contentType']
+      : extensionType[extension || ''];
+    if (!contentType) {
+      setDocumentError('Use a JPEG, PNG, WebP, or PDF invoice file.');
+      return;
+    }
+    try {
+      const base64 = await fileToBase64(documentFile);
+      extractDocument.mutate({
+        data: { contentType, base64 },
+      }, {
+        onSuccess: result => { startValues(result.fields); setDocumentError(''); },
+        onError: error => setDocumentError(apiErrorMessage(error) || 'SIE could not read this file. Try a clearer image or enter the details manually.'),
+      });
+    } catch {
+      setDocumentError('This file could not be prepared for reading. Try another image or PDF.');
+    }
+  };
+  const handleAudioExtract = async () => {
+    setAudioError('');
+    setAudioTranscript('');
+    if (!sieEnabled) { setAudioError('SIE is off. Turn it on to transcribe audio; manual entry is still available.'); return; }
+    if (!audioFile) { setAudioError('Choose a voice recording first.'); return; }
+    if (audioFile.size > 5 * 1024 * 1024) { setAudioError('Keep audio recordings under 5 MB.'); return; }
+    const supportedFormats = ['wav', 'mp3', 'ogg', 'flac', 'm4a', 'mp4', 'webm'] as const;
+    const extension = audioFile.name.toLowerCase().split('.').pop() || '';
+    const mimeFormat: Partial<Record<string, InvoiceAudioUpload['format']>> = {
+      'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav',
+      'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/ogg': 'ogg',
+      'audio/flac': 'flac', 'audio/x-flac': 'flac', 'audio/mp4': 'm4a',
+      'video/mp4': 'mp4', 'audio/webm': 'webm',
+    };
+    const format = supportedFormats.includes(extension as typeof supportedFormats[number])
+      ? extension as InvoiceAudioUpload['format']
+      : mimeFormat[audioFile.type];
+    if (!format) {
+      setAudioError('Use a WAV, MP3, OGG, FLAC, M4A, MP4, or WebM recording.');
+      return;
+    }
+    try {
+      const base64 = await fileToBase64(audioFile);
+      extractAudio.mutate({ data: { format, base64 } }, {
+        onSuccess: result => {
+          startValues(result.fields);
+          form.setValue('sourceText', result.transcript);
+          form.setValue('sourceChannel', 'phone');
+          setAudioTranscript(result.transcript);
+          setAudioError('');
+        },
+        onError: error => setAudioError(apiErrorMessage(error) || 'SIE could not transcribe this recording. Try another supported audio file or enter the details manually.'),
+      });
+    } catch {
+      setAudioError('This recording could not be prepared for transcription. Try another audio file.');
+    }
+  };
+  const submit = (values: InvoiceFormValues) => {
+    setError('');
+    const data: InvoiceCreateInput = {
+      invoiceNumber: values.invoiceNumber || undefined, supplierGstin: values.supplierGstin || undefined,
+      customerName: values.customerName, customerPhone: values.customerPhone || undefined,
+      sourceChannel: values.sourceChannel as InvoiceSourceChannel, invoiceDate: values.invoiceDate || null,
+      dueDate: values.dueDate || null, taxableAmount: toNumber(values.taxableAmount) ?? null,
+      gstAmount: toNumber(values.gstAmount) ?? null, totalAmount: toNumber(values.totalAmount) ?? null,
+      sourceText: values.sourceText || undefined, whatsappOptIn: values.whatsappOptIn,
+    };
+    create.mutate({ data }, { onSuccess: invoice => {
+      qc.invalidateQueries({ queryKey: getGetInvoiceFollowupDashboardQueryKey() });
+      qc.invalidateQueries({ queryKey: getListInvoiceFollowupInvoicesQueryKey() });
+      setLocation(`/invoices/${invoice.id}`);
+    }, onError: () => setError('We could not save this draft. Check the details and try again.') });
+  };
+  const Field = ({ name, label, type = 'text', placeholder, required = false }: { name: keyof InvoiceFormValues; label: string; type?: string; placeholder?: string; required?: boolean }) => <FormField control={form.control} name={name as never} render={({ field }) => <FormItem><FormLabel className="text-xs font-semibold text-[#50685d]">{label}{required && <span className="ml-1 text-[#ca7356]">*</span>}</FormLabel><FormControl><Input {...field} type={type} placeholder={placeholder} value={String(field.value ?? '')} data-testid={`input-${name}`} className="h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] placeholder:text-[#a1a89e]" /></FormControl><FormMessage /></FormItem>} />;
+  return <AppShell active="/invoices"><div className="page-enter mx-auto max-w-4xl">
+    <Link href="/invoices" data-testid="link-back-invoices" className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#6f8076]"><ArrowLeft size={14} /> Back to invoices</Link>
+    <PageHeading eyebrow="Capture, then review" title="A new invoice"><span className="rounded-full bg-[#e7eee5] px-3 py-1.5 text-[10px] font-bold text-[#4b725f]">Saved as a draft</span></PageHeading>
+    {error && <ErrorNotice message={error} />}
+    <div className="grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
+      <section className="order-2 rounded-2xl border border-[#e3ddd0] bg-[#fbfaf5] p-5 lg:order-2"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e7dc] text-[#b36549]"><Sparkles size={17} /></div><div><h2 className="font-display text-sm font-bold">Let SIE read the invoice</h2><p className="mt-1 text-xs leading-5 text-[#7b887e]">{sieEnabled ? 'Upload a photo or PDF, or paste a WhatsApp or phone note. SIE suggests fields for you to check.' : 'SIE is off. Manual invoice entry is still available.'}</p></div></div><div className="flex shrink-0 flex-col items-center gap-1"><button type="button" role="switch" aria-checked={sieEnabled} aria-label={sieEnabled ? 'Turn SIE off' : 'Turn SIE on'} onClick={toggleSIE} disabled={sieToggleDisabled} data-testid="toggle-sie" className={`relative h-7 w-12 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${sieEnabled ? 'bg-[#286252]' : 'bg-[#a5aaa1]'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${sieEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></button><span className="text-[9px] font-bold uppercase tracking-wide text-[#65776c]">{sieSetting.isLoading ? 'Loading' : sieSetting.isError ? 'Unavailable' : sieEnabled ? 'SIE on' : 'SIE off'}</span></div></div>
+        {sieSetting.isError && <p className="mt-3 text-[10px] text-[#a04c3b]" role="alert" data-testid="status-sie-setting">Could not load the SIE setting. Manual entry is still available.</p>}
+        {sieSettingError && <p className="mt-3 text-[10px] text-[#a04c3b]" role="alert" data-testid="status-sie-setting">{sieSettingError}</p>}
+        <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
+          <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-document">Invoice photo or PDF</label>
+          <Input id="invoice-document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => { setDocumentFile(e.target.files?.[0] || null); setDocumentError(''); }} data-testid="input-invoice-document" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
+          {documentFile && <p className="mt-2 truncate text-[10px] text-[#68786f]" data-testid="text-selected-invoice-file">{documentFile.name}</p>}
+          {documentError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-document-extraction">{documentError}</p>}
+          <button type="button" onClick={handleDocumentExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractDocument.isPending || !documentFile} data-testid="button-read-invoice" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractDocument.isPending ? 'Reading with SIE…' : sieEnabled ? 'Read invoice with SIE' : 'SIE is off'}</button>
+          <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The file is sent to SIE Serverless for reading and may use SIE credits. The original file is not saved here. Review every suggestion before saving.' : 'Turn SIE on to read this file. You can enter invoice details manually while it is off.'}</p>
+        </div>
+        <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
+          <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-audio">Phone recording or voice note</label>
+          <Input id="invoice-audio" type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/ogg,audio/flac,audio/mp4,video/mp4,audio/webm,.wav,.mp3,.ogg,.flac,.m4a,.mp4,.webm" onChange={e => { const file = e.target.files?.[0] || null; setAudioFile(file); setAudioError(''); setAudioTranscript(''); if (file) form.setValue('sourceChannel', 'phone'); }} data-testid="input-invoice-audio" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
+          {audioFile && <p className="mt-2 truncate text-[10px] text-[#68786f]" data-testid="text-selected-audio-file">{audioFile.name}</p>}
+          {audioError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-audio-extraction">{audioError}</p>}
+          {audioTranscript && <div className="mt-3 rounded-lg border border-[#dce5da] bg-[#fbfaf5] p-3" data-testid="panel-audio-transcript"><p className="text-[10px] font-bold uppercase tracking-wide text-[#567360]">Transcript · review before saving</p><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-[#52675a]" data-testid="text-audio-transcript">{audioTranscript}</p></div>}
+          <button type="button" onClick={handleAudioExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractAudio.isPending || !audioFile} data-testid="button-transcribe-invoice-audio" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractAudio.isPending ? 'Transcribing and suggesting…' : sieEnabled ? 'Transcribe and suggest fields' : 'SIE is off'}</button>
+          <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The recording is sent to SIE for transcription and field suggestions and is not saved. Only the transcript may be saved with your reviewed draft. This never places a call.' : 'Turn SIE on to transcribe this recording. The audio is not saved, and manual entry remains available.'}</p>
+        </div>
+        {audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Transcript and invoice note</label><Textarea id="source-note" value={sourceText} onChange={e => form.setValue('sourceText', e.target.value)} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
+        {!audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Invoice note or message</label><Textarea id="source-note" value={sourceText} onChange={e => form.setValue('sourceText', e.target.value)} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
+        <div className="mt-4"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-channel">Where did it arrive?</label><select id="source-channel" value={sourceChannel} onChange={e => form.setValue('sourceChannel', e.target.value as InvoiceFormValues['sourceChannel'])} data-testid="select-source-channel" className="h-11 w-full rounded-xl border border-[#e0dbcf] bg-[#fffdf8] px-3 text-sm text-[#355a4f]"><option value="manual">Manual entry</option><option value="paper">Paper invoice</option><option value="whatsapp">WhatsApp</option><option value="phone">Phone call</option></select></div>
+        {extractError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert">{extractError}</p>}
+        <button type="button" onClick={handleExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extract.isPending} data-testid="button-suggest-fields" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d7d0c3] px-4 py-2.5 text-xs font-bold text-[#426d5d] hover:bg-[#f2f0e8] disabled:opacity-50"><Sparkles size={14} />{extract.isPending ? 'Reading your note…' : sieEnabled ? 'Suggest fields from note' : 'SIE is off'}</button>
+        <p className="mt-3 text-[10px] leading-4 text-[#92988f]">{sieEnabled ? 'Pasted notes are also sent to SIE for extraction and may use credits. Suggestions can be incomplete or wrong; review and edit every field before saving.' : 'Turn SIE on to extract suggestions from this note. Manual entry remains available.'}</p>
+      </section>
+      <section className="order-1 rounded-2xl border border-[#e3ddd0] bg-[#fbfaf5] p-5 md:p-6 lg:order-1">
+        <div className="mb-5"><h2 className="font-display text-base font-bold">Invoice details</h2><p className="mt-1 text-xs text-[#7b887e]">Start with the essentials. Everything can be corrected before approval.</p></div>
+        <Form {...form}><form onSubmit={form.handleSubmit(submit)} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2"><Field name="customerName" label="Customer or business" placeholder="e.g. Mira Electricals" required /><Field name="customerPhone" label="Customer phone" placeholder="+91 98765 43210" /></div>
+          <div className="grid gap-4 sm:grid-cols-2"><Field name="invoiceNumber" label="Invoice number" placeholder="e.g. INV-2411" /><Field name="supplierGstin" label="Supplier GSTIN" placeholder="15-character GSTIN" /></div>
+          <div className="grid gap-4 sm:grid-cols-2"><Field name="invoiceDate" label="Invoice date" type="date" /><Field name="dueDate" label="Due date" type="date" /></div>
+          <div className="grid gap-4 sm:grid-cols-3"><Field name="taxableAmount" label="Taxable amount (₹)" type="number" placeholder="0.00" /><Field name="gstAmount" label="GST amount (₹)" type="number" placeholder="0.00" /><Field name="totalAmount" label="Invoice total (₹)" type="number" placeholder="0.00" /></div>
+          <FormField control={form.control} name="whatsappOptIn" render={({ field }) => <FormItem className="flex items-start gap-3 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-whatsapp-opt-in" className="mt-0.5" /></FormControl><div className="space-y-1"><FormLabel className="text-xs font-semibold text-[#48665b]">Customer has opted in to WhatsApp reminders</FormLabel><p className="text-[10px] leading-4 text-[#849087]">Only schedule if the customer has explicitly agreed. Sends remain paused until setup is complete.</p></div></FormItem>} />
+          <div className="flex flex-col-reverse gap-2 border-t border-[#ece7dc] pt-5 sm:flex-row sm:justify-end"><Link href="/invoices" data-testid="button-cancel-capture" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-xs font-semibold text-[#718077] hover:bg-[#f1efe7]">Cancel</Link><Button type="submit" disabled={create.isPending} data-testid="button-save-draft" className="h-11 rounded-xl bg-[#286252] px-5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]">{create.isPending ? 'Saving draft…' : 'Save draft and review'} <ArrowRight size={14} className="ml-2" /></Button></div>
+        </form></Form>
+      </section>
+    </div>
+  </div></AppShell>;
+}
+
+function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
+  const query = useGetInvoiceFollowupInvoice(invoiceId);
+  const invoice = query.data;
+  const qc = useQueryClient();
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [showPaid, setShowPaid] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState('');
+  const [scheduleTime, setScheduleTime] = useState('10:00');
+  const [paymentNote, setPaymentNote] = useState('');
+  const [editFields, setEditFields] = useState({ invoiceNumber: '', supplierGstin: '', customerName: '', customerPhone: '', invoiceDate: '', dueDate: '', taxableAmount: '', gstAmount: '', totalAmount: '', whatsappOptIn: false });
+  const approve = useApproveInvoiceFollowupInvoice();
+  const update = useUpdateInvoiceFollowupInvoice();
+  const schedule = useScheduleInvoiceFollowupReminder();
+  const simulateStatus = useSimulateInvoiceFollowupWhatsAppStatus();
+  const cancelReminder = useCancelInvoiceFollowupReminder();
+  const paid = useMarkInvoiceFollowupPaid();
+  const cancel = useCancelInvoiceFollowupInvoice();
+  const { data: setup } = useGetInvoiceFollowupWhatsAppStatus({ query: { queryKey: getGetInvoiceFollowupWhatsAppStatusQueryKey() } });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: getGetInvoiceFollowupInvoiceQueryKey(invoiceId) });
+    qc.invalidateQueries({ queryKey: getGetInvoiceFollowupDashboardQueryKey() });
+    qc.invalidateQueries({ queryKey: getListInvoiceFollowupInvoicesQueryKey() });
+  };
+  const run = (fn: (options: { onSuccess: () => void; onError: () => void }) => void, done: string) => {
+    setError(''); setSuccess('');
+    fn({ onSuccess: () => { invalidate(); setSuccess(done); }, onError: () => setError('That change could not be saved. Please try again.') });
+  };
+  const isBusy = approve.isPending || update.isPending || schedule.isPending || simulateStatus.isPending || cancelReminder.isPending || paid.isPending || cancel.isPending;
+  if (query.isLoading) return <AppShell active="/invoices"><LoadingState /></AppShell>;
+  if (query.isError || !invoice) return <AppShell active="/invoices"><QueryError retry={() => query.refetch()} /></AppShell>;
+  const draftUpdate = (data: Parameters<typeof update.mutate>[0]['data']) => update.mutate({ invoiceId, data }, { onSuccess: () => { invalidate(); setSuccess('Invoice details updated.'); }, onError: () => setError('Could not save the updated details.') });
+  const openEdit = () => {
+    setEditFields({
+      invoiceNumber: invoice.invoiceNumber || '', supplierGstin: invoice.supplierGstin || '',
+      customerName: invoice.customerName || '', customerPhone: invoice.customerPhone || '',
+      invoiceDate: invoice.invoiceDate || '', dueDate: invoice.dueDate || '',
+      taxableAmount: invoice.taxableAmount == null ? '' : String(invoice.taxableAmount),
+      gstAmount: invoice.gstAmount == null ? '' : String(invoice.gstAmount),
+      totalAmount: invoice.totalAmount == null ? '' : String(invoice.totalAmount),
+      whatsappOptIn: invoice.whatsappOptIn,
+    });
+    setShowEdit(true);
+  };
+  const saveEdits = () => {
+    if (!editFields.customerName.trim()) { setError('Customer name cannot be empty.'); return; }
+    draftUpdate({
+      invoiceNumber: editFields.invoiceNumber || null, supplierGstin: editFields.supplierGstin || null,
+      customerName: editFields.customerName.trim(), customerPhone: editFields.customerPhone || null,
+      invoiceDate: editFields.invoiceDate || null, dueDate: editFields.dueDate || null,
+      taxableAmount: toNumber(editFields.taxableAmount) ?? null, gstAmount: toNumber(editFields.gstAmount) ?? null,
+      totalAmount: toNumber(editFields.totalAmount) ?? null, whatsappOptIn: editFields.whatsappOptIn,
+    });
+    setShowEdit(false);
+  };
+  const handleSchedule = () => {
+    if (!invoice.whatsappOptIn) { setError('Scheduling requires the customer’s explicit WhatsApp opt-in.'); return; }
+    if (!scheduleDate) { setError('Choose a date and time for this reminder.'); return; }
+    run(({ onSuccess, onError }) => schedule.mutate({ invoiceId, data: { scheduledAt: new Date(`${scheduleDate}T${scheduleTime}:00+05:30`).toISOString() } }, { onSuccess: () => onSuccess(), onError }), 'Reminder scheduled. It will remain paused until WhatsApp setup is ready.');
+    setShowSchedule(false);
+  };
+  const summary = [
+    ['Invoice date', dateLabel(invoice.invoiceDate)], ['Due date', dateLabel(invoice.dueDate)],
+    ['Taxable amount', money(invoice.taxableAmount)], ['GST amount', money(invoice.gstAmount)],
+    ['Customer phone', invoice.customerPhone || 'Not added'], ['Source', sourceLabel(invoice.sourceChannel)],
+    ['WhatsApp opt-in', invoice.whatsappOptIn ? `Yes${invoice.whatsappOptInAt ? ` · ${dateLabel(invoice.whatsappOptInAt)}` : ''}` : 'Not recorded'],
+  ];
+  return <AppShell active="/invoices"><div className="page-enter mx-auto max-w-5xl">
+    <Link href="/invoices" data-testid="link-detail-back" className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#6f8076]"><ArrowLeft size={14} /> All invoices</Link>
+    {error && <ErrorNotice message={error} />}{success && <div data-testid="status-invoice-action-success" className="mb-5 flex items-center gap-2 rounded-xl border border-[#c9dbca] bg-[#edf5eb] px-4 py-3 text-sm text-[#416e53]"><CheckCircle2 size={16} />{success}</div>}
+    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start"><div><div className="flex flex-wrap items-center gap-2"><Pill tone={invoice.status === 'reported_paid' ? 'green' : 'neutral'}>{statusLabel(invoice.status)}</Pill>{invoice.reminderStatus !== 'not_scheduled' && <Pill tone={invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? 'orange' : 'neutral'}>{invoice.reminderStatus.replaceAll('_',' ')}</Pill>}{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus) && <Pill tone={invoice.reminderDeliveryStatus === 'read' || invoice.reminderDeliveryStatus === 'delivered' ? 'green' : invoice.reminderDeliveryStatus === 'failed' ? 'red' : 'orange'} testId="status-whatsapp-delivery">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus)}</Pill>}</div><h1 className="font-display mt-3 text-3xl font-extrabold tracking-[-.04em]" data-testid={`text-invoice-customer-${invoice.id}`}>{invoice.customerName}</h1><p className="mt-1 font-mono-ui text-xs text-[#859087]">{invoice.invoiceNumber || `Invoice ${invoice.id}`} <span className="mx-1">·</span>Added {dateLabel(invoice.createdAt)}</p></div><div className="sm:text-right"><p className="font-mono-ui text-2xl font-medium tracking-tight" data-testid={`text-invoice-total-${invoice.id}`}>{money(invoice.totalAmount)}</p><p className="mt-1 text-xs text-[#819087]">Invoice total</p></div></div>
+    <div className="grid gap-5 lg:grid-cols-[1.25fr_.75fr]">
+      <div className="space-y-5">
+        <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5 md:p-6"><div className="flex items-center justify-between"><div><h2 className="font-display text-base font-bold">Invoice details</h2><p className="mt-1 text-xs text-[#859087]">Make corrections here before approval.</p></div><Pill>{sourceLabel(invoice.sourceChannel)}</Pill></div>
+          <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">{summary.map(([label,value])=><div key={label}><p className="text-[10px] font-semibold uppercase tracking-[.11em] text-[#879188]">{label}</p><p className="mt-1.5 text-sm font-medium text-[#35584c]" data-testid={`detail-${label.toLowerCase().replaceAll(' ','-')}`}>{value}</p></div>)}</div>
+          {invoice.sourceText && <details className="mt-6 rounded-xl bg-[#f4f1e8] p-4"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Original note</summary><p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#718077]">{invoice.sourceText}</p></details>}
+          {(invoice.reminderStatus === 'sent' || invoice.reminderDeliveryMock) && <div className="mt-5 rounded-xl border border-[#dce5da] bg-[#f0f4eb] p-4" data-testid="panel-whatsapp-delivery"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-[#426653]">WhatsApp delivery status</p><p className="mt-1 text-[10px] leading-4 text-[#738276]">{invoice.reminderDeliveryMock ? 'Demo status only — no WhatsApp message was sent.' : 'Status updates come from Meta. The recipient controls whether read receipts are available.'}</p></div><button type="button" onClick={() => query.refetch()} disabled={query.isFetching} data-testid="button-refresh-whatsapp-status" className="rounded-lg border border-[#cbd9c8] bg-[#fbfaf5] px-3 py-2 text-[10px] font-bold text-[#4d6e59] disabled:opacity-50">{query.isFetching ? 'Refreshing…' : 'Refresh status'}</button></div><p className="mt-3 text-xs font-semibold text-[#355d49]" data-testid="text-whatsapp-delivery-status">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus) || 'Waiting for WhatsApp status'}</p></div>}
+          {import.meta.env.DEV && invoice.status === 'approved' && invoice.whatsappOptIn && <div className="mt-5 rounded-xl border border-dashed border-[#ddc6a8] bg-[#fcf5e8] p-4" data-testid="panel-whatsapp-status-mock"><p className="text-xs font-bold text-[#80603e]">Development status mock</p><p className="mt-1 text-[10px] leading-4 text-[#8c7357]">Test the grey delivered state and blue read tick without sending a WhatsApp message.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'delivered' } }, { onSuccess: () => { invalidate(); setSuccess('Demo delivered status saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && ['delivered','read'].includes(invoice.reminderDeliveryStatus)) || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-delivered" className="rounded-lg border border-[#d9c6ae] bg-[#fffdf8] px-3 py-2 text-[10px] font-bold text-[#6f624f] disabled:opacity-50">Simulate delivered</button><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'read' } }, { onSuccess: () => { invalidate(); setSuccess('Demo read receipt saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus === 'read') || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-read" className="rounded-lg bg-[#286252] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">Simulate read · blue ticks</button></div></div>}
+          {invoice.paymentReportedAt && <div className="mt-5 rounded-xl border border-[#d9e4d6] bg-[#edf3ea] p-4" data-testid="status-owner-reported-paid"><p className="flex items-center gap-2 text-xs font-bold text-[#4d7658]"><CheckCircle2 size={15} /> Owner reported paid · {dateLabel(invoice.paymentReportedAt)}</p><p className="mt-1 text-[10px] text-[#718575]">This is your report, not a payment verification.</p>{invoice.paymentNote && <p className="mt-2 text-xs text-[#5c7563]">{invoice.paymentNote}</p>}</div>}
+        </section>
+        {showSchedule && <section className="rounded-2xl border border-[#e3cbb9] bg-[#fbf4ec] p-5"><div className="flex items-start justify-between"><div><h2 className="font-display font-bold">Choose the reminder moment</h2><p className="mt-1 max-w-md text-xs leading-5 text-[#846e5d]">Schedule only for a date and time you choose. If setup is pending, the reminder is saved but sends stay paused.</p></div><button onClick={() => setShowSchedule(false)} data-testid="button-close-schedule" className="rounded-lg p-1 text-[#806b5d]"><X size={17} /></button></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-[#586e62]">Date<input type="date" value={scheduleDate} min={todayIso()} onChange={e => setScheduleDate(e.target.value)} data-testid="input-reminder-date" className="mt-2 h-11 w-full rounded-xl border border-[#dfd4c4] bg-[#fffdf8] px-3 text-sm" /></label><label className="text-xs font-semibold text-[#586e62]">Time (IST)<input type="time" value={scheduleTime} onChange={e => setScheduleTime(e.target.value)} data-testid="input-reminder-time" className="mt-2 h-11 w-full rounded-xl border border-[#dfd4c4] bg-[#fffdf8] px-3 text-sm" /></label></div>
+          <div className="mt-3 rounded-xl border border-[#eadbca] bg-[#fffaf3] p-3"><p className="text-[10px] font-bold text-[#765c4c]">Approved Meta template required</p><p className="mt-1 text-[10px] leading-4 text-[#8c7666]">Its body variables must appear in this order: customer name, invoice number, total amount, due date. The template controls the message; no custom message is sent.</p></div>
+          <div className="mt-4 flex items-center justify-between gap-3"><p className="max-w-sm text-[10px] leading-4 text-[#8c7666]">{!setup?.ready ? 'Setup pending: this reminder will not be sent until server credentials and the approved Meta template are configured.' : 'Only the scheduled template reminder is sent at your selected date and time.'}</p><button onClick={handleSchedule} disabled={schedule.isPending} data-testid="button-confirm-schedule" className="shrink-0 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">Save schedule</button></div>
+        </section>}
+      </div>
+      <aside className="space-y-5">
+        <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5"><h2 className="font-display text-base font-bold">Next step</h2><p className="mt-1 text-xs leading-5 text-[#849087]">You decide when this invoice is ready for follow-up.</p><div className="mt-4 space-y-2">
+          {invoice.status === 'draft' && <button disabled={isBusy} onClick={() => run(({onSuccess,onError}) => approve.mutate({invoiceId},{onSuccess,onError}), 'Invoice approved.')} data-testid="button-approve-invoice" className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-3 text-xs font-bold text-[#fbf7ec] disabled:opacity-50"><Check size={15} />{approve.isPending ? 'Approving…' : 'Approve invoice'}</button>}
+          {invoice.status === 'draft' && <p className="text-center text-[10px] leading-4 text-[#89938a]">Review details before approving. Approval does not schedule a reminder.</p>}
+          {invoice.status === 'approved' && invoice.reminderStatus !== 'scheduled' && invoice.reminderStatus !== 'awaiting_setup' && <button onClick={() => { setError(''); if (!invoice.whatsappOptIn) setError('Scheduling requires the customer’s explicit WhatsApp opt-in. Update the invoice to record consent first.'); else setShowSchedule(true); }} data-testid="button-open-schedule" className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-3 text-xs font-bold text-[#fbf7ec]"><Bell size={15} />Schedule reminder</button>}
+          {invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? <div className="rounded-xl bg-[#f6eee4] p-3"><p className="flex items-center gap-2 text-xs font-bold text-[#9b6246]"><CalendarDays size={14} /> Scheduled · {dateTimeLabel(invoice.reminderScheduledAt)}</p><p className="mt-1 text-[10px] text-[#8b7869]">{invoice.reminderStatus === 'awaiting_setup' || !setup?.ready ? 'Sending paused until WhatsApp setup is ready.' : 'Only sends at the date and time you selected.'}</p><button onClick={() => run(({onSuccess,onError}) => cancelReminder.mutate({invoiceId},{onSuccess,onError}), 'Reminder cancelled.')} disabled={isBusy} data-testid="button-cancel-reminder" className="mt-3 text-[10px] font-bold text-[#a35c44] underline underline-offset-2">Cancel scheduled reminder</button></div> : null}
+          {invoice.status === 'approved' && <button onClick={() => setShowPaid(!showPaid)} data-testid="button-open-mark-paid" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d3c6] px-4 py-2.5 text-xs font-bold text-[#496b5c] hover:bg-[#f5f2e9]"><HandCoins size={15} />Mark owner-reported paid</button>}
+          {showPaid && <div className="rounded-xl bg-[#edf2e9] p-3"><p className="text-[10px] leading-4 text-[#627966]">Record what you know. This does not verify a payment.</p><textarea value={paymentNote} onChange={e => setPaymentNote(e.target.value)} maxLength={500} data-testid="input-payment-note" placeholder="Optional note" className="mt-2 min-h-16 w-full rounded-lg border border-[#d8dfd2] bg-[#fffdf8] p-2 text-xs" /><button disabled={paid.isPending} onClick={() => { run(({onSuccess,onError}) => paid.mutate({invoiceId,data:{note:paymentNote || undefined}},{onSuccess,onError}), 'Payment marked as owner-reported.'); setShowPaid(false); }} data-testid="button-confirm-mark-paid" className="mt-2 w-full rounded-lg bg-[#4e765c] px-3 py-2 text-xs font-bold text-white">Confirm report</button></div>}
+          {invoice.status === 'draft' && <button onClick={openEdit} data-testid="button-edit-invoice" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d3c6] px-4 py-2.5 text-xs font-bold text-[#496b5c] hover:bg-[#f5f2e9]"><MoreHorizontal size={15} />Edit invoice details</button>}
+          {invoice.status !== 'cancelled' && invoice.status !== 'reported_paid' && <button disabled={isBusy} onClick={() => { if (window.confirm('Cancel this invoice? This cannot be undone.')) run(({onSuccess,onError}) => cancel.mutate({invoiceId},{onSuccess,onError}), 'Invoice cancelled.'); }} data-testid="button-cancel-invoice" className="mt-1 w-full rounded-xl px-4 py-2.5 text-xs font-semibold text-[#a05d4c] hover:bg-[#f8ebe5]">Cancel invoice</button>}
+        </div></section>
+        {showEdit && <section className="rounded-2xl border border-[#d9d3c6] bg-[#fbfaf5] p-5"><div className="flex items-center justify-between"><h2 className="font-display font-bold">Edit this draft</h2><button onClick={() => setShowEdit(false)} data-testid="button-close-edit" className="rounded-lg p-1 text-[#806b5d]"><X size={17} /></button></div><div className="mt-4 grid gap-3 sm:grid-cols-2">{([
+          ['customerName','Customer name','text'],['customerPhone','Customer phone','tel'],
+          ['invoiceNumber','Invoice number','text'],['supplierGstin','Supplier GSTIN','text'],
+          ['invoiceDate','Invoice date','date'],['dueDate','Due date','date'],
+          ['taxableAmount','Taxable amount (₹)','number'],['gstAmount','GST amount (₹)','number'],['totalAmount','Invoice total (₹)','number'],
+        ] as const).map(([key,label,type]) => <label key={key} className="text-[10px] font-semibold text-[#65776c]">{label}<input type={type} value={editFields[key]} onChange={e => setEditFields(old => ({...old,[key]:e.target.value}))} data-testid={`edit-${key}`} className="mt-1.5 h-10 w-full rounded-lg border border-[#e0dbcf] bg-[#fffdf8] px-3 text-xs" /></label>)}</div><label className="mt-4 flex items-start gap-2 rounded-lg bg-[#f4f1e8] p-3 text-[10px] leading-4 text-[#62776b]"><input type="checkbox" checked={editFields.whatsappOptIn} onChange={e => setEditFields(old => ({...old,whatsappOptIn:e.target.checked}))} data-testid="edit-whatsapp-opt-in" className="mt-0.5 accent-[#286252]" /><span>Customer has explicitly opted in to WhatsApp reminders. Keep unchecked unless they have agreed.</span></label><div className="mt-4 flex justify-end gap-2"><button onClick={() => setShowEdit(false)} data-testid="button-discard-edit" className="rounded-lg px-3 py-2 text-xs font-semibold text-[#718077]">Keep original</button><button onClick={saveEdits} disabled={update.isPending} data-testid="button-save-edit" className="rounded-lg bg-[#286252] px-4 py-2 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">{update.isPending ? 'Saving…' : 'Save changes'}</button></div></section>}
+        <section className="rounded-2xl border border-[#e4dfd3] bg-[#edf1e8] p-4"><div className="flex gap-3"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#5b7e69]" /><p className="text-[10px] leading-5 text-[#6e8172]">WhatsApp sends require explicit customer opt-in, server-side credentials, and an approved Meta template. No credentials are collected here.</p></div></section>
+      </aside>
+    </div>
+  </div></AppShell>;
+}
+
+function SettingsPage() {
+  const [pairingCode, setPairingCode] = useState<WhatsAppPairingCode | null>(null);
+  const query = useGetInvoiceFollowupWhatsAppStatus({ query: { queryKey: getGetInvoiceFollowupWhatsAppStatusQueryKey() } });
+  const intake = useGetInvoiceFollowupWhatsAppIntake({
+    query: {
+      queryKey: getGetInvoiceFollowupWhatsAppIntakeQueryKey(),
+      refetchInterval: pairingCode ? 3000 : false,
+    },
+  });
+  const queryClient = useQueryClient();
+  const createPairing = useCreateInvoiceFollowupWhatsAppPairingCode({
+    mutation: { onSuccess: code => setPairingCode(code) },
+  });
+  const disconnect = useDisconnectInvoiceFollowupWhatsAppIntake({
+    mutation: {
+      onSuccess: () => {
+        setPairingCode(null);
+        void queryClient.invalidateQueries({ queryKey: getGetInvoiceFollowupWhatsAppIntakeQueryKey() });
+      },
+    },
+  });
+  useEffect(() => {
+    if (intake.data?.connected) setPairingCode(null);
+  }, [intake.data?.connected]);
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  return <AppShell active="/settings"><div className="page-enter mx-auto max-w-4xl">
+    <PageHeading eyebrow="Your workspace, your rules" title="Settings" />
+    {query.isLoading ? <LoadingState /> : query.isError ? <QueryError retry={() => query.refetch()} /> : <div className="space-y-5">
+       <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]"><div className="border-b border-[#ece8de] px-5 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f4e4d9] text-[#a95f45]"><MessageCircle size={18} /></div><div><h2 className="font-display font-bold">WhatsApp readiness</h2><p className="mt-1 text-xs text-[#839087]">Reminders send automatically at the date and time you schedule, once setup is complete.</p></div></div></div>
+        <div className="p-5"><div className={`rounded-xl border p-4 ${query.data?.ready ? 'border-[#cddfce] bg-[#edf4eb]' : 'border-[#e6d3bd] bg-[#faf1e5]'}`}><div className="flex items-center gap-2">{query.data?.ready ? <CheckCircle2 size={17} className="text-[#4f7b5a]" /> : <Clock3 size={17} className="text-[#aa7145]" />}<p className={`text-sm font-bold ${query.data?.ready ? 'text-[#4f7255]' : 'text-[#966442]'}`} data-testid="status-whatsapp-readiness">{query.data?.ready ? 'Ready for scheduled reminders' : 'Setup pending — sends are paused'}</p></div><p className="mt-2 text-xs leading-5 text-[#7c8072]" data-testid="text-whatsapp-status-message">{query.data?.message}</p></div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">{[['Server-side WhatsApp credentials', (query.data?.missing || []).includes('credentials')],['Approved Meta message template',(query.data?.missing || []).includes('approved_template')]].map(([label,missing])=><div key={String(label)} className="flex items-center gap-3 rounded-xl bg-[#f5f2e9] p-3"><span className={`flex h-8 w-8 items-center justify-center rounded-lg ${missing ? 'bg-[#f2e1d2] text-[#a76547]' : 'bg-[#e4efe4] text-[#4d795c]'}`}>{missing ? <Clock3 size={15} /> : <Check size={15} />}</span><div><p className="text-xs font-semibold text-[#4b6358]">{label}</p><p className="mt-1 text-[10px] text-[#899188]">{missing ? 'Not configured yet' : 'Configured'}</p></div></div>)}</div>
+          <div className="mt-3 rounded-xl border border-[#e6dfd2] bg-[#f7f4ec] p-4" data-testid="text-meta-template-variables"><p className="text-xs font-bold text-[#53695e]">Approved template body variables</p><ol className="mt-2 grid gap-2 text-[10px] leading-4 text-[#77847a] sm:grid-cols-2"><li><span className="font-mono-ui text-[#c36f53]">01</span> Customer name</li><li><span className="font-mono-ui text-[#c36f53]">02</span> Invoice number</li><li><span className="font-mono-ui text-[#c36f53]">03</span> Total amount</li><li><span className="font-mono-ui text-[#c36f53]">04</span> Due date</li></ol></div>
+          <p className="mt-4 text-[11px] leading-5 text-[#858b80]">You can still schedule while setup is pending. A scheduled reminder will not be sent until both requirements are configured. Never share API credentials in this browser.</p>
+        </div></section>
+      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="section-whatsapp-status-webhook"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display font-bold">Delivery and read receipts</h2><p className="mt-1 text-xs leading-5 text-[#839087]">Meta sends status updates for sent, delivered, and read messages.</p></div><Pill tone={query.data?.webhookReady ? 'green' : 'orange'} testId="status-whatsapp-webhook">{query.data?.webhookReady ? 'Live status enabled' : 'Mock only · setup pending'}</Pill></div><div className="mt-4 rounded-xl bg-[#f5f2e9] p-4"><p className="text-xs font-semibold text-[#4b6358]">Meta callback path</p><code className="mt-1 block text-[11px] text-[#426d5d]" data-testid="text-whatsapp-webhook-path">{query.data?.webhookPath}</code>{!query.data?.webhookReady && <><p className="mt-3 text-[10px] leading-4 text-[#826e5b]">To enable real receipts, add these values under Replit Secrets and subscribe the Meta app to the messages webhook:</p><div className="mt-2 flex flex-wrap gap-2">{(query.data?.webhookMissing || []).map(key => <span key={key} className="rounded-full bg-[#f1e2d5] px-2.5 py-1 font-mono-ui text-[9px] text-[#946646]" data-testid={`missing-whatsapp-webhook-${key}`}>{key}</span>)}</div></>}<p className="mt-3 text-[10px] leading-4 text-[#849087]">Development mock buttons on an invoice let you test delivery and blue-read status without sending a message.</p></div></section>
+      <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]">
+        <div className="border-b border-[#ece8de] px-5 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e8eee5] text-[#527667]"><MessageCircle size={18} /></div>
+            <div><h2 className="font-display font-bold">Bring invoices in from WhatsApp</h2><p className="mt-1 text-xs text-[#839087]">Pair your own number, then send invoice notes or photos to your connected business WhatsApp number.</p></div>
+          </div>
+        </div>
+        <div className="space-y-4 p-5">
+          {intake.isLoading ? <p className="text-xs text-[#7c887f]">Checking your connection…</p> : intake.isError ? <QueryError retry={() => intake.refetch()} /> : <>
+            <div className={`rounded-xl border p-4 ${intake.data?.connected ? 'border-[#cddfce] bg-[#edf4eb]' : 'border-[#e6d3bd] bg-[#faf1e5]'}`}>
+              <p className={`text-sm font-bold ${intake.data?.connected ? 'text-[#4f7255]' : 'text-[#966442]'}`} data-testid="status-whatsapp-intake">{intake.data?.connected ? `Connected: ${intake.data.phoneNumber}` : 'Not connected'}</p>
+              <p className="mt-1 text-xs leading-5 text-[#7c8072]">{intake.data?.message}</p>
+            </div>
+            {!intake.data?.connected && <div className="rounded-xl border border-[#e6dfd2] bg-[#f7f4ec] p-4">
+              <p className="text-xs leading-5 text-[#68786f]">Generate a one-time code, then send that exact code from your WhatsApp number to the business number shown below. The code expires after 10 minutes. Only messages from the paired number are used to create drafts.</p>
+              {pairingCode && <div className="mt-3 rounded-lg border border-[#ded8cc] bg-[#fffdf8] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-[#75837b]">Send this code in WhatsApp</p>
+                <p className="mt-1 font-mono-ui text-lg font-bold tracking-widest text-[#286252]" data-testid="text-whatsapp-pairing-code">{pairingCode.code}</p>
+                <p className="mt-1 text-[10px] text-[#849087]">To: {pairingCode.businessNumber || 'your configured business WhatsApp number'} · Expires {dateTimeLabel(pairingCode.expiresAt)}</p>
+              </div>}
+              {createPairing.isError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert">{apiErrorMessage(createPairing.error) || 'Could not create a pairing code. Try again.'}</p>}
+              <button onClick={() => createPairing.mutate(undefined, { onSuccess: () => void queryClient.invalidateQueries({ queryKey: getGetInvoiceFollowupWhatsAppIntakeQueryKey() }) })} disabled={!intake.data?.webhookReady || createPairing.isPending} data-testid="button-create-whatsapp-pairing" className="mt-3 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">
+                {createPairing.isPending ? 'Preparing code…' : pairingCode ? 'Create a new code' : 'Connect my WhatsApp'}
+              </button>
+              {!intake.data?.webhookReady && <p className="mt-2 text-[10px] leading-4 text-[#9b6847]">The server-side Meta webhook settings are not complete yet.</p>}
+            </div>}
+            {intake.data?.connected && <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs leading-5 text-[#7c887f]">Invoice notes and supported files become editable drafts. WhatsApp reminder consent stays off until you record it yourself.</p>
+              <button onClick={() => disconnect.mutate()} disabled={disconnect.isPending} data-testid="button-disconnect-whatsapp-intake" className="rounded-xl border border-[#ded8cc] px-4 py-2 text-xs font-bold text-[#597064] disabled:opacity-50">{disconnect.isPending ? 'Disconnecting…' : 'Disconnect number'}</button>
+            </div>}
+          </>}
+        </div>
+      </section>
+      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5"><h2 className="font-display font-bold">Account</h2><div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee5] font-display font-bold text-[#547464]">{user?.firstName?.slice(0,1) || 'O'}</div><div><p className="text-sm font-semibold">{user?.fullName || 'Workspace owner'}</p><p className="mt-1 text-xs text-[#849087]">{user?.primaryEmailAddress?.emailAddress || 'Signed-in account'}</p></div></div><button onClick={() => signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out-settings" className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064] hover:bg-[#f3f0e7]"><LogOut size={14} />Sign out</button></div></section>
+      <section className="rounded-2xl border border-[#e4dfd3] bg-[#f0eee5] p-5"><h2 className="font-display text-sm font-bold">Keep your existing books</h2><p className="mt-2 max-w-2xl text-xs leading-5 text-[#748078]">Export invoice records as CSV and bring them into your current GST or accounting software. This workspace does not file GST, verify payments, detect payment fraud, or place phone calls.</p><Link href="/invoices" data-testid="link-settings-export" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#397061]">Go to invoices <ArrowRight size={13} /></Link></section>
+    </div>}
+  </div></AppShell>;
+}
+
+const socialCaptureSchema = z.object({
+  channel: z.enum(['whatsapp', 'instagram', 'telegram', 'youtube']),
+  senderLabel: z.string().max(200).optional(),
+  sourceUrl: z.string().max(2048).optional(),
+  externalEventId: z.string().max(200).optional(),
+  messageText: z.string().min(1, 'Add the message before saving.').max(12000),
+});
+type SocialCaptureValues = z.infer<typeof socialCaptureSchema>;
+
+const telegramConnectSchema = z.object({
+  botToken: z.string().min(20, 'Enter the Telegram bot token.').max(512),
+  confirmWebhookReplacement: z.boolean().refine(
+    value => value,
+    'Confirm the bot will switch to this app’s webhook.',
+  ),
+});
+type TelegramConnectValues = z.infer<typeof telegramConnectSchema>;
+const telegramDisconnectSchema = z.object({
+  botToken: z.string().min(20, 'Enter the connected bot token.').max(512),
+});
+type TelegramDisconnectValues = z.infer<typeof telegramDisconnectSchema>;
+
+const socialChannelLabel: Record<SocialInquiryChannel, string> = {
+  whatsapp: 'WhatsApp', instagram: 'Instagram', telegram: 'Telegram', youtube: 'YouTube',
+};
+const socialIntentLabel: Record<string, string> = {
+  invoice_or_payment: 'Invoice or payment', product_or_quote: 'Product or quote',
+  support: 'Support', other: 'Other',
+};
+const socialStatusLabel: Record<string, string> = {
+  awaiting_review: 'Awaiting review', reviewed: 'Reviewed', dismissed: 'Dismissed',
+};
+const channelIcon: Record<SocialInquiryChannel, ElementType> = {
+  whatsapp: MessageCircle, instagram: Instagram, telegram: Send, youtube: Youtube,
+};
+
+function SocialInquiriesPage() {
+  const queryClient = useQueryClient();
+  const listQuery = useListSocialInquiries({ query: { queryKey: getListSocialInquiriesQueryKey(), refetchInterval: 15000 } });
+  const createInquiry = useCreateSocialInquiry();
+  const analyzeInquiry = useAnalyzeSocialInquiry();
+  const reviewInquiry = useReviewSocialInquiry();
+  const telegramStatusQuery = useGetTelegramConnectionStatus({
+    query: { queryKey: getGetTelegramConnectionStatusQueryKey() },
+  });
+  const connectTelegram = useConnectTelegramBot();
+  const disconnectTelegram = useDisconnectTelegramBot();
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [captureMode, setCaptureMode] = useState<'manual' | 'demo'>('manual');
+  const [filter, setFilter] = useState<'all' | 'awaiting_review' | 'reviewed' | 'dismissed'>('all');
+  const [consent, setConsent] = useState(false);
+  const [consentEvidence, setConsentEvidence] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [telegramError, setTelegramError] = useState('');
+  const telegramForm = useForm<TelegramConnectValues>({
+    resolver: zodResolver(telegramConnectSchema),
+    defaultValues: { botToken: '', confirmWebhookReplacement: false },
+  });
+  const telegramDisconnectForm = useForm<TelegramDisconnectValues>({
+    resolver: zodResolver(telegramDisconnectSchema),
+    defaultValues: { botToken: '' },
+  });
+  const telegramStatus = telegramStatusQuery.data;
+  const form = useForm<SocialCaptureValues>({
+    resolver: zodResolver(socialCaptureSchema),
+    defaultValues: { channel: 'whatsapp', senderLabel: '', sourceUrl: '', externalEventId: '', messageText: '' },
+  });
+  const items = listQuery.data?.items ?? [];
+  const visibleItems = filter === 'all' ? items : items.filter(item => item.reviewStatus === filter);
+  const selected = items.find(item => item.id === selectedId) ?? visibleItems[0] ?? null;
+  const awaitingCount = items.filter(item => item.reviewStatus === 'awaiting_review').length;
+  const refresh = () => queryClient.invalidateQueries({ queryKey: getListSocialInquiriesQueryKey() });
+  const refreshTelegramStatus = (status?: TelegramConnectionStatus) => {
+    if (status) {
+      queryClient.setQueryData(getGetTelegramConnectionStatusQueryKey(), status);
+    }
+    queryClient.invalidateQueries({ queryKey: getGetTelegramConnectionStatusQueryKey() });
+  };
+  const submitTelegramConnection = (values: TelegramConnectValues) => {
+    setTelegramError('');
+    connectTelegram.mutate({
+      data: {
+        botToken: values.botToken.trim(),
+        confirmWebhookReplacement: values.confirmWebhookReplacement,
+      },
+    }, {
+      onSuccess: status => {
+        refreshTelegramStatus(status);
+        telegramForm.reset({ botToken: '', confirmWebhookReplacement: false });
+      },
+      onError: () => setTelegramError('Telegram could not connect. Check the token and server setup, then try again.'),
+      onSettled: () => telegramForm.setValue('botToken', ''),
+    });
+  };
+  const disconnectTelegramBot = (botToken: string) => {
+    setTelegramError('');
+    disconnectTelegram.mutate({ data: { botToken: botToken.trim() } }, {
+      onSuccess: status => {
+        refreshTelegramStatus(status);
+        telegramDisconnectForm.reset({ botToken: '' });
+      },
+      onError: () => {
+        telegramStatusQuery.refetch().then(result => {
+          setTelegramError(result.data?.cleanupPending
+            ? 'Intake is stopped here, but Telegram could not confirm webhook removal. Retry disconnect.'
+            : 'The bot remains connected. Check the token and try disconnecting again.');
+        });
+      },
+      onSettled: () => {
+        telegramDisconnectForm.setValue('botToken', '');
+        telegramForm.setValue('botToken', '');
+      },
+    });
+  };
+  const submitCapture = (values: SocialCaptureValues) => {
+    setActionError('');
+    const payload: SocialInquiryInput = {
+      channel: values.channel,
+      sourceMode: captureMode,
+      ...(values.senderLabel?.trim() ? { senderLabel: values.senderLabel.trim() } : {}),
+      ...(values.sourceUrl?.trim() ? { sourceUrl: values.sourceUrl.trim() } : {}),
+      ...(values.externalEventId?.trim() ? { externalEventId: values.externalEventId.trim() } : {}),
+      messageText: values.messageText.trim(),
+    };
+    createInquiry.mutate({ data: payload }, {
+      onSuccess: inquiry => {
+        refresh();
+        setSelectedId(inquiry.id);
+        setCaptureOpen(false);
+        setCaptureMode('manual');
+        form.reset({ channel: 'whatsapp', senderLabel: '', sourceUrl: '', externalEventId: '', messageText: '' });
+      },
+      onError: () => setActionError('This message could not be saved. Please try again.'),
+    });
+  };
+  const analyze = (inquiry: SocialInquiry) => {
+    setActionError('');
+    analyzeInquiry.mutate({ inquiryId: inquiry.id }, {
+      onSuccess: () => refresh(),
+      onError: () => setActionError('The suggestion could not be prepared. Try again.'),
+    });
+  };
+  const review = (inquiry: SocialInquiry, status: 'reviewed' | 'dismissed') => {
+    if (status === 'reviewed' && consent && !consentEvidence.trim()) {
+      setActionError('Add consent evidence before recording WhatsApp opt-in.');
+      return;
+    }
+    setActionError('');
+    const data: SocialInquiryReviewInput = {
+      reviewStatus: status,
+      ...(status === 'reviewed' ? {
+        whatsappOptIn: consent,
+        ...(consent ? { consentEvidence: consentEvidence.trim() } : {}),
+      } : {}),
+    };
+    reviewInquiry.mutate({ inquiryId: inquiry.id, data }, {
+      onSuccess: () => { refresh(); setConsent(false); setConsentEvidence(''); },
+      onError: () => setActionError('Your review could not be saved. Please try again.'),
+    });
+  };
+  const loadDemo = () => {
+    setCaptureMode('demo');
+    setCaptureOpen(true);
+    form.reset({
+      channel: 'instagram',
+      senderLabel: 'Aarav Mehta · demo',
+      sourceUrl: '',
+      externalEventId: 'DEV-IG-042',
+      messageText: 'Hi, can you share the price for 25 custom gift boxes? Also, do you send an invoice?',
+    });
+  };
+
+  return <AppShell active="/social-inquiries">
+    <div className="page-enter">
+      <PageHeading eyebrow="Messages, gathered in one place" title="Social inquiries">
+        <button onClick={() => { setCaptureMode('manual'); setCaptureOpen(value => !value); }} data-testid="button-capture-inquiry" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-sm font-bold text-[#fbf7ec] hover:bg-[#1e5144]">
+          <Plus size={16} /> Capture a message
+        </button>
+      </PageHeading>
+      <div className="mb-6 grid gap-3 md:grid-cols-[1.3fr_.7fr]">
+        <section className="flex items-start gap-3 rounded-2xl border border-[#d9e0d5] bg-[#edf2e9] p-4" data-testid="notice-social-connection-status">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#dce8dc] text-[#477260]"><ShieldCheck size={17} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-[#31594c]">Telegram bot intake</p>
+            <p className="mt-1 text-xs leading-5 text-[#66796d]" data-testid="status-telegram-connection">
+              {telegramStatusQuery.isLoading ? 'Checking Telegram setup…' :
+                telegramStatusQuery.isError ? 'Telegram setup status could not be loaded.' :
+                  telegramStatus?.connected ? `Connected to @${telegramStatus.botUsername}. New text and caption messages enter this owner’s review queue.` :
+                    telegramStatus?.cleanupPending ? 'Telegram intake is stopped here; provider webhook removal still needs retry.' :
+                      telegramStatus?.setupPending ? 'Telegram setup is pending. Retry with the same bot token or disconnect.' :
+                        'No Telegram bot is connected. Connect a bot you own to capture incoming messages.'}
+            </p>
+          </div>
+          {telegramStatus?.connected && telegramStatus.botUrl && <a href={telegramStatus.botUrl} target="_blank" rel="noreferrer" data-testid="link-telegram-bot" className="shrink-0 self-center rounded-lg border border-[#cfdbce] bg-[#f8faf5] px-3 py-2 text-xs font-bold text-[#3c6958]">Open bot</a>}
+          {telegramStatusQuery.isError && <button onClick={() => telegramStatusQuery.refetch()} data-testid="button-retry-telegram-status" className="shrink-0 self-center rounded-lg border border-[#cfdbce] px-3 py-2 text-xs font-bold text-[#3c6958]">Retry</button>}
+        </section>
+        <section className="flex items-center justify-between rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] px-5 py-4" data-testid="metric-social-awaiting">
+          <div><p className="text-xs font-semibold text-[#7b887e]">Waiting for your review</p><p className="font-display mt-1 text-2xl font-extrabold text-[#284c40]">{awaitingCount}</p></div>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f6e8dd] text-[#a86146]"><ClipboardCheck size={19} /></span>
+        </section>
+      </div>
+
+      {!telegramStatusQuery.isLoading && !telegramStatusQuery.isError && telegramStatus?.cleanupPending ?
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid="panel-telegram-cleanup">
+          <div className="min-w-[240px] flex-1"><h2 className="text-sm font-bold text-[#895b3d]">Telegram webhook cleanup pending</h2><p className="mt-1 text-xs leading-5 text-[#806d5d]">Message intake is disabled in this app. Re-enter the bot token to retry removing the webhook from Telegram.</p>{telegramError && <p role="alert" data-testid="status-telegram-error" className="mt-2 text-xs text-[#a04c3b]">{telegramError}</p>}</div>
+          <Form {...telegramDisconnectForm}><form onSubmit={telegramDisconnectForm.handleSubmit(values => disconnectTelegramBot(values.botToken))} className="flex flex-wrap items-start gap-2">
+            <FormField control={telegramDisconnectForm.control} name="botToken" render={({ field }) => <FormItem><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-disconnect-token" placeholder="Bot token" className="min-w-[220px] bg-[#fffaf2]" /></FormControl><FormMessage /></FormItem>} />
+            <button type="submit" disabled={disconnectTelegram.isPending} data-testid="button-retry-telegram-disconnect" className="rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-4 py-2.5 text-xs font-bold text-[#895b3d] disabled:opacity-60">{disconnectTelegram.isPending ? 'Retrying…' : 'Retry disconnect'}</button>
+          </form></Form>
+        </section> :
+        !telegramStatusQuery.isLoading && !telegramStatusQuery.isError && !telegramStatus?.connected &&
+        <section className="mb-6 rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="panel-telegram-connect">
+          <div className="mb-4">
+            <p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">{telegramStatus?.setupPending ? 'Retry setup' : 'Connect your bot'}</p>
+            <h2 className="font-display mt-1 text-lg font-bold">Bring Telegram messages into review</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-[#7b887e]">Enter a bot token created through Telegram’s BotFather. The token is used only to verify and configure the bot, then discarded. Connecting replaces this bot’s current webhook and stops any existing polling process from receiving updates. This app captures text and captions only; it does not reply to customers.</p>
+          </div>
+          <Form {...telegramForm}>
+            <form onSubmit={telegramForm.handleSubmit(submitTelegramConnection)} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
+              <FormField control={telegramForm.control} name="botToken" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Telegram bot token</FormLabel><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-bot-token" placeholder="Paste your BotFather token" /></FormControl><FormMessage /></FormItem>} />
+              <FormField control={telegramForm.control} name="confirmWebhookReplacement" render={({ field }) => <FormItem className="flex items-start gap-3 rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-3 md:col-span-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-telegram-webhook-replacement" /></FormControl><div><FormLabel className="cursor-pointer text-xs font-bold text-[#895b3d]">I understand this replaces the bot’s current webhook</FormLabel><p className="mt-1 text-[10px] leading-4 text-[#806d5d]">If the bot is currently polling or connected to another webhook, that service will stop receiving updates.</p><FormMessage /></div></FormItem>} />
+              {telegramError && <p role="alert" data-testid="status-telegram-error" className="text-sm text-[#a04c3b] md:col-span-2">{telegramError}</p>}
+              <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2"><p className="text-[10px] leading-4 text-[#89938a]">Each owner connects a separate bot. Incoming messages stay scoped to this signed-in account. Tokens are used only for setup and disconnect; the app does not store them.</p><div className="flex gap-2">{telegramStatus?.setupPending && <button type="button" onClick={() => {
+                const token = telegramForm.getValues('botToken').trim();
+                if (token.length < 20) { telegramForm.setError('botToken', { message: 'Enter the bot token to remove the pending setup.' }); return; }
+                disconnectTelegramBot(token);
+              }} disabled={disconnectTelegram.isPending} data-testid="button-remove-pending-telegram" className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#6e776e] disabled:opacity-60">{disconnectTelegram.isPending ? 'Removing…' : 'Remove pending setup'}</button>}<button type="submit" disabled={connectTelegram.isPending} data-testid="button-connect-telegram" className="rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] disabled:opacity-60">{connectTelegram.isPending ? 'Connecting…' : telegramStatus?.setupPending ? 'Retry connection' : 'Connect Telegram bot'}</button></div></div>
+            </form>
+          </Form>
+        </section>}
+      {telegramStatus?.connected && <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#d9e0d5] bg-[#edf2e9] p-4" data-testid="panel-telegram-connected">
+        <div className="min-w-[240px] flex-1"><p className="text-sm font-bold text-[#31594c]">Connected bot: @{telegramStatus.botUsername}</p><p className="mt-1 text-xs leading-5 text-[#66796d]">Incoming text and caption messages will be saved as unreviewed Telegram inquiries. No message is sent automatically. To disconnect, re-enter the token; the app does not store it.</p></div>
+        <Form {...telegramDisconnectForm}><form onSubmit={telegramDisconnectForm.handleSubmit(values => disconnectTelegramBot(values.botToken))} className="flex flex-wrap items-start gap-2">
+          <FormField control={telegramDisconnectForm.control} name="botToken" render={({ field }) => <FormItem><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-disconnect-token" placeholder="Re-enter bot token" className="min-w-[220px] bg-[#f8faf5]" /></FormControl><FormMessage /></FormItem>} />
+          <button type="submit" disabled={disconnectTelegram.isPending} data-testid="button-disconnect-telegram" className="rounded-xl border border-[#c7d8c8] bg-[#f8faf5] px-4 py-2.5 text-xs font-bold text-[#3c6958] disabled:opacity-60">{disconnectTelegram.isPending ? 'Disconnecting…' : 'Disconnect bot'}</button>
+        </form></Form>
+      </section>}
+
+      {captureOpen && <section className="mb-6 rounded-2xl border border-[#dcd7c9] bg-[#fbfaf5] p-5 shadow-[0_16px_40px_-30px_rgba(35,68,55,.4)]" data-testid="form-social-capture">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#ece8de] pb-4">
+          <div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">{captureMode === 'demo' ? 'Development-only demo entry' : 'Manual capture'}</p><h2 className="font-display mt-1 text-lg font-bold">Save a customer message</h2><p className="mt-1 text-xs text-[#7b887e]">Keep the original wording. Suggestions can be checked afterwards.</p></div>
+          {import.meta.env.DEV && <button onClick={loadDemo} data-testid="button-load-demo-inquiry" className="rounded-xl border border-[#e5d0bd] bg-[#faf1e6] px-3 py-2 text-xs font-bold text-[#966141]">Load development demo</button>}
+        </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(submitCapture)} className="grid gap-4 md:grid-cols-2">
+            <FormField control={form.control} name="channel" render={({ field }) => <FormItem><FormLabel>Channel</FormLabel><FormControl><select {...field} data-testid="select-social-channel" className="h-10 w-full rounded-xl border border-[#ded8cc] bg-[#fffdf7] px-3 text-sm text-[#294a40] focus:outline-none focus:ring-2 focus:ring-[#6c9c88]">{Object.entries(socialChannelLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></FormControl><FormMessage /></FormItem>} />
+            <FormField control={form.control} name="senderLabel" render={({ field }) => <FormItem><FormLabel>Sender name or handle <span className="font-normal text-[#899188]">· optional</span></FormLabel><FormControl><Input {...field} data-testid="input-social-sender" placeholder="For example, @customer" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={form.control} name="sourceUrl" render={({ field }) => <FormItem><FormLabel>Message or post link <span className="font-normal text-[#899188]">· optional</span></FormLabel><FormControl><Input {...field} data-testid="input-social-source-url" placeholder="https://" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={form.control} name="externalEventId" render={({ field }) => <FormItem><FormLabel>Reference ID <span className="font-normal text-[#899188]">· optional</span></FormLabel><FormControl><Input {...field} data-testid="input-social-reference" placeholder="Your own reference" /></FormControl><FormMessage /></FormItem>} />
+            <FormField control={form.control} name="messageText" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Customer message</FormLabel><FormControl><Textarea {...field} data-testid="input-social-message" rows={4} placeholder="Paste or type the message as received…" className="resize-y" /></FormControl><FormMessage /></FormItem>} />
+            {actionError && <p role="alert" data-testid="status-social-capture-error" className="text-sm text-[#a04c3b] md:col-span-2">{actionError}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2"><p className="text-[11px] text-[#849087]">Entry mode: <span data-testid="text-social-source-mode" className="font-semibold capitalize">{captureMode}</span></p><div className="flex gap-2"><button type="button" onClick={() => setCaptureOpen(false)} data-testid="button-cancel-capture" className="rounded-xl border border-[#ded8cc] px-4 py-2 text-xs font-bold text-[#597064]">Cancel</button><button type="submit" disabled={createInquiry.isPending} data-testid="button-save-inquiry" className="rounded-xl bg-[#286252] px-4 py-2 text-xs font-bold text-[#fbf7ec] disabled:opacity-60">{createInquiry.isPending ? 'Saving…' : 'Save message'}</button></div></div>
+          </form>
+        </Form>
+      </section>}
+
+      {listQuery.isLoading ? <LoadingState /> : listQuery.isError ? <QueryError retry={() => listQuery.refetch()} /> : <div className="grid min-h-[500px] gap-5 xl:grid-cols-[minmax(300px,.78fr)_minmax(0,1.22fr)]">
+        <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" aria-label="Social inquiry list">
+          <div className="border-b border-[#ece8de] p-4"><div className="flex items-center justify-between"><div><h2 className="font-display font-bold">Message queue</h2><p className="mt-1 text-xs text-[#849087]" data-testid="text-social-total">{listQuery.data?.total ?? 0} captured</p></div><span className="font-mono-ui text-[10px] text-[#9aa198]">PRIVATE</span></div>
+            <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter inquiries">{(['all', 'awaiting_review', 'reviewed', 'dismissed'] as const).map(value => <button key={value} role="tab" aria-selected={filter === value} onClick={() => setFilter(value)} data-testid={`tab-social-${value}`} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold capitalize ${filter === value ? 'bg-[#285e50] text-[#fff8eb]' : 'bg-[#f0eee5] text-[#69796f] hover:bg-[#e9e6db]'}`}>{value === 'all' ? 'All messages' : socialStatusLabel[value]}</button>)}</div>
+          </div>
+          {!visibleItems.length ? <div className="px-5 py-14 text-center" data-testid="empty-social-inquiries"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><MessageSquareText size={20} /></span><h3 className="font-display mt-4 font-bold">{items.length ? 'Nothing in this view.' : 'Your message queue is clear.'}</h3><p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-[#77857b]">{items.length ? 'Choose another review status to see captured messages.' : 'Capture a customer message to make the next step easier to see.'}</p></div> :
+            <div className="divide-y divide-[#eeeadf]">{visibleItems.map(item => { const Icon = channelIcon[item.channel]; return <button key={item.id} onClick={() => { setSelectedId(item.id); setConsent(item.whatsappOptIn); setConsentEvidence(item.consentEvidence || ''); setActionError(''); }} data-testid={`row-social-inquiry-${item.id}`} aria-current={selected?.id === item.id ? 'true' : undefined} className={`block w-full px-4 py-4 text-left transition-colors hover:bg-[#f5f2e9] ${selected?.id === item.id ? 'bg-[#f0f2e9]' : ''}`}><div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7eee5] text-[#527464]"><Icon size={16} /></span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-bold text-[#294a40]">{item.senderLabel || socialChannelLabel[item.channel]}</p><span className="shrink-0 text-[10px] text-[#879187]">{shortDate(item.createdAt)}</span></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-[#718077]">{item.messageText}</p><div className="mt-2 flex flex-wrap gap-1.5"><Pill tone={item.reviewStatus === 'reviewed' ? 'green' : item.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'}>{socialStatusLabel[item.reviewStatus]}</Pill><Pill>{item.sourceMode === 'demo' ? 'Development demo' : socialChannelLabel[item.channel]}</Pill></div></div></div></button>; })}</div>}
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="panel-social-inquiry-detail">
+          {selected ? <><div className="border-b border-[#ece8de] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Inquiry / {selected.id}</p><h2 className="font-display mt-1 text-lg font-bold">{selected.senderLabel || socialChannelLabel[selected.channel]}</h2></div><Pill tone={selected.reviewStatus === 'reviewed' ? 'green' : selected.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'} testId={`status-social-review-${selected.id}`}>{socialStatusLabel[selected.reviewStatus]}</Pill></div></div>
+            <div className="space-y-5 p-5">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#7d8a80]"><span data-testid={`text-social-channel-${selected.id}`}>Channel: <b className="text-[#49675a]">{socialChannelLabel[selected.channel]}</b></span><span>Captured {dateTimeLabel(selected.createdAt)}</span><span>Source: {selected.sourceMode === 'demo' ? 'Development demo' : selected.sourceMode === 'telegram' ? 'Telegram webhook' : 'Manual'}</span></div>
+              <div className="rounded-xl border border-[#e7e2d7] bg-[#f7f5ee] p-4"><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#8a958c]">Original message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#39584c]" data-testid={`text-social-message-${selected.id}`}>{selected.messageText}</p>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer" data-testid={`link-social-source-${selected.id}`} className="mt-3 inline-flex text-xs font-bold text-[#397061] underline underline-offset-2">Open source reference</a>}</div>
+              <div className="rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid={`panel-social-suggestion-${selected.id}`}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#a56749]">SIE suggestion</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">AI-generated details are suggestions only. Verify against the original message before deciding.</p></div><button disabled={analyzeInquiry.isPending} onClick={() => analyze(selected)} data-testid={`button-analyze-social-${selected.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-3 py-2 text-xs font-bold text-[#895b3d] disabled:opacity-60"><Sparkles size={14} />{analyzeInquiry.isPending ? 'Preparing…' : selected.analyzedAt ? 'Refresh suggestion' : 'Prepare suggestion'}</button></div>
+                {selected.summary || selected.intent || selected.keyDetails.length ? <div className="mt-4 border-t border-[#eadfce] pt-4" data-testid={`content-social-suggestion-${selected.id}`}>{selected.summary && <p className="text-sm leading-6 text-[#4f6255]" data-testid={`text-social-summary-${selected.id}`}>{selected.summary}</p>}<div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wide text-[#8b8d7c]">Possible intent</span><Pill tone="orange" testId={`text-social-intent-${selected.id}`}>{selected.intent ? socialIntentLabel[selected.intent] || selected.intent : 'Not classified'}</Pill></div>{selected.keyDetails.length > 0 && <ul className="mt-3 space-y-1.5">{selected.keyDetails.map((detail, index) => <li key={`${index}-${detail}`} data-testid={`text-social-detail-${selected.id}-${index}`} className="flex gap-2 text-xs leading-5 text-[#657569]"><span className="text-[#bd795c]">—</span>{detail}</li>)}</ul>}<p className="mt-3 text-[10px] text-[#9a8d7b]">Prepared {dateTimeLabel(selected.analyzedAt)}</p></div> : <p className="mt-4 border-t border-[#eadfce] pt-3 text-xs text-[#8b8273]" data-testid={`text-social-not-analyzed-${selected.id}`}>No suggestion prepared yet.</p>}
+              </div>
+              {selected.reviewStatus === 'awaiting_review' && <div className="rounded-xl border border-[#e4dfd3] p-4" data-testid={`section-owner-review-${selected.id}`}><div className="flex items-start gap-3"><Checkbox id={`social-opt-in-${selected.id}`} checked={consent} onCheckedChange={value => { setConsent(value === true); setActionError(''); }} data-testid={`checkbox-social-opt-in-${selected.id}`} /><div><label htmlFor={`social-opt-in-${selected.id}`} className="cursor-pointer text-xs font-bold text-[#496357]">Owner recorded WhatsApp opt-in</label><p className="mt-1 text-[10px] leading-4 text-[#879087]">Only select this when the customer has explicitly agreed. This does not send a message.</p></div></div>
+                {consent && <div className="mt-3"><label htmlFor={`social-consent-evidence-${selected.id}`} className="mb-1.5 block text-xs font-semibold text-[#607268]">Consent evidence <span className="text-[#ae5e48]">required</span></label><Textarea id={`social-consent-evidence-${selected.id}`} value={consentEvidence} onChange={event => { setConsentEvidence(event.target.value); setActionError(''); }} maxLength={500} rows={2} data-testid={`input-social-consent-evidence-${selected.id}`} placeholder="Note how and when the customer agreed" /><p className="mt-1 text-[10px] text-[#92998f]">Record the source of consent, not an assumption.</p></div>}
+                {actionError && <p role="alert" data-testid={`status-social-review-error-${selected.id}`} className="mt-3 text-xs text-[#a04c3b]">{actionError}</p>}
+                <div className="mt-4 flex flex-wrap justify-end gap-2"><button onClick={() => review(selected, 'dismissed')} disabled={reviewInquiry.isPending} data-testid={`button-dismiss-social-${selected.id}`} className="rounded-xl border border-[#ded8cc] px-3.5 py-2 text-xs font-bold text-[#6e776e] disabled:opacity-60">Dismiss</button><button onClick={() => review(selected, 'reviewed')} disabled={reviewInquiry.isPending} data-testid={`button-review-social-${selected.id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#286252] px-3.5 py-2 text-xs font-bold text-[#fbf7ec] disabled:opacity-60"><CircleCheck size={14} />Mark reviewed</button></div>
+              </div>}
+              {selected.reviewStatus !== 'awaiting_review' && <div className="flex items-center gap-2 rounded-xl bg-[#edf2e9] p-3 text-xs text-[#557362]" data-testid={`text-social-review-complete-${selected.id}`}><CheckCircle2 size={15} />This inquiry has been {selected.reviewStatus}.</div>}
+              {selected.reviewStatus === 'reviewed' && selected.whatsappOptIn && <section className="rounded-xl border border-[#e4dfd3] bg-[#f7f5ee] p-4" data-testid={`section-social-consent-${selected.id}`}>
+                <p className="text-xs font-bold text-[#496357]">WhatsApp follow-up consent recorded</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#7b887e]">Withdrawing consent disables any future WhatsApp follow-up. No message is sent.</p>
+                {selected.consentEvidence && <p className="mt-2 text-[10px] text-[#8a958c]" data-testid={`text-social-consent-evidence-${selected.id}`}>Evidence: {selected.consentEvidence}</p>}
+                <button onClick={() => {
+                  setActionError('');
+                  reviewInquiry.mutate({ inquiryId: selected.id, data: { whatsappOptIn: false } }, {
+                    onSuccess: () => refresh(),
+                    onError: () => setActionError('Consent withdrawal could not be saved. Please try again.'),
+                  });
+                }} disabled={reviewInquiry.isPending} data-testid={`button-withdraw-social-consent-${selected.id}`} className="mt-3 rounded-xl border border-[#d8c8b9] bg-[#fffaf2] px-3.5 py-2 text-xs font-bold text-[#895b3d] disabled:opacity-60">{reviewInquiry.isPending ? 'Saving…' : 'Withdraw WhatsApp consent'}</button>
+              </section>}
+              {actionError && selected.reviewStatus !== 'awaiting_review' && <p role="alert" data-testid={`status-social-review-error-${selected.id}`} className="text-xs text-[#a04c3b]">{actionError}</p>}
+            </div>
+          </> : <div className="flex min-h-[500px] flex-col items-center justify-center px-6 text-center" data-testid="empty-social-detail"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><MessageSquareText size={20} /></span><h2 className="font-display mt-4 font-bold">Choose a message to review</h2><p className="mt-2 max-w-xs text-xs leading-5 text-[#77857b]">Your original message and any SIE suggestion will appear here, side by side.</p></div>}
+        </section>
+      </div>}
+      <p className="mt-5 text-[10px] leading-5 text-[#89938a]" data-testid="text-social-provider-note">Telegram imports text and caption messages from each owner’s connected bot. Other social providers, attachments, and automatic replies are not available here.</p>
+    </div>
+  </AppShell>;
+}
+
+function HomeRedirect() {
+  return <><Show when="signed-in"><Redirect to="/dashboard" /></Show><Show when="signed-out"><Landing /></Show></>;
+}
+function SignedInDashboard() { return <Protected><Dashboard /></Protected>; }
+function SignedInInvoices() { return <Protected><InvoiceListPage /></Protected>; }
+function SignedInCapture() { return <Protected><CapturePage /></Protected>; }
+function SignedInSettings() { return <Protected><SettingsPage /></Protected>; }
+function SignedInSocialInquiries() { return <Protected><SocialInquiriesPage /></Protected>; }
+function SignedInCalls() { return <Protected><AppShell active="/calls"><CallSchedulePage /></AppShell></Protected>; }
+function SignedInWelcomeMessages() { return <Protected><AppShell active="/welcome-messages"><WelcomeMessagesPage /></AppShell></Protected>; }
+function SignedInCompanion() { return <Protected><AppShell active="/companion"><CompanionPage /></AppShell></Protected>; }
+function SignedInBusiness() { return <Protected><AppShell active="/business"><BusinessPage /></AppShell></Protected>; }
+function InvoiceRoute() {
+  const params = (window.location.pathname.split('/').filter(Boolean).pop() || '').trim();
+  const id = Number(params);
+  if (!Number.isFinite(id) || id < 1) return <NotFound />;
+  return <Protected><InvoiceDetail invoiceId={id} /></Protected>;
+}
+
+function ClerkQueryClientCacheInvalidator() {
+  const { addListener } = useClerk();
+  const client = useQueryClient();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const unsubscribe = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== userId) client.clear();
+      prevUserIdRef.current = userId;
+    });
+    return unsubscribe;
+  }, [addListener, client]);
+  return null;
+}
+
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
+  return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} localization={{ signIn: { start: { title: 'Welcome back', subtitle: 'Your invoice desk is right where you left it.' } }, signUp: { start: { title: 'Set up your owner desk', subtitle: 'A simpler way to stay on top of what is due.' } } }} routerPush={to => setLocation(stripBase(to))} routerReplace={to => setLocation(stripBase(to), { replace: true })}>
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        <Switch>
+          <Route path="/" component={HomeRedirect} />
+          <Route path="/sign-in/*?" component={() => <ClerkPage mode="in" />} />
+          <Route path="/sign-up/*?" component={() => <ClerkPage mode="up" />} />
+          <Route path="/dashboard" component={SignedInDashboard} />
+          <Route path="/business" component={SignedInBusiness} />
+          <Route path="/invoices" component={SignedInInvoices} />
+          <Route path="/invoices/new" component={SignedInCapture} />
+          <Route path="/invoices/:invoiceId" component={InvoiceRoute} />
+          <Route path="/calls" component={SignedInCalls} />
+          <Route path="/welcome-messages" component={SignedInWelcomeMessages} />
+          <Route path="/settings" component={SignedInSettings} />
+          <Route path="/social-inquiries" component={SignedInSocialInquiries} />
+          <Route path="/companion" component={SignedInCompanion} />
+          <Route component={NotFound} />
+        </Switch>
+      </QueryClientProvider>
+  </ClerkProvider>;
+}
+
+function App() {
+  return <WouterRouter base={basePath}><ClerkProviderWithRoutes /></WouterRouter>;
+}
+
+export default App;

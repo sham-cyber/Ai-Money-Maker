@@ -1,0 +1,3335 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: 'API for Ai Money Maker: invoice intake, scheduled follow-ups, and owner-reviewed manager reports.'
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: invoice-followup
+    description: Owner-private invoice intake and scheduled follow-up
+  - name: social-inquiries
+    description: Owner-reviewed messages captured from social channels
+  - name: whatsapp-webhook
+    description: Signed Meta WhatsApp callbacks for intake and delivery receipts
+  - name: ai-companion
+    description: Owner-private AI business companion insights and preferences
+  - name: business-reports
+    description: Owner-controlled daily manager reports and follow-ups
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /invoice-followup/whatsapp-intake:
+    get:
+      operationId: getInvoiceFollowupWhatsAppIntake
+      tags: [invoice-followup]
+      summary: Get the owner's inbound WhatsApp connection
+      responses:
+        "200":
+          description: Connection state without credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppIntakeStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      operationId: disconnectInvoiceFollowupWhatsAppIntake
+      tags: [invoice-followup]
+      summary: Disconnect the owner's inbound WhatsApp number
+      responses:
+        "200":
+          description: The connection was removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppIntakeStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/whatsapp-intake/pairing-code:
+    post:
+      operationId: createInvoiceFollowupWhatsAppPairingCode
+      tags: [invoice-followup]
+      summary: Generate a short-lived code to verify the owner's WhatsApp number
+      responses:
+        "201":
+          description: Code to send to the configured business WhatsApp number
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppPairingCode"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: Inbound WhatsApp webhook is not configured
+  /invoice-followup/dashboard:
+    get:
+      operationId: getInvoiceFollowupDashboard
+      tags: [invoice-followup]
+      summary: Get invoice and reminder summary
+      responses:
+        "200":
+          description: Dashboard totals and recent invoices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDashboard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/invoices:
+    get:
+      operationId: listInvoiceFollowupInvoices
+      tags: [invoice-followup]
+      summary: List the signed-in owner's invoices
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            $ref: "#/components/schemas/InvoiceStatus"
+        - in: query
+          name: search
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Matching owner-private invoices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createInvoiceFollowupInvoice
+      tags: [invoice-followup]
+      summary: Save a new invoice draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceCreateInput"
+      responses:
+        "201":
+          description: Invoice draft created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/export:
+    get:
+      operationId: exportInvoiceFollowupInvoicesCsv
+      tags: [invoice-followup]
+      summary: Export the signed-in owner's invoices as CSV
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            $ref: "#/components/schemas/InvoiceStatus"
+      responses:
+        "200":
+          description: CSV for use in existing accounting software
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/invoices/{invoiceId}:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    get:
+      operationId: getInvoiceFollowupInvoice
+      tags: [invoice-followup]
+      summary: Get one owner-private invoice
+      responses:
+        "200":
+          description: Invoice details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateInvoiceFollowupInvoice
+      tags: [invoice-followup]
+      summary: Update an invoice draft or withdraw WhatsApp consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdateInput"
+      responses:
+        "200":
+          description: Updated invoice draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/{invoiceId}/approve:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    post:
+      operationId: approveInvoiceFollowupInvoice
+      tags: [invoice-followup]
+      summary: Approve a complete invoice draft
+      responses:
+        "200":
+          description: Approved invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/{invoiceId}/schedule-reminder:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    post:
+      operationId: scheduleInvoiceFollowupReminder
+      tags: [invoice-followup]
+      summary: Schedule one automatic WhatsApp reminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderScheduleInput"
+      responses:
+        "200":
+          description: Reminder schedule saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/{invoiceId}/simulate-whatsapp-status:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    post:
+      operationId: simulateInvoiceFollowupWhatsAppStatus
+      tags: [invoice-followup]
+      summary: Simulate a WhatsApp delivery status in development only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReminderStatusSimulationInput"
+      responses:
+        "200":
+          description: Invoice with simulated delivery status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/{invoiceId}/cancel-reminder:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    post:
+      operationId: cancelInvoiceFollowupReminder
+      tags: [invoice-followup]
+      summary: Cancel a reminder that has not been sent
+      responses:
+        "200":
+          description: Invoice with reminder cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/{invoiceId}/mark-paid:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    post:
+      operationId: markInvoiceFollowupPaid
+      tags: [invoice-followup]
+      summary: Record payment as reported by the owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInvoicePaidInput"
+      responses:
+        "200":
+          description: Invoice marked as owner-reported paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/invoices/{invoiceId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/InvoiceId"
+    post:
+      operationId: cancelInvoiceFollowupInvoice
+      tags: [invoice-followup]
+      summary: Cancel an invoice follow-up
+      responses:
+        "200":
+          description: Cancelled invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/extract:
+    post:
+      operationId: extractInvoiceFollowupFields
+      tags: [invoice-followup]
+      summary: Suggest invoice fields from pasted notes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceExtractInput"
+      responses:
+        "200":
+          description: Editable field suggestions that require review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceExtractResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: SIE extraction is turned off for this owner
+  /invoice-followup/extract-document:
+    post:
+      operationId: extractInvoiceFollowupDocument
+      tags: [invoice-followup]
+      summary: Read an invoice image or PDF with SIE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceDocumentUpload"
+      responses:
+        "200":
+          description: Editable invoice suggestions that require owner review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceExtractResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          description: Uploaded document is too large
+        "415":
+          description: Unsupported or invalid document type
+        "409":
+          description: SIE extraction is turned off for this owner
+        "502":
+          description: SIE could not read the document
+        "503":
+          description: SIE is not configured
+  /invoice-followup/extract-audio:
+    post:
+      operationId: extractInvoiceFollowupAudio
+      tags: [invoice-followup]
+      summary: Transcribe an audio recording and suggest invoice fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceAudioUpload"
+      responses:
+        "200":
+          description: Transcript and editable invoice suggestions that require review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceAudioExtractResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: SIE extraction is turned off for this owner
+        "413":
+          description: Uploaded audio is too large
+        "415":
+          description: Unsupported or invalid audio type
+        "502":
+          description: SIE could not transcribe the recording
+        "503":
+          description: SIE is not configured
+  /invoice-followup/sie-setting:
+    get:
+      operationId: getInvoiceFollowupSIESetting
+      tags: [invoice-followup]
+      summary: Get the signed-in owner's SIE setting
+      responses:
+        "200":
+          description: SIE preference for this owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SIESetting"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      operationId: updateInvoiceFollowupSIESetting
+      tags: [invoice-followup]
+      summary: Turn SIE invoice extraction on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SIESettingInput"
+      responses:
+        "200":
+          description: Updated SIE preference for this owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SIESetting"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/whatsapp-status:
+    get:
+      operationId: getInvoiceFollowupWhatsAppStatus
+      tags: [invoice-followup]
+      summary: Check reminder setup without exposing secrets
+      responses:
+        "200":
+          description: WhatsApp setup readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppSetupStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/call-readiness:
+    get:
+      operationId: getInvoiceFollowupCallReadiness
+      tags: [invoice-followup]
+      summary: Check manual and AI call setup without exposing secrets
+      responses:
+        "200":
+          description: Call setup readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CallReadiness"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/calls:
+    get:
+      operationId: listInvoiceFollowupCalls
+      tags: [invoice-followup]
+      summary: List the signed-in owner's scheduled calls
+      responses:
+        "200":
+          description: Owner-private call schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CallList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createInvoiceFollowupCall
+      tags: [invoice-followup]
+      summary: Schedule a manual or permission-gated AI call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CallScheduleInput"
+      responses:
+        "201":
+          description: Call task scheduled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceFollowupCall"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/calls/{callId}/approve:
+    parameters:
+      - $ref: "#/components/parameters/CallId"
+    post:
+      operationId: approveInvoiceFollowupCall
+      tags: [invoice-followup]
+      summary: Record owner approval for a scheduled AI call
+      responses:
+        "200":
+          description: Approval recorded; live AI calling may remain paused
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceFollowupCall"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/calls/{callId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/CallId"
+    post:
+      operationId: cancelInvoiceFollowupCall
+      tags: [invoice-followup]
+      summary: Cancel a scheduled call
+      responses:
+        "200":
+          description: Call task cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceFollowupCall"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/calls/{callId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/CallId"
+    post:
+      operationId: completeInvoiceFollowupCall
+      tags: [invoice-followup]
+      summary: Record the outcome of a manual call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CallOutcomeInput"
+      responses:
+        "200":
+          description: Manual call outcome recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceFollowupCall"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/welcome-messages:
+    get:
+      operationId: listInvoiceFollowupWelcomeMessages
+      tags: [invoice-followup]
+      summary: List scheduled WhatsApp welcome messages
+      responses:
+        "200":
+          description: Owner-private welcome message schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppWelcomeMessageList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createInvoiceFollowupWelcomeMessage
+      tags: [invoice-followup]
+      summary: Schedule an opted-in WhatsApp welcome message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppWelcomeMessageInput"
+      responses:
+        "201":
+          description: Welcome message scheduled or paused for setup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppWelcomeMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/welcome-message-readiness:
+    get:
+      operationId: getInvoiceFollowupWelcomeMessageReadiness
+      tags: [invoice-followup]
+      summary: Check welcome-message setup without exposing secrets
+      responses:
+        "200":
+          description: WhatsApp welcome-message readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppWelcomeMessageReadiness"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/welcome-messages/{welcomeMessageId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/WelcomeMessageId"
+    post:
+      operationId: cancelInvoiceFollowupWelcomeMessage
+      tags: [invoice-followup]
+      summary: Cancel a welcome message that has not been sent
+      responses:
+        "200":
+          description: Welcome message cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppWelcomeMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoice-followup/social-inquiries:
+    get:
+      operationId: listSocialInquiries
+      tags: [social-inquiries]
+      summary: List the signed-in owner's captured social inquiries
+      responses:
+        "200":
+          description: Owner-private inquiry records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInquiryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createSocialInquiry
+      tags: [social-inquiries]
+      summary: Capture an inbound message for owner review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialInquiryInput"
+      responses:
+        "201":
+          description: Inquiry captured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInquiry"
+        "200":
+          description: Existing inquiry returned for a duplicate event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInquiry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Demo capture is disabled outside development
+  /invoice-followup/social-inquiries/{inquiryId}/analyze:
+    parameters:
+      - $ref: "#/components/parameters/SocialInquiryId"
+    post:
+      operationId: analyzeSocialInquiry
+      tags: [social-inquiries]
+      summary: Ask SIE to summarize and classify a captured message
+      responses:
+        "200":
+          description: Editable SIE suggestions requiring owner review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInquiry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: SIE is turned off for this owner
+        "503":
+          description: SIE is not configured
+        "502":
+          description: SIE could not analyze the message
+  /invoice-followup/social-inquiries/{inquiryId}/review:
+    parameters:
+      - $ref: "#/components/parameters/SocialInquiryId"
+    patch:
+      operationId: reviewSocialInquiry
+      tags: [social-inquiries]
+      summary: Record an owner's review and any explicit WhatsApp opt-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialInquiryReviewInput"
+      responses:
+        "200":
+          description: Updated inquiry review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialInquiry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The inquiry cannot be changed in its current state
+  /invoice-followup/telegram/connection:
+    get:
+      operationId: getTelegramConnectionStatus
+      tags: [telegram]
+      summary: Get the signed-in owner's Telegram bot connection status
+      responses:
+        "200":
+          description: Telegram connection status without credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramConnectionStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: connectTelegramBot
+      tags: [telegram]
+      summary: Connect the signed-in owner's Telegram bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramBotConnectionInput"
+      responses:
+        "200":
+          description: Telegram bot connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramConnectionStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: The bot is already connected to another owner
+        "502":
+          description: Telegram could not configure the bot webhook
+        "503":
+          description: Required server encryption or domain configuration is missing
+  /invoice-followup/telegram/connection/disconnect:
+    post:
+      operationId: disconnectTelegramBot
+      tags: [telegram]
+      summary: Stop capturing messages from the signed-in owner's Telegram bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramBotTokenInput"
+      responses:
+        "200":
+          description: Telegram bot disconnected or intake disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramConnectionStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          description: Intake was disabled but Telegram webhook removal needs retry
+  /webhooks/telegram:
+    post:
+      security: []
+      operationId: receiveTelegramWebhook
+      tags: [telegram-webhook]
+      summary: Receive a Telegram bot update
+      parameters:
+        - name: X-Telegram-Bot-Api-Secret-Token
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TelegramWebhookUpdate"
+      responses:
+        "200":
+          description: Update accepted or safely ignored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramWebhookAck"
+        "401":
+          description: Telegram webhook secret was missing or invalid
+        "503":
+          description: Telegram intake is not configured
+  /webhooks/whatsapp:
+    get:
+      security: []
+      operationId: verifyWhatsAppWebhook
+      tags: [whatsapp-webhook]
+      summary: Verify Meta's WhatsApp webhook callback
+      parameters:
+        - name: hub.mode
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: hub.verify_token
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: hub.challenge
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Plain-text verification challenge
+          content:
+            text/plain:
+              schema:
+                type: string
+        "403":
+          description: Verification token did not match
+        "503":
+          description: Webhook verification is not configured
+    post:
+      security: []
+      operationId: receiveWhatsAppWebhook
+      tags: [whatsapp-webhook]
+      summary: Receive signed WhatsApp messages and delivery status updates
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppWebhookPayload"
+      responses:
+        "200":
+          description: Signed webhook accepted or duplicate notifications ignored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppWebhookAck"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Meta signature is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Webhook signature verification is not configured
+  /ai-companion/settings:
+    get:
+      operationId: getAiCompanionSettings
+      tags: [ai-companion]
+      summary: Get the signed-in owner's companion preferences
+      responses:
+        "200":
+          description: Owner-private settings and feature opt-ins
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      operationId: updateAiCompanionSettings
+      tags: [ai-companion]
+      summary: Update companion opt-ins and personal preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiCompanionSettingsUpdate"
+      responses:
+        "200":
+          description: Updated owner-private settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionSettings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Incoming call analysis is not supported by this setup
+  /ai-companion/health-entries:
+    get:
+      operationId: listAiCompanionHealthEntries
+      tags: [ai-companion]
+      summary: List the signed-in owner's monthly health check-ins
+      responses:
+        "200":
+          description: Owner-private self-reported measurements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionHealthEntryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createAiCompanionHealthEntry
+      tags: [ai-companion]
+      summary: Record one self-reported monthly health measurement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiCompanionHealthEntryInput"
+      responses:
+        "201":
+          description: Measurement recorded for the current month
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionHealthEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /ai-companion/health-entries/{entryId}:
+    parameters:
+      - $ref: "#/components/parameters/AiCompanionEntryId"
+    patch:
+      operationId: updateAiCompanionHealthEntry
+      tags: [ai-companion]
+      summary: Correct a measurement from the current monthly check-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiCompanionHealthEntryUpdate"
+      responses:
+        "200":
+          description: Corrected owner-private measurement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionHealthEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteAiCompanionHealthEntry
+      tags: [ai-companion]
+      summary: Delete one owner-private health measurement
+      responses:
+        "204":
+          description: Measurement deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /ai-companion/suggestions:
+    get:
+      operationId: listAiCompanionSuggestions
+      tags: [ai-companion]
+      summary: List saved daily companion suggestions
+      responses:
+        "200":
+          description: Owner-private AI suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionSuggestionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: generateAiCompanionSuggestion
+      tags: [ai-companion]
+      summary: Generate a meal, meeting, or entertainment suggestion with SIE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiCompanionSuggestionInput"
+      responses:
+        "201":
+          description: Reviewable AI suggestion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionSuggestion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Suggestions are turned off for this owner
+        "502":
+          description: SIE could not generate a usable suggestion
+        "503":
+          description: SIE is not configured
+  /ai-companion/suggestions/{suggestionId}:
+    parameters:
+      - $ref: "#/components/parameters/AiCompanionSuggestionId"
+    delete:
+      operationId: deleteAiCompanionSuggestion
+      tags: [ai-companion]
+      summary: Delete one saved suggestion
+      responses:
+        "204":
+          description: Suggestion deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /ai-companion/bank-messages:
+    get:
+      operationId: listAiCompanionBankMessages
+      tags: [ai-companion]
+      summary: List bank notifications submitted by the signed-in owner
+      responses:
+        "200":
+          description: Owner-private messages and review states
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionBankMessageList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: analyzeAiCompanionBankMessage
+      tags: [ai-companion]
+      summary: Extract a proposed transaction from owner-submitted text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiCompanionBankMessageInput"
+      responses:
+        "201":
+          description: Unconfirmed transaction proposal for owner review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionBankMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Financial insights are turned off for this owner
+        "502":
+          description: SIE could not extract a usable proposal
+        "503":
+          description: SIE is not configured
+  /ai-companion/bank-messages/{messageId}:
+    parameters:
+      - $ref: "#/components/parameters/AiCompanionBankMessageId"
+    patch:
+      operationId: reviewAiCompanionBankMessage
+      tags: [ai-companion]
+      summary: Confirm or reject an extracted transaction proposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiCompanionBankMessageReviewInput"
+      responses:
+        "200":
+          description: Updated owner-reviewed transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionBankMessage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteAiCompanionBankMessage
+      tags: [ai-companion]
+      summary: Delete one submitted bank message and its proposal
+      responses:
+        "204":
+          description: Message deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /ai-companion/finance-summary:
+    get:
+      operationId: getAiCompanionFinanceSummary
+      tags: [ai-companion]
+      summary: Summarize confirmed cash-flow totals by month
+      responses:
+        "200":
+          description: Owner-private summaries from confirmed proposals only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionFinanceSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /ai-companion/call-readiness:
+    get:
+      operationId: getAiCompanionCallReadiness
+      tags: [ai-companion]
+      summary: Check whether incoming WhatsApp audio analysis is supported
+      responses:
+        "200":
+          description: Explicit provider readiness without exposing credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionCallReadiness"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /ai-companion/call-reviews:
+    get:
+      operationId: listAiCompanionCallReviews
+      tags: [ai-companion]
+      summary: List the owner's saved call transcript reviews
+      responses:
+        "200":
+          description: Owner-private transcript reviews; original audio is not stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionCallReviewList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: analyzeAiCompanionCallRecording
+      tags: [ai-companion]
+      summary: Transcribe and review an owner-uploaded call recording
+      parameters:
+        - name: x-audio-format
+          in: header
+          required: true
+          schema:
+            type: string
+            enum: [wav, mp3, flac, m4a, ogg, webm, aac]
+        - name: x-call-consent
+          in: header
+          required: true
+          description: Owner attests all recorded participants consented to this analysis.
+          schema:
+            type: string
+            enum: [confirmed]
+        - name: x-call-label
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Transcript and estimated review saved; original audio discarded after processing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionCallReview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          description: Recording exceeds the upload limit
+        "415":
+          description: Audio format is not supported
+        "429":
+          description: Call review is already running or the owner's hourly limit was reached
+  /ai-companion/call-reviews/{reviewId}:
+    parameters:
+      - $ref: "#/components/parameters/AiCompanionCallReviewId"
+    delete:
+      operationId: deleteAiCompanionCallReview
+      tags: [ai-companion]
+      summary: Delete an owner-private call transcript review
+      responses:
+        "204":
+          description: Review deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /ai-companion/data:
+    delete:
+      operationId: deleteAiCompanionData
+      tags: [ai-companion]
+      summary: Delete all companion records and disable companion features
+      responses:
+        "200":
+          description: Owner's companion data deleted and opt-ins disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiCompanionDataDeleteResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /business/workspace:
+    get:
+      operationId: getBusinessWorkspace
+      tags: [business-reports]
+      summary: Get the owner's manager reports and messaging readiness
+      responses:
+        "200":
+          description: Owner-private manager and daily report workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessWorkspace"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /business/settings:
+    patch:
+      operationId: updateBusinessSettings
+      tags: [business-reports]
+      summary: Enable or disable SIE analysis of manager reports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessSettingsInput"
+      responses:
+        "200":
+          description: Business report analysis settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessSettings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /business/managers:
+    post:
+      operationId: createBusinessManager
+      tags: [business-reports]
+      summary: Add a manager with recorded WhatsApp opt-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessManagerInput"
+      responses:
+        "201":
+          description: Manager added to the owner workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessManager"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /business/managers/{managerId}:
+    parameters:
+      - $ref: "#/components/parameters/BusinessManagerId"
+    patch:
+      operationId: updateBusinessManager
+      tags: [business-reports]
+      summary: Update a manager or pause daily requests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessManagerUpdate"
+      responses:
+        "200":
+          description: Updated manager
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessManager"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deactivateBusinessManager
+      tags: [business-reports]
+      summary: Pause daily reports for a manager
+      responses:
+        "204":
+          description: Manager deactivated; report history is retained
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /business/reports/{reportId}/follow-up:
+    parameters:
+      - $ref: "#/components/parameters/BusinessReportId"
+    post:
+      operationId: sendBusinessReportFollowup
+      tags: [business-reports]
+      summary: Send an owner-approved question to a manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessReportFollowupInput"
+      responses:
+        "200":
+          description: Approved question sent to the manager
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessDailyReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /business/reports/{reportId}/call-outcome:
+    parameters:
+      - $ref: "#/components/parameters/BusinessReportId"
+    post:
+      operationId: recordBusinessReportCallOutcome
+      tags: [business-reports]
+      summary: Record the owner's manual two-minute explanation call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessReportCallOutcomeInput"
+      responses:
+        "200":
+          description: Manual call outcome recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessDailyReport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /business/reports/{reportId}/close:
+    parameters:
+      - $ref: "#/components/parameters/BusinessReportId"
+    post:
+      operationId: closeBusinessDailyReport
+      tags: [business-reports]
+      summary: Close an owner-reviewed manager report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessReportCloseInput"
+      responses:
+        "200":
+          description: Report marked closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessDailyReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /business/voice-uploads/request-url:
+    post:
+      operationId: requestBusinessVoiceUploadUrl
+      tags: [business-reports]
+      summary: Create a private upload URL for a manager voice sample
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessVoiceUploadUrlInput"
+      responses:
+        "200":
+          description: Private upload URL scoped to this owner and manager
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessVoiceUploadUrl"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /business/voice-recordings:
+    post:
+      operationId: createBusinessVoiceRecording
+      tags: [business-reports]
+      summary: Save an owner-consented private manager voice recording
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessVoiceRecordingInput"
+      responses:
+        "201":
+          description: Original audio saved and measurable voice features recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessVoiceRecording"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          description: Recording exceeds the private storage limit
+        "415":
+          description: Audio format is not supported
+  /business/voice-recordings/{recordingId}/audio:
+    parameters:
+      - $ref: "#/components/parameters/BusinessVoiceRecordingId"
+    get:
+      operationId: getBusinessVoiceRecordingAudio
+      tags: [business-reports]
+      summary: Stream a private owner-scoped original voice recording
+      responses:
+        "200":
+          description: Original audio streamed after owner authorization
+          content:
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /business/voice-recordings/{recordingId}:
+    parameters:
+      - $ref: "#/components/parameters/BusinessVoiceRecordingId"
+    delete:
+      operationId: deleteBusinessVoiceRecording
+      tags: [business-reports]
+      summary: Delete a private voice recording and its analysis
+      responses:
+        "204":
+          description: Original audio and associated metrics deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+components:
+  parameters:
+    InvoiceId:
+      in: path
+      name: invoiceId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    SocialInquiryId:
+      in: path
+      name: inquiryId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    CallId:
+      in: path
+      name: callId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    WelcomeMessageId:
+      in: path
+      name: welcomeMessageId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    AiCompanionEntryId:
+      in: path
+      name: entryId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    AiCompanionSuggestionId:
+      in: path
+      name: suggestionId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    AiCompanionBankMessageId:
+      in: path
+      name: messageId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    AiCompanionCallReviewId:
+      in: path
+      name: reviewId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    BusinessManagerId:
+      in: path
+      name: managerId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    BusinessReportId:
+      in: path
+      name: reportId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    BusinessVoiceRecordingId:
+      in: path
+      name: recordingId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Conflict:
+      description: Action is not valid for the invoice's current state
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    NotFound:
+      description: Invoice not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    Unauthorized:
+      description: Sign in required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    InvoiceStatus:
+      type: string
+      enum: [draft, approved, reported_paid, cancelled]
+    ReminderStatus:
+      type: string
+      enum: [not_scheduled, scheduled, awaiting_setup, sending, sent, failed, cancelled]
+    ReminderDeliveryStatus:
+      type: string
+      enum: [unknown, sent, delivered, read, failed]
+    InvoiceSourceChannel:
+      type: string
+      enum: [manual, paper, whatsapp, phone]
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: integer
+        invoiceNumber:
+          type: [string, "null"]
+        supplierGstin:
+          type: [string, "null"]
+        customerName:
+          type: string
+        customerPhone:
+          type: [string, "null"]
+        sourceChannel:
+          $ref: "#/components/schemas/InvoiceSourceChannel"
+        invoiceDate:
+          type: [string, "null"]
+          format: date
+        dueDate:
+          type: [string, "null"]
+          format: date
+        taxableAmount:
+          type: [number, "null"]
+        gstAmount:
+          type: [number, "null"]
+        totalAmount:
+          type: [number, "null"]
+        sourceText:
+          type: [string, "null"]
+        whatsappOptIn:
+          type: boolean
+        whatsappOptInAt:
+          type: [string, "null"]
+          format: date-time
+        status:
+          $ref: "#/components/schemas/InvoiceStatus"
+        reminderStatus:
+          $ref: "#/components/schemas/ReminderStatus"
+        reminderScheduledAt:
+          type: [string, "null"]
+          format: date-time
+        reminderSentAt:
+          type: [string, "null"]
+          format: date-time
+        reminderDeliveryStatus:
+          $ref: "#/components/schemas/ReminderDeliveryStatus"
+        reminderDeliveredAt:
+          type: [string, "null"]
+          format: date-time
+        reminderReadAt:
+          type: [string, "null"]
+          format: date-time
+        reminderDeliveryMock:
+          type: boolean
+        paymentReportedAt:
+          type: [string, "null"]
+          format: date-time
+        paymentNote:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - invoiceNumber
+        - supplierGstin
+        - customerName
+        - customerPhone
+        - sourceChannel
+        - invoiceDate
+        - dueDate
+        - taxableAmount
+        - gstAmount
+        - totalAmount
+        - sourceText
+        - whatsappOptIn
+        - whatsappOptInAt
+        - status
+        - reminderStatus
+        - reminderScheduledAt
+        - reminderSentAt
+        - reminderDeliveryStatus
+        - reminderDeliveredAt
+        - reminderReadAt
+        - reminderDeliveryMock
+        - paymentReportedAt
+        - paymentNote
+        - createdAt
+        - updatedAt
+    InvoiceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        total:
+          type: integer
+      required: [items, total]
+    ReminderStatusSimulationInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [sent, delivered, read, failed]
+      required: [status]
+    WhatsAppWebhookAck:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        processed:
+          type: integer
+      required: [ok, processed]
+    WhatsAppWebhookPayload:
+      type: object
+      additionalProperties: true
+    WhatsAppIntakeStatus:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        phoneNumber:
+          type: [string, "null"]
+        webhookReady:
+          type: boolean
+        message:
+          type: string
+      required: [connected, phoneNumber, webhookReady, message]
+    WhatsAppPairingCode:
+      type: object
+      properties:
+        code:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        businessNumber:
+          type: [string, "null"]
+      required: [code, expiresAt, businessNumber]
+    InvoiceCreateInput:
+      type: object
+      properties:
+        invoiceNumber:
+          type: string
+          maxLength: 80
+        supplierGstin:
+          type: string
+          maxLength: 15
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customerPhone:
+          type: string
+          maxLength: 40
+        sourceChannel:
+          $ref: "#/components/schemas/InvoiceSourceChannel"
+        invoiceDate:
+          type: [string, "null"]
+          format: date
+          description: Defaults to today's date when omitted during draft creation.
+        dueDate:
+          type: [string, "null"]
+          format: date
+        taxableAmount:
+          type: [number, "null"]
+          minimum: 0
+        gstAmount:
+          type: [number, "null"]
+          minimum: 0
+        totalAmount:
+          type: [number, "null"]
+          minimum: 0
+        sourceText:
+          type: string
+          maxLength: 12000
+        whatsappOptIn:
+          type: boolean
+          default: false
+      required: [customerName, sourceChannel]
+    InvoiceUpdateInput:
+      type: object
+      properties:
+        invoiceNumber:
+          type: [string, "null"]
+          maxLength: 80
+        supplierGstin:
+          type: [string, "null"]
+          maxLength: 15
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customerPhone:
+          type: [string, "null"]
+          maxLength: 40
+        sourceChannel:
+          $ref: "#/components/schemas/InvoiceSourceChannel"
+        invoiceDate:
+          type: [string, "null"]
+          format: date
+        dueDate:
+          type: [string, "null"]
+          format: date
+        taxableAmount:
+          type: [number, "null"]
+          minimum: 0
+        gstAmount:
+          type: [number, "null"]
+          minimum: 0
+        totalAmount:
+          type: [number, "null"]
+          minimum: 0
+        sourceText:
+          type: [string, "null"]
+          maxLength: 12000
+        whatsappOptIn:
+          type: boolean
+      minProperties: 1
+    ReminderScheduleInput:
+      type: object
+      properties:
+        scheduledAt:
+          type: string
+          format: date-time
+      required: [scheduledAt]
+    MarkInvoicePaidInput:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+    InvoiceExtractInput:
+      type: object
+      properties:
+        sourceText:
+          type: string
+          minLength: 1
+          maxLength: 12000
+        sourceChannel:
+          $ref: "#/components/schemas/InvoiceSourceChannel"
+      required: [sourceText, sourceChannel]
+    InvoiceDocumentUpload:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp, application/pdf]
+        base64:
+          type: string
+          minLength: 1
+          maxLength: 7000000
+      required: [contentType, base64]
+    InvoiceAudioUpload:
+      type: object
+      properties:
+        format:
+          type: string
+          enum: [wav, mp3, ogg, flac, m4a, mp4, webm]
+        base64:
+          type: string
+          minLength: 1
+          maxLength: 7000000
+      required: [format, base64]
+    InvoiceAudioExtractResult:
+      type: object
+      properties:
+        transcript:
+          type: string
+          maxLength: 12000
+        fields:
+          $ref: "#/components/schemas/InvoiceExtractedFields"
+        reviewRequired:
+          type: boolean
+        message:
+          type: string
+      required: [transcript, fields, reviewRequired, message]
+    InvoiceExtractResult:
+      type: object
+      properties:
+        fields:
+          $ref: "#/components/schemas/InvoiceExtractedFields"
+        reviewRequired:
+          type: boolean
+        message:
+          type: string
+      required: [fields, reviewRequired, message]
+    CallReadiness:
+      type: object
+      properties:
+        manualCallsEnabled:
+          type: boolean
+        aiVoiceCallsEnabled:
+          type: boolean
+        aiVoiceCallsMessage:
+          type: string
+      required: [manualCallsEnabled, aiVoiceCallsEnabled, aiVoiceCallsMessage]
+    InvoiceFollowupCall:
+      type: object
+      properties:
+        id:
+          type: integer
+        invoiceId:
+          type: integer
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        mode:
+          type: string
+          enum: [manual, ai_voice]
+        status:
+          type: string
+          enum: [scheduled, awaiting_owner_approval, awaiting_setup, completed, cancelled]
+        scheduledAt:
+          type: string
+          format: date-time
+        callPermissionType:
+          type: [string, "null"]
+          enum: [temporary, permanent, null]
+        callPermissionGrantedAt:
+          type: [string, "null"]
+          format: date-time
+        callPermissionEvidence:
+          type: [string, "null"]
+        ownerApprovedAt:
+          type: [string, "null"]
+          format: date-time
+        completedAt:
+          type: [string, "null"]
+          format: date-time
+        outcome:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - invoiceId
+        - contactName
+        - contactPhone
+        - mode
+        - status
+        - scheduledAt
+        - callPermissionType
+        - callPermissionGrantedAt
+        - callPermissionEvidence
+        - ownerApprovedAt
+        - completedAt
+        - outcome
+        - createdAt
+        - updatedAt
+    CallList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceFollowupCall"
+        total:
+          type: integer
+      required: [items, total]
+    CallScheduleInput:
+      type: object
+      properties:
+        invoiceId:
+          type: integer
+          minimum: 1
+        mode:
+          type: string
+          enum: [manual, ai_voice]
+        scheduledAt:
+          type: string
+          format: date-time
+        callPermissionType:
+          type: string
+          enum: [temporary, permanent]
+        callPermissionGrantedAt:
+          type: string
+          format: date-time
+        callPermissionEvidence:
+          type: string
+          minLength: 8
+          maxLength: 500
+      required: [invoiceId, mode, scheduledAt]
+    CallOutcomeInput:
+      type: object
+      properties:
+        outcome:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: [outcome]
+    WhatsAppWelcomeMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        recipientName:
+          type: string
+        recipientPhone:
+          type: string
+        consentGrantedAt:
+          type: string
+          format: date-time
+        consentEvidence:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [awaiting_setup, scheduled, sending, sent, failed, cancelled]
+        sentAt:
+          type: ["string", "null"]
+          format: date-time
+        lastError:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - recipientName
+        - recipientPhone
+        - consentGrantedAt
+        - consentEvidence
+        - scheduledAt
+        - status
+        - sentAt
+        - lastError
+        - createdAt
+        - updatedAt
+    WhatsAppWelcomeMessageList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WhatsAppWelcomeMessage"
+        total:
+          type: integer
+      required: [items, total]
+    WhatsAppWelcomeMessageReadiness:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+            enum: [credentials, approved_template]
+        message:
+          type: string
+      required: [ready, missing, message]
+    WhatsAppWelcomeMessageInput:
+      type: object
+      properties:
+        recipientName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        recipientPhone:
+          type: string
+          minLength: 8
+          maxLength: 40
+        consentConfirmed:
+          type: boolean
+          enum: [true]
+        consentGrantedAt:
+          type: string
+          format: date-time
+        consentEvidence:
+          type: string
+          minLength: 8
+          maxLength: 500
+        scheduledAt:
+          type: string
+          format: date-time
+      required:
+        - recipientName
+        - recipientPhone
+        - consentConfirmed
+        - consentGrantedAt
+        - consentEvidence
+        - scheduledAt
+    SIESettingInput:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required: [enabled]
+    SIESetting:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required: [enabled]
+    InvoiceExtractedFields:
+      type: object
+      properties:
+        customerName:
+          type: [string, "null"]
+        customerPhone:
+          type: [string, "null"]
+        invoiceNumber:
+          type: [string, "null"]
+        supplierGstin:
+          type: [string, "null"]
+        invoiceDate:
+          type: [string, "null"]
+          format: date
+        dueDate:
+          type: [string, "null"]
+          format: date
+        taxableAmount:
+          type: [number, "null"]
+        gstAmount:
+          type: [number, "null"]
+        totalAmount:
+          type: [number, "null"]
+        sourceText:
+          type: string
+      required:
+        - customerName
+        - customerPhone
+        - invoiceNumber
+        - supplierGstin
+        - invoiceDate
+        - dueDate
+        - taxableAmount
+        - gstAmount
+        - totalAmount
+        - sourceText
+    InvoiceDashboard:
+      type: object
+      properties:
+        totals:
+          type: object
+          properties:
+            drafts:
+              type: integer
+            approved:
+              type: integer
+            overdue:
+              type: integer
+            reportedPaid:
+              type: integer
+            outstandingAmount:
+              type: number
+            scheduledReminders:
+              type: integer
+          required: [drafts, approved, overdue, reportedPaid, outstandingAmount, scheduledReminders]
+        upcomingReminders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        recentInvoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+      required: [totals, upcomingReminders, recentInvoices]
+    WhatsAppSetupStatus:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+            enum: [credentials, approved_template]
+        message:
+          type: string
+        webhookReady:
+          type: boolean
+        webhookMissing:
+          type: array
+          items:
+            type: string
+            enum: [app_secret, verify_token, phone_number_id]
+        webhookPath:
+          type: string
+      required: [ready, missing, message, webhookReady, webhookMissing, webhookPath]
+    SocialInquiryChannel:
+      type: string
+      enum: [whatsapp, instagram, telegram, youtube]
+    SocialInquiryIntent:
+      type: [string, "null"]
+      enum: [invoice_or_payment, product_or_quote, support, other, null]
+    SocialInquiryReviewStatus:
+      type: string
+      enum: [awaiting_review, reviewed, dismissed]
+    SocialInquiry:
+      type: object
+      properties:
+        id:
+          type: integer
+        channel:
+          $ref: "#/components/schemas/SocialInquiryChannel"
+        sourceMode:
+          type: string
+          enum: [manual, demo, telegram]
+        externalEventId:
+          type: [string, "null"]
+        sourceUrl:
+          type: [string, "null"]
+        senderLabel:
+          type: [string, "null"]
+        messageText:
+          type: string
+        summary:
+          type: [string, "null"]
+        intent:
+          $ref: "#/components/schemas/SocialInquiryIntent"
+        keyDetails:
+          type: array
+          items:
+            type: string
+        reviewStatus:
+          $ref: "#/components/schemas/SocialInquiryReviewStatus"
+        whatsappOptIn:
+          type: boolean
+        whatsappOptInAt:
+          type: [string, "null"]
+          format: date-time
+        consentEvidence:
+          type: [string, "null"]
+        analyzedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - channel
+        - sourceMode
+        - externalEventId
+        - sourceUrl
+        - senderLabel
+        - messageText
+        - summary
+        - intent
+        - keyDetails
+        - reviewStatus
+        - whatsappOptIn
+        - whatsappOptInAt
+        - consentEvidence
+        - analyzedAt
+        - createdAt
+        - updatedAt
+    SocialInquiryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SocialInquiry"
+        total:
+          type: integer
+      required: [items, total]
+    SocialInquiryInput:
+      type: object
+      properties:
+        channel:
+          $ref: "#/components/schemas/SocialInquiryChannel"
+        sourceMode:
+          type: string
+          enum: [manual, demo]
+          default: manual
+        externalEventId:
+          type: string
+          maxLength: 200
+        sourceUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+        senderLabel:
+          type: string
+          maxLength: 200
+        messageText:
+          type: string
+          minLength: 1
+          maxLength: 12000
+      required: [channel, messageText]
+    TelegramConnectionStatus:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        botUsername:
+          type: [string, "null"]
+        botFirstName:
+          type: [string, "null"]
+        botUrl:
+          type: [string, "null"]
+        connectedAt:
+          type: [string, "null"]
+          format: date-time
+        setupPending:
+          type: boolean
+        cleanupPending:
+          type: boolean
+      required:
+        - connected
+        - botUsername
+        - botFirstName
+        - botUrl
+        - connectedAt
+        - setupPending
+        - cleanupPending
+    TelegramBotConnectionInput:
+      type: object
+      properties:
+        botToken:
+          type: string
+          minLength: 20
+          maxLength: 512
+        confirmWebhookReplacement:
+          type: boolean
+      required: [botToken, confirmWebhookReplacement]
+    TelegramBotTokenInput:
+      type: object
+      properties:
+        botToken:
+          type: string
+          minLength: 20
+          maxLength: 512
+      required: [botToken]
+    TelegramWebhookAck:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+      required: [accepted]
+    TelegramWebhookUpdate:
+      type: object
+      additionalProperties: true
+    SocialInquiryReviewInput:
+      type: object
+      properties:
+        reviewStatus:
+          $ref: "#/components/schemas/SocialInquiryReviewStatus"
+        whatsappOptIn:
+          type: boolean
+        consentEvidence:
+          type: string
+          maxLength: 500
+      minProperties: 1
+    AiCompanionHealthMetric:
+      type: string
+      enum: [weight_kg, sleep_hours, activity_minutes, resting_heart_rate, energy_rating]
+    AiCompanionSuggestionKind:
+      type: string
+      enum: [meal, meeting, entertainment]
+    AiCompanionSettings:
+      type: object
+      properties:
+        suggestionsEnabled:
+          type: boolean
+        healthTrackingEnabled:
+          type: boolean
+        financeInsightsEnabled:
+          type: boolean
+        callInsightsEnabled:
+          type: boolean
+        selectedHealthMetrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiCompanionHealthMetric"
+        mealPreferences:
+          type: [string, "null"]
+        allergyNotes:
+          type: [string, "null"]
+        meetingPreferences:
+          type: [string, "null"]
+        entertainmentPreferences:
+          type: [string, "null"]
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - suggestionsEnabled
+        - healthTrackingEnabled
+        - financeInsightsEnabled
+        - callInsightsEnabled
+        - selectedHealthMetrics
+        - mealPreferences
+        - allergyNotes
+        - meetingPreferences
+        - entertainmentPreferences
+        - updatedAt
+    AiCompanionSettingsUpdate:
+      type: object
+      properties:
+        suggestionsEnabled:
+          type: boolean
+        healthTrackingEnabled:
+          type: boolean
+        financeInsightsEnabled:
+          type: boolean
+        callInsightsEnabled:
+          type: boolean
+        selectedHealthMetrics:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/AiCompanionHealthMetric"
+        mealPreferences:
+          type: [string, "null"]
+          maxLength: 1000
+        allergyNotes:
+          type: [string, "null"]
+          maxLength: 1000
+        meetingPreferences:
+          type: [string, "null"]
+          maxLength: 1000
+        entertainmentPreferences:
+          type: [string, "null"]
+          maxLength: 1000
+      minProperties: 1
+    AiCompanionHealthEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        metric:
+          $ref: "#/components/schemas/AiCompanionHealthMetric"
+        value:
+          type: number
+        unit:
+          type: string
+        monthKey:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, metric, value, unit, monthKey, createdAt, updatedAt]
+    AiCompanionHealthEntryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiCompanionHealthEntry"
+      required: [items]
+    AiCompanionHealthEntryInput:
+      type: object
+      properties:
+        metric:
+          $ref: "#/components/schemas/AiCompanionHealthMetric"
+        value:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required: [metric, value, unit]
+    AiCompanionHealthEntryUpdate:
+      type: object
+      properties:
+        value:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 32
+      minProperties: 1
+    AiCompanionSuggestion:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          $ref: "#/components/schemas/AiCompanionSuggestionKind"
+        title:
+          type: string
+        content:
+          type: string
+        caveat:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, kind, title, content, caveat, createdAt]
+    AiCompanionSuggestionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiCompanionSuggestion"
+      required: [items]
+    AiCompanionSuggestionInput:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/AiCompanionSuggestionKind"
+        context:
+          type: string
+          maxLength: 2000
+      required: [kind, context]
+    AiCompanionBankDirection:
+      type: string
+      enum: [inflow, outflow, unknown]
+    AiCompanionBankReviewStatus:
+      type: string
+      enum: [pending, confirmed, rejected]
+    AiCompanionBankMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        sourceText:
+          type: string
+        transactionDate:
+          type: [string, "null"]
+          format: date
+        direction:
+          $ref: "#/components/schemas/AiCompanionBankDirection"
+        amount:
+          type: [number, "null"]
+        merchant:
+          type: [string, "null"]
+        category:
+          type: [string, "null"]
+        aiNote:
+          type: string
+        status:
+          $ref: "#/components/schemas/AiCompanionBankReviewStatus"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - sourceText
+        - transactionDate
+        - direction
+        - amount
+        - merchant
+        - category
+        - aiNote
+        - status
+        - createdAt
+        - updatedAt
+    AiCompanionBankMessageList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiCompanionBankMessage"
+      required: [items]
+    AiCompanionBankMessageInput:
+      type: object
+      properties:
+        sourceText:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required: [sourceText]
+    AiCompanionBankMessageReviewInput:
+      type: object
+      properties:
+        transactionDate:
+          type: [string, "null"]
+          format: date
+        direction:
+          $ref: "#/components/schemas/AiCompanionBankDirection"
+        amount:
+          type: [number, "null"]
+          minimum: 0
+        merchant:
+          type: [string, "null"]
+          maxLength: 160
+        category:
+          type: [string, "null"]
+          maxLength: 80
+        status:
+          type: string
+          enum: [confirmed, rejected]
+      required: [transactionDate, direction, amount, merchant, category, status]
+    AiCompanionFinanceSummaryMonth:
+      type: object
+      properties:
+        month:
+          type: string
+          pattern: "^\\d{4}-\\d{2}$"
+        inflow:
+          type: number
+        outflow:
+          type: number
+        net:
+          type: number
+      required: [month, inflow, outflow, net]
+    AiCompanionFinanceSummary:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiCompanionFinanceSummaryMonth"
+      required: [items]
+    AiCompanionCallReadiness:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        reason:
+          type: string
+        provider:
+          type: string
+          enum: [unconfigured, unsupported]
+      required: [enabled, reason, provider]
+    AiCompanionCallReview:
+      type: object
+      properties:
+        id:
+          type: integer
+        contactLabel:
+          type: string
+        sourceFormat:
+          type: string
+          enum: [wav, mp3, flac, m4a, ogg, webm, aac]
+        durationMs:
+          type: [integer, "null"]
+        transcript:
+          type: string
+        summary:
+          type: string
+        staleTalkPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        staleTalkExplanation:
+          type: string
+        staleTalkExamples:
+          type: array
+          items:
+            type: string
+        consentAttestedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - contactLabel
+        - sourceFormat
+        - durationMs
+        - transcript
+        - summary
+        - staleTalkPercent
+        - staleTalkExplanation
+        - staleTalkExamples
+        - consentAttestedAt
+        - createdAt
+    AiCompanionCallReviewList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiCompanionCallReview"
+      required: [items]
+    AiCompanionDataDeleteResult:
+      type: object
+      properties:
+        healthEntriesDeleted:
+          type: integer
+        suggestionsDeleted:
+          type: integer
+        bankMessagesDeleted:
+          type: integer
+        callReviewsDeleted:
+          type: integer
+        settingsDeleted:
+          type: integer
+      required:
+        - healthEntriesDeleted
+        - suggestionsDeleted
+        - bankMessagesDeleted
+        - callReviewsDeleted
+        - settingsDeleted
+    BusinessManagerRole:
+      type: string
+      enum: [finance, sales, hr, production, marketing]
+    BusinessReportStatus:
+      type: string
+      enum:
+        - scheduled
+        - awaiting_setup
+        - sending
+        - request_sent
+        - sending_reminder
+        - reminder_sent
+        - received
+        - analyzing
+        - analysis_unavailable
+        - needs_owner_review
+        - no_attention
+        - sending_followup
+        - followup_sent
+        - followup_reply_received
+        - call_recommended
+        - closed
+        - missed
+        - failed
+    BusinessFinancialSignal:
+      type: string
+      enum: [clear, needs_review, insufficient_data]
+    BusinessFollowupAssessment:
+      type: string
+      enum: [addressed, needs_clarification, insufficient_data]
+    BusinessVoiceRecordingKind:
+      type: string
+      enum: [baseline, explanation]
+    BusinessVoiceAnalysisStatus:
+      type: string
+      enum: [uploaded, ready, analysis_unavailable]
+    BusinessFinancialEvidence:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        value:
+          type: string
+      required: [id, label, value]
+    BusinessSettings:
+      type: object
+      properties:
+        aiAnalysisEnabled:
+          type: boolean
+        aiConfigured:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required: [aiAnalysisEnabled, aiConfigured, updatedAt]
+    BusinessSettingsInput:
+      type: object
+      properties:
+        aiAnalysisEnabled:
+          type: boolean
+      required: [aiAnalysisEnabled]
+    BusinessManager:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/BusinessManagerRole"
+        phone:
+          type: string
+        whatsappConsentConfirmed:
+          type: boolean
+        consentGrantedAt:
+          type: string
+          format: date-time
+        consentEvidence:
+          type: string
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - role
+        - phone
+        - whatsappConsentConfirmed
+        - consentGrantedAt
+        - consentEvidence
+        - active
+        - createdAt
+        - updatedAt
+    BusinessManagerInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        role:
+          $ref: "#/components/schemas/BusinessManagerRole"
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 40
+        whatsappConsentConfirmed:
+          type: boolean
+        consentGrantedAt:
+          type: string
+          format: date-time
+        consentEvidence:
+          type: string
+          minLength: 8
+          maxLength: 500
+        active:
+          type: boolean
+      required:
+        - name
+        - role
+        - phone
+        - whatsappConsentConfirmed
+        - consentGrantedAt
+        - consentEvidence
+        - active
+    BusinessManagerUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        role:
+          $ref: "#/components/schemas/BusinessManagerRole"
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 40
+        whatsappConsentConfirmed:
+          type: boolean
+        consentGrantedAt:
+          type: string
+          format: date-time
+        consentEvidence:
+          type: string
+          minLength: 8
+          maxLength: 500
+        active:
+          type: boolean
+    BusinessVoiceFeatures:
+      type: object
+      properties:
+        durationSeconds:
+          type: number
+          minimum: 0
+        speechRateWpm:
+          type: [number, "null"]
+          minimum: 0
+        silencePercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        longPauseCount:
+          type: integer
+          minimum: 0
+        medianPitchHz:
+          type: [number, "null"]
+          minimum: 0
+        pitchVariationPercent:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 500
+        voicedSeconds:
+          type: number
+          minimum: 0
+      required:
+        - durationSeconds
+        - speechRateWpm
+        - silencePercent
+        - longPauseCount
+        - medianPitchHz
+        - pitchVariationPercent
+        - voicedSeconds
+    BusinessVoiceUploadUrlInput:
+      type: object
+      properties:
+        managerId:
+          type: integer
+          minimum: 1
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        fileSizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 20971520
+        contentType:
+          type: string
+          enum: [audio/wav, audio/mpeg, audio/mp4, audio/webm, audio/aac, audio/ogg]
+      required: [managerId, fileName, fileSizeBytes, contentType]
+    BusinessVoiceUploadUrl:
+      type: object
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+      required: [uploadURL, objectPath]
+    BusinessVoiceRecordingInput:
+      type: object
+      properties:
+        managerId:
+          type: integer
+          minimum: 1
+        reportId:
+          type: [integer, "null"]
+          minimum: 1
+        kind:
+          $ref: "#/components/schemas/BusinessVoiceRecordingKind"
+        objectPath:
+          type: string
+          minLength: 1
+          maxLength: 500
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        fileSizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 20971520
+        contentType:
+          type: string
+          enum: [audio/wav, audio/mpeg, audio/mp4, audio/webm, audio/aac, audio/ogg]
+        consentConfirmed:
+          type: boolean
+          enum: [true]
+        consentEvidence:
+          type: string
+          minLength: 8
+          maxLength: 500
+        features:
+          $ref: "#/components/schemas/BusinessVoiceFeatures"
+      required:
+        - managerId
+        - reportId
+        - kind
+        - objectPath
+        - fileName
+        - fileSizeBytes
+        - contentType
+        - consentConfirmed
+        - consentEvidence
+        - features
+    BusinessVoiceRecording:
+      type: object
+      properties:
+        id:
+          type: integer
+        managerId:
+          type: integer
+        managerName:
+          type: string
+        reportId:
+          type: [integer, "null"]
+        kind:
+          $ref: "#/components/schemas/BusinessVoiceRecordingKind"
+        audioEndpoint:
+          type: string
+        fileName:
+          type: string
+        contentType:
+          type: string
+        fileSizeBytes:
+          type: integer
+        consentConfirmed:
+          type: boolean
+        consentEvidence:
+          type: string
+        isCurrentBaseline:
+          type: boolean
+        features:
+          $ref: "#/components/schemas/BusinessVoiceFeatures"
+        comparedToRecordingId:
+          type: [integer, "null"]
+        voiceDifferencePercent:
+          type: [integer, "null"]
+        voiceDifferenceNote:
+          type: [string, "null"]
+        transcript:
+          type: [string, "null"]
+        analysisStatus:
+          $ref: "#/components/schemas/BusinessVoiceAnalysisStatus"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - managerId
+        - managerName
+        - reportId
+        - kind
+        - audioEndpoint
+        - fileName
+        - contentType
+        - fileSizeBytes
+        - consentConfirmed
+        - consentEvidence
+        - isCurrentBaseline
+        - features
+        - comparedToRecordingId
+        - voiceDifferencePercent
+        - voiceDifferenceNote
+        - transcript
+        - analysisStatus
+        - createdAt
+    BusinessWhatsAppReadiness:
+      type: object
+      properties:
+        dailyReady:
+          type: boolean
+        followupReady:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+            enum:
+              - credentials
+              - report_template
+              - reminder_template
+              - followup_template
+        message:
+          type: string
+      required: [dailyReady, followupReady, missing, message]
+    BusinessDailyReport:
+      type: object
+      properties:
+        id:
+          type: integer
+        managerId:
+          type: integer
+        managerName:
+          type: string
+        managerRole:
+          $ref: "#/components/schemas/BusinessManagerRole"
+        managerPhone:
+          type: string
+        reportDate:
+          type: string
+          format: date
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/BusinessReportStatus"
+        requestSentAt:
+          type: [string, "null"]
+          format: date-time
+        reminderSentAt:
+          type: [string, "null"]
+          format: date-time
+        reportText:
+          type: string
+        reportReceivedAt:
+          type: [string, "null"]
+          format: date-time
+        analysisStage:
+          type: [string, "null"]
+        summary:
+          type: [string, "null"]
+        financialSignal:
+          anyOf:
+            - $ref: "#/components/schemas/BusinessFinancialSignal"
+            - type: "null"
+        financialReason:
+          type: [string, "null"]
+        financialEvidenceRefs:
+          type: array
+          items:
+            type: string
+        financialEvidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/BusinessFinancialEvidence"
+        draftQuestion:
+          type: [string, "null"]
+        ownerQuestion:
+          type: [string, "null"]
+        followupSentAt:
+          type: [string, "null"]
+          format: date-time
+        followupReplyText:
+          type: string
+        followupReplyReceivedAt:
+          type: [string, "null"]
+          format: date-time
+        followupAssessment:
+          anyOf:
+            - $ref: "#/components/schemas/BusinessFollowupAssessment"
+            - type: "null"
+        followupAssessmentNote:
+          type: [string, "null"]
+        manualCallDurationSeconds:
+          type: ["integer", "null"]
+        manualCallOutcome:
+          type: [string, "null"]
+        manualCallCompletedAt:
+          type: [string, "null"]
+          format: date-time
+        ownerNote:
+          type: [string, "null"]
+        lastError:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - managerId
+        - managerName
+        - managerRole
+        - managerPhone
+        - reportDate
+        - scheduledAt
+        - status
+        - requestSentAt
+        - reminderSentAt
+        - reportText
+        - reportReceivedAt
+        - analysisStage
+        - summary
+        - financialSignal
+        - financialReason
+        - financialEvidenceRefs
+        - financialEvidence
+        - draftQuestion
+        - ownerQuestion
+        - followupSentAt
+        - followupReplyText
+        - followupReplyReceivedAt
+        - followupAssessment
+        - followupAssessmentNote
+        - manualCallDurationSeconds
+        - manualCallOutcome
+        - manualCallCompletedAt
+        - ownerNote
+        - lastError
+        - createdAt
+        - updatedAt
+    BusinessWorkspace:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        settings:
+          $ref: "#/components/schemas/BusinessSettings"
+        readiness:
+          $ref: "#/components/schemas/BusinessWhatsAppReadiness"
+        managers:
+          type: array
+          items:
+            $ref: "#/components/schemas/BusinessManager"
+        reports:
+          type: array
+          items:
+            $ref: "#/components/schemas/BusinessDailyReport"
+        voiceRecordings:
+          type: array
+          items:
+            $ref: "#/components/schemas/BusinessVoiceRecording"
+      required: [today, settings, readiness, managers, reports, voiceRecordings]
+    BusinessReportFollowupInput:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 8
+          maxLength: 600
+      required: [question]
+    BusinessReportCallOutcomeInput:
+      type: object
+      properties:
+        durationSeconds:
+          type: integer
+          minimum: 1
+          maximum: 600
+        outcome:
+          type: string
+          minLength: 1
+          maxLength: 1200
+      required: [durationSeconds, outcome]
+    BusinessReportCloseInput:
+      type: object
+      properties:
+        ownerNote:
+          type: string
+          maxLength: 1200
+  securitySchemes:
+    ClerkSession:
+      type: apiKey
+      in: cookie
+      name: __session
+security:
+  - ClerkSession: []

@@ -1,0 +1,449 @@
+import { createHash } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { Router, type Request, type Response } from "express";
+import {
+  db,
+  invoiceFollowupInvoices,
+  invoiceFollowupWhatsappConnections,
+  invoiceFollowupWhatsappPairingCodes,
+  invoiceFollowupWhatsappWebhookEvents,
+} from "@workspace/db";
+import { normalizeWhatsAppPhoneNumber } from "../services/invoice-followup-reminders";
+import {
+  extractInvoiceDocumentWithSIE,
+  extractInvoiceTextWithSIE,
+} from "../services/invoice-followup-sie";
+import {
+  ReceiveWhatsAppWebhookBody,
+  ReceiveWhatsAppWebhookResponse,
+  type InvoiceExtractedFields,
+} from "@workspace/api-zod";
+import { getSIEEnabled } from "../services/invoice-followup-settings";
+import { processWhatsAppStatusPayload } from "../services/invoice-followup-webhooks";
+import { handleBusinessManagerWhatsAppMessage } from "../services/business-report-automation";
+import {
+  isMetaWebhookSignatureValid,
+  isWebhookVerifyTokenValid,
+} from "../services/whatsapp-webhook-security";
+
+const router = Router();
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+const EVENT_STALE_AFTER_MS = 5 * 60 * 1000;
+const ACCEPTED_MEDIA_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
+
+export function isInboundWhatsAppConfigured(): boolean {
+  return Boolean(
+    process.env.WHATSAPP_APP_SECRET?.trim() &&
+      process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim() &&
+      process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
+      process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
+  );
+}
+
+type WhatsAppMessage = {
+  id?: string;
+  from?: string;
+  type?: string;
+  text?: { body?: string };
+  image?: { id?: string; mime_type?: string; caption?: string };
+  document?: { id?: string; mime_type?: string; caption?: string };
+};
+
+type WebhookPayload = {
+  object?: string;
+  entry?: Array<{
+    changes?: Array<{
+      field?: string;
+      value?: {
+        metadata?: { phone_number_id?: string };
+        messages?: WhatsAppMessage[];
+      };
+    }>;
+  }>;
+};
+
+function digest(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function isValidDocumentSignature(
+  file: Buffer,
+  contentType: string,
+): contentType is "image/jpeg" | "image/png" | "image/webp" | "application/pdf" {
+  if (contentType === "image/jpeg") {
+    return file.length >= 3 && file[0] === 0xff && file[1] === 0xd8 && file[2] === 0xff;
+  }
+  if (contentType === "image/png") {
+    return file.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  if (contentType === "image/webp") {
+    return file.length >= 12 && file.toString("ascii", 0, 4) === "RIFF" && file.toString("ascii", 8, 12) === "WEBP";
+  }
+  if (contentType === "application/pdf") {
+    return file.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+  return false;
+}
+
+async function downloadWhatsAppMedia(
+  mediaId: string,
+): Promise<{ file: Buffer; contentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" }> {
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const apiVersion = process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || "v23.0";
+  if (!accessToken || !phoneNumberId || !/^v\d+\.\d+$/.test(apiVersion)) {
+    throw new Error("WhatsApp media download is not configured.");
+  }
+
+  const metadataResponse = await fetch(
+    `https://graph.facebook.com/${apiVersion}/${encodeURIComponent(mediaId)}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
+  if (!metadataResponse.ok) {
+    throw new Error("WhatsApp media metadata could not be retrieved.");
+  }
+  const metadata = (await metadataResponse.json()) as {
+    url?: unknown;
+    mime_type?: unknown;
+  };
+  const mediaUrl =
+    typeof metadata.url === "string" ? new URL(metadata.url) : null;
+  const contentType =
+    typeof metadata.mime_type === "string"
+      ? metadata.mime_type.split(";")[0]?.trim().toLowerCase()
+      : "";
+  if (
+    !mediaUrl ||
+    mediaUrl.protocol !== "https:" ||
+    !["lookaside.fbsbx.com", "graph.facebook.com"].includes(mediaUrl.hostname) ||
+    !ACCEPTED_MEDIA_TYPES.has(contentType)
+  ) {
+    throw new Error("WhatsApp sent an unsupported invoice file.");
+  }
+
+  const mediaResponse = await fetch(mediaUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!mediaResponse.ok) {
+    throw new Error("WhatsApp invoice media could not be downloaded.");
+  }
+  const declaredLength = Number(mediaResponse.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_MEDIA_BYTES) {
+    throw new Error("WhatsApp invoice files must be under 5 MB.");
+  }
+  const file = Buffer.from(await mediaResponse.arrayBuffer());
+  if (
+    !file.length ||
+    file.length > MAX_MEDIA_BYTES ||
+    !isValidDocumentSignature(file, contentType)
+  ) {
+    throw new Error("WhatsApp sent an invalid or oversized invoice file.");
+  }
+  return { file, contentType };
+}
+
+async function claimMessage(messageId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const [created] = await tx
+      .insert(invoiceFollowupWhatsappWebhookEvents)
+      .values({ messageId, status: "processing", createdAt: now, updatedAt: now })
+      .onConflictDoNothing()
+      .returning({ messageId: invoiceFollowupWhatsappWebhookEvents.messageId });
+    if (created) {
+      return true;
+    }
+
+    const [existing] = await tx
+      .select()
+      .from(invoiceFollowupWhatsappWebhookEvents)
+      .where(eq(invoiceFollowupWhatsappWebhookEvents.messageId, messageId))
+      .for("update");
+    if (!existing || existing.status === "processed") {
+      return false;
+    }
+    const stale =
+      existing.status !== "processing" ||
+      now.getTime() - existing.updatedAt.getTime() > EVENT_STALE_AFTER_MS;
+    if (!stale) {
+      return false;
+    }
+    await tx
+      .update(invoiceFollowupWhatsappWebhookEvents)
+      .set({ status: "processing", updatedAt: now })
+      .where(eq(invoiceFollowupWhatsappWebhookEvents.messageId, messageId));
+    return true;
+  });
+}
+
+async function finishMessage(messageId: string, status: "processed" | "failed") {
+  await db
+    .update(invoiceFollowupWhatsappWebhookEvents)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(invoiceFollowupWhatsappWebhookEvents.messageId, messageId));
+}
+
+async function pairOwner(sender: string, codeText: string): Promise<void> {
+  const codeHash = digest(codeText);
+  await db.transaction(async (tx) => {
+    const [pairing] = await tx
+      .select()
+      .from(invoiceFollowupWhatsappPairingCodes)
+      .where(eq(invoiceFollowupWhatsappPairingCodes.codeHash, codeHash))
+      .for("update");
+    if (!pairing || pairing.expiresAt.getTime() <= Date.now()) {
+      return;
+    }
+
+    const [phoneOwner] = await tx
+      .select()
+      .from(invoiceFollowupWhatsappConnections)
+      .where(eq(invoiceFollowupWhatsappConnections.phoneNumber, sender))
+      .for("update");
+    if (phoneOwner && phoneOwner.ownerId !== pairing.ownerId) {
+      await tx
+        .delete(invoiceFollowupWhatsappPairingCodes)
+        .where(eq(invoiceFollowupWhatsappPairingCodes.id, pairing.id));
+      return;
+    }
+    await tx
+      .delete(invoiceFollowupWhatsappConnections)
+      .where(eq(invoiceFollowupWhatsappConnections.ownerId, pairing.ownerId));
+    await tx
+      .insert(invoiceFollowupWhatsappConnections)
+      .values({ ownerId: pairing.ownerId, phoneNumber: sender })
+      .onConflictDoUpdate({
+        target: invoiceFollowupWhatsappConnections.phoneNumber,
+        set: { ownerId: pairing.ownerId, createdAt: new Date() },
+      });
+    await tx
+      .delete(invoiceFollowupWhatsappPairingCodes)
+      .where(eq(invoiceFollowupWhatsappPairingCodes.id, pairing.id));
+  });
+}
+
+async function createDraft(
+  message: WhatsAppMessage,
+  ownerId: string,
+  messageText: string,
+  sieEnabled: boolean,
+): Promise<void> {
+  const image = message.type === "image" ? message.image : undefined;
+  const document = message.type === "document" ? message.document : undefined;
+  const media = image ?? document;
+  let fields: InvoiceExtractedFields;
+  if (!sieEnabled) {
+    fields = {
+      customerName: null,
+      customerPhone: null,
+      invoiceNumber: null,
+      supplierGstin: null,
+      invoiceDate: null,
+      dueDate: null,
+      taxableAmount: null,
+      gstAmount: null,
+      totalAmount: null,
+      sourceText:
+        messageText ||
+        media?.caption ||
+        "Invoice media received through WhatsApp. SIE extraction is turned off; review and enter the invoice details manually.",
+    };
+  } else if (media?.id) {
+    const { file, contentType } = await downloadWhatsAppMedia(media.id);
+    fields = await extractInvoiceDocumentWithSIE(
+      file,
+      contentType,
+      media.caption ?? messageText,
+    );
+  } else if (message.type === "text" && messageText.trim()) {
+    fields = await extractInvoiceTextWithSIE(messageText);
+  } else {
+    return;
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.insert(invoiceFollowupInvoices).values({
+      ownerId,
+      invoiceNumber: fields.invoiceNumber,
+      supplierGstin: fields.supplierGstin,
+      customerName: fields.customerName ?? "Needs review",
+      customerPhone: fields.customerPhone,
+      sourceChannel: "whatsapp",
+      invoiceDate: fields.invoiceDate?.toISOString().slice(0, 10) ?? new Date().toISOString().slice(0, 10),
+      dueDate: fields.dueDate?.toISOString().slice(0, 10) ?? null,
+      taxableAmount: fields.taxableAmount,
+      gstAmount: fields.gstAmount,
+      totalAmount: fields.totalAmount,
+      sourceText: fields.sourceText.slice(0, 12_000),
+      whatsappOptIn: false,
+      whatsappOptInAt: null,
+    });
+    await tx
+      .update(invoiceFollowupWhatsappWebhookEvents)
+      .set({ status: "processed", updatedAt: new Date() })
+      .where(eq(invoiceFollowupWhatsappWebhookEvents.messageId, message.id!));
+  });
+}
+
+async function handleMessage(message: WhatsAppMessage): Promise<boolean> {
+  const messageId = message.id?.trim();
+  const sender = message.from
+    ? normalizeWhatsAppPhoneNumber(message.from)
+    : null;
+  if (!messageId || !sender || !(await claimMessage(messageId))) {
+    return false;
+  }
+
+  try {
+    const messageText =
+      message.type === "text" ? message.text?.body?.trim() ?? "" : "";
+    const pairingMatch = /^LINK-[A-Z0-9]{16}$/i.exec(messageText);
+    if (pairingMatch) {
+      await pairOwner(sender, pairingMatch[0].toUpperCase());
+      await finishMessage(messageId, "processed");
+      return true;
+    }
+
+    const managerMessageHandled =
+      message.type === "text"
+        ? await handleBusinessManagerWhatsAppMessage(
+            sender,
+            messageText,
+            messageId,
+          )
+        : false;
+    if (managerMessageHandled) {
+      await finishMessage(messageId, "processed");
+      return true;
+    }
+
+    const [connection] = await db
+      .select()
+      .from(invoiceFollowupWhatsappConnections)
+      .where(eq(invoiceFollowupWhatsappConnections.phoneNumber, sender))
+      .limit(1);
+    if (!connection) {
+      await finishMessage(messageId, "processed");
+      return true;
+    }
+
+    const sieEnabled = await getSIEEnabled(connection.ownerId);
+    await createDraft(message, connection.ownerId, messageText, sieEnabled);
+    await finishMessage(messageId, "processed");
+    return true;
+  } catch (error) {
+    await finishMessage(messageId, "failed");
+    throw error;
+  }
+}
+
+router.get("/", (req, res): void => {
+  const verifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim();
+  if (!verifyToken) {
+    res.status(503).send("WhatsApp webhook verification is not configured.");
+    return;
+  }
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
+  if (mode !== "subscribe" || typeof challenge !== "string") {
+    res.status(400).json({ error: "Invalid WhatsApp webhook verification request." });
+    return;
+  }
+  if (
+    typeof token !== "string" ||
+    !isWebhookVerifyTokenValid(token, verifyToken)
+  ) {
+    res.status(403).json({ error: "WhatsApp webhook verification failed." });
+    return;
+  }
+  res.status(200).type("text/plain").send(challenge);
+});
+
+router.post("/", async (req: Request, res: Response): Promise<void> => {
+  if (!Buffer.isBuffer(req.body)) {
+    res.status(400).json({ error: "Expected an application/json webhook payload." });
+    return;
+  }
+  const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  if (!appSecret || !phoneNumberId) {
+    res.status(503).json({ error: "WhatsApp webhook signature verification is not configured." });
+    return;
+  }
+  if (
+    !isMetaWebhookSignatureValid(
+      req.body,
+      req.header("x-hub-signature-256"),
+      appSecret,
+    )
+  ) {
+    res.status(401).json({ error: "Invalid WhatsApp webhook signature." });
+    return;
+  }
+
+  let payload: WebhookPayload;
+  try {
+    const parsed = ReceiveWhatsAppWebhookBody.safeParse(
+      JSON.parse(req.body.toString("utf8")),
+    );
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid WhatsApp webhook JSON." });
+      return;
+    }
+    payload = parsed.data as WebhookPayload;
+  } catch {
+    res.status(400).json({ error: "Invalid WhatsApp webhook JSON." });
+    return;
+  }
+
+  const expectedPhoneNumberId = phoneNumberId;
+  const messages =
+    payload.object === "whatsapp_business_account"
+      ? (payload.entry ?? []).flatMap((entry) =>
+          (entry.changes ?? [])
+            .filter(
+              (change) =>
+                change.field === "messages" &&
+                change.value?.metadata?.phone_number_id === expectedPhoneNumberId,
+            )
+            .flatMap((change) => change.value?.messages ?? []),
+        )
+      : [];
+
+  try {
+    const statusEventsProcessed = await processWhatsAppStatusPayload(
+      payload,
+      expectedPhoneNumberId,
+    );
+    let messagesProcessed = 0;
+    for (const message of messages) {
+      if (await handleMessage(message)) {
+        messagesProcessed += 1;
+      }
+    }
+    const result = ReceiveWhatsAppWebhookResponse.parse({
+      ok: true,
+      processed: statusEventsProcessed + messagesProcessed,
+    });
+    req.log.info({ processed: result.processed }, "WhatsApp webhook accepted");
+    res.json(result);
+  } catch (error) {
+    req.log.error(
+      { errorType: error instanceof Error ? error.name : "UnknownError" },
+      "WhatsApp message processing failed",
+    );
+    res.status(503).json({ error: "WhatsApp message processing failed; retry later." });
+  }
+});
+
+export default router;
