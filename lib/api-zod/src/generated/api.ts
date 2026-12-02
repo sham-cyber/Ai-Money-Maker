@@ -714,6 +714,10 @@ export const ExtractInvoiceFollowupAudioResponse = zod.object({
  */
 export const getInvoiceFollowupSIESettingResponseTotalUsageSecondsMin = 0;
 
+export const getInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin = 0;
+export const getInvoiceFollowupSIESettingResponseCallsRemainingThisHourMax = 5;
+
+
 
 
 export const GetInvoiceFollowupSIESettingResponse = zod.object({
@@ -721,6 +725,8 @@ export const GetInvoiceFollowupSIESettingResponse = zod.object({
   "enabledUntil": zod.coerce.date().nullable(),
   "hardStopAt": zod.coerce.date().nullable(),
   "totalUsageSeconds": zod.int().min(getInvoiceFollowupSIESettingResponseTotalUsageSecondsMin),
+  "callsRemainingThisHour": zod.int().min(getInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin).max(getInvoiceFollowupSIESettingResponseCallsRemainingThisHourMax),
+  "callsPerHourLimit": zod.int().min(1),
   "pinConfigured": zod.boolean(),
   "apiKeyConfigured": zod.boolean(),
   "models": zod.array(zod.string())
@@ -744,6 +750,10 @@ export const UpdateInvoiceFollowupSIESettingBody = zod.object({
 
 export const updateInvoiceFollowupSIESettingResponseTotalUsageSecondsMin = 0;
 
+export const updateInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin = 0;
+export const updateInvoiceFollowupSIESettingResponseCallsRemainingThisHourMax = 5;
+
+
 
 
 export const UpdateInvoiceFollowupSIESettingResponse = zod.object({
@@ -751,6 +761,8 @@ export const UpdateInvoiceFollowupSIESettingResponse = zod.object({
   "enabledUntil": zod.coerce.date().nullable(),
   "hardStopAt": zod.coerce.date().nullable(),
   "totalUsageSeconds": zod.int().min(updateInvoiceFollowupSIESettingResponseTotalUsageSecondsMin),
+  "callsRemainingThisHour": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin).max(updateInvoiceFollowupSIESettingResponseCallsRemainingThisHourMax),
+  "callsPerHourLimit": zod.int().min(1),
   "pinConfigured": zod.boolean(),
   "apiKeyConfigured": zod.boolean(),
   "models": zod.array(zod.string())
@@ -776,6 +788,9 @@ export const GetInvoiceFollowupWhatsAppStatusResponse = zod.object({
 export const GetInvoiceFollowupCallReadinessResponse = zod.object({
   "manualCallsEnabled": zod.boolean(),
   "aiVoiceCallsEnabled": zod.boolean(),
+  "metaConfigured": zod.boolean(),
+  "mediaConfigured": zod.boolean(),
+  "voiceConfigured": zod.boolean(),
   "aiVoiceCallsMessage": zod.string()
 })
 
@@ -948,8 +963,10 @@ export const ListInvoiceFollowupWelcomeMessagesResponse = zod.object({
   "consentGrantedAt": zod.coerce.date(),
   "consentEvidence": zod.string(),
   "scheduledAt": zod.coerce.date(),
-  "status": zod.enum(['awaiting_setup', 'scheduled', 'sending', 'sent', 'failed', 'cancelled']),
+  "status": zod.enum(['awaiting_setup', 'scheduled', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled']),
   "sentAt": zod.coerce.date().nullable(),
+  "deliveredAt": zod.coerce.date().nullable(),
+  "readAt": zod.coerce.date().nullable(),
   "lastError": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -987,8 +1004,10 @@ export const CreateInvoiceFollowupWelcomeMessageResponse = zod.object({
   "consentGrantedAt": zod.coerce.date(),
   "consentEvidence": zod.string(),
   "scheduledAt": zod.coerce.date(),
-  "status": zod.enum(['awaiting_setup', 'scheduled', 'sending', 'sent', 'failed', 'cancelled']),
+  "status": zod.enum(['awaiting_setup', 'scheduled', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled']),
   "sentAt": zod.coerce.date().nullable(),
+  "deliveredAt": zod.coerce.date().nullable(),
+  "readAt": zod.coerce.date().nullable(),
   "lastError": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -1022,8 +1041,10 @@ export const CancelInvoiceFollowupWelcomeMessageResponse = zod.object({
   "consentGrantedAt": zod.coerce.date(),
   "consentEvidence": zod.string(),
   "scheduledAt": zod.coerce.date(),
-  "status": zod.enum(['awaiting_setup', 'scheduled', 'sending', 'sent', 'failed', 'cancelled']),
+  "status": zod.enum(['awaiting_setup', 'scheduled', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled']),
   "sentAt": zod.coerce.date().nullable(),
+  "deliveredAt": zod.coerce.date().nullable(),
+  "readAt": zod.coerce.date().nullable(),
   "lastError": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -1037,7 +1058,7 @@ export const ListSocialInquiriesResponse = zod.object({
   "items": zod.array(zod.object({
   "id": zod.int(),
   "channel": zod.enum(['whatsapp', 'instagram', 'telegram', 'youtube']),
-  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta']),
+  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta', 'youtube']),
   "externalEventId": zod.string().nullable(),
   "sourceUrl": zod.string().nullable(),
   "senderLabel": zod.string().nullable(),
@@ -1083,7 +1104,7 @@ export const CreateSocialInquiryBody = zod.object({
 export const CreateSocialInquiryResponse = zod.object({
   "id": zod.int(),
   "channel": zod.enum(['whatsapp', 'instagram', 'telegram', 'youtube']),
-  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta']),
+  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta', 'youtube']),
   "externalEventId": zod.string().nullable(),
   "sourceUrl": zod.string().nullable(),
   "senderLabel": zod.string().nullable(),
@@ -1114,7 +1135,7 @@ export const AnalyzeSocialInquiryParams = zod.object({
 export const AnalyzeSocialInquiryResponse = zod.object({
   "id": zod.int(),
   "channel": zod.enum(['whatsapp', 'instagram', 'telegram', 'youtube']),
-  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta']),
+  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta', 'youtube']),
   "externalEventId": zod.string().nullable(),
   "sourceUrl": zod.string().nullable(),
   "senderLabel": zod.string().nullable(),
@@ -1155,7 +1176,7 @@ export const ReviewSocialInquiryBody = zod.object({
 export const ReviewSocialInquiryResponse = zod.object({
   "id": zod.int(),
   "channel": zod.enum(['whatsapp', 'instagram', 'telegram', 'youtube']),
-  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta']),
+  "sourceMode": zod.enum(['manual', 'demo', 'telegram', 'meta', 'youtube']),
   "externalEventId": zod.string().nullable(),
   "sourceUrl": zod.string().nullable(),
   "senderLabel": zod.string().nullable(),
@@ -1271,6 +1292,90 @@ export const StartMetaSocialAuthorizationResponse = zod.object({
 
 
 /**
+ * @summary Get the signed-in owner's YouTube import setup
+ */
+export const GetYouTubeConnectionStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "authorized": zod.boolean(),
+  "selectedChannel": zod.union([zod.object({
+  "channelId": zod.string(),
+  "channelTitle": zod.string(),
+  "selectedAt": zod.coerce.date()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Remove the signed-in owner's YouTube authorization
+ */
+export const DisconnectYouTubeResponse = zod.object({
+  "disconnected": zod.boolean()
+})
+
+
+/**
+ * @summary Start read-only YouTube account authorization
+ */
+export const StartYouTubeAuthorizationResponse = zod.object({
+  "authorizationUrl": zod.url()
+})
+
+
+/**
+ * @summary List channels available to the signed-in owner
+ */
+export const ListYouTubeChannelsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string()
+}))
+})
+
+
+/**
+ * @summary Select an authorized YouTube channel for imports
+ */
+export const selectYouTubeChannelBodyChannelIdMax = 128;
+
+
+
+export const SelectYouTubeChannelBody = zod.object({
+  "channelId": zod.string().min(1).max(selectYouTubeChannelBodyChannelIdMax)
+})
+
+export const SelectYouTubeChannelResponse = zod.object({
+  "selectedChannel": zod.object({
+  "channelId": zod.string(),
+  "channelTitle": zod.string(),
+  "selectedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Import comments from the selected channel into owner review
+ */
+export const ImportYouTubeCommentsResponse = zod.object({
+  "channelId": zod.string(),
+  "scanned": zod.int(),
+  "imported": zod.int(),
+  "alreadyImported": zod.int()
+})
+
+
+/**
+ * @summary Complete Google authorization for YouTube comment imports
+ */
+export const CompleteYouTubeAuthorizationQueryParams = zod.object({
+  "code": zod.coerce.string().optional(),
+  "state": zod.coerce.string().optional(),
+  "error": zod.coerce.string().optional()
+})
+
+export const CompleteYouTubeAuthorizationResponse = zod.void()
+
+
+/**
  * @summary Complete Meta account authorization
  */
 export const CompleteMetaSocialAuthorizationQueryParams = zod.object({
@@ -1324,6 +1429,328 @@ export const ReceiveWhatsAppWebhookBody = zod.record(zod.string(), zod.unknown()
 export const ReceiveWhatsAppWebhookResponse = zod.object({
   "ok": zod.boolean(),
   "processed": zod.int()
+})
+
+
+/**
+ * @summary Get the signed-in owner's Flower Baby overview
+ */
+export const GetFlowerBabyDashboardResponse = zod.object({
+  "totals": zod.object({
+  "contacts": zod.int(),
+  "scheduledCalls": zod.int(),
+  "awaitingApproval": zod.int(),
+  "completedCalls": zod.int()
+}),
+  "upcomingCalls": zod.array(zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "recentCalls": zod.array(zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Check manual logging and live AI-call readiness
+ */
+export const GetFlowerBabyCallReadinessResponse = zod.object({
+  "manualCallLoggingEnabled": zod.boolean(),
+  "aiVoiceCallsEnabled": zod.boolean(),
+  "aiVoiceCallsMessage": zod.string()
+})
+
+
+/**
+ * @summary List the signed-in owner's contacts
+ */
+export const listFlowerBabyContactsQuerySearchMax = 120;
+
+
+
+export const ListFlowerBabyContactsQueryParams = zod.object({
+  "search": zod.coerce.string().max(listFlowerBabyContactsQuerySearchMax).optional()
+})
+
+export const ListFlowerBabyContactsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "notes": zod.string().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int()
+})
+
+
+/**
+ * @summary Add a contact to the signed-in owner's workspace
+ */
+export const createFlowerBabyContactBodyNameMax = 120;
+
+export const createFlowerBabyContactBodyPhoneMin = 8;
+export const createFlowerBabyContactBodyPhoneMax = 40;
+
+export const createFlowerBabyContactBodyNotesMax = 1000;
+
+
+
+export const CreateFlowerBabyContactBody = zod.object({
+  "name": zod.string().min(1).max(createFlowerBabyContactBodyNameMax),
+  "phone": zod.string().min(createFlowerBabyContactBodyPhoneMin).max(createFlowerBabyContactBodyPhoneMax),
+  "notes": zod.string().max(createFlowerBabyContactBodyNotesMax).nullish()
+})
+
+export const CreateFlowerBabyContactResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "notes": zod.string().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update one owner-private contact
+ */
+
+
+
+export const UpdateFlowerBabyContactParams = zod.object({
+  "contactId": zod.coerce.number().int().min(1)
+})
+
+export const updateFlowerBabyContactBodyNameMax = 120;
+
+export const updateFlowerBabyContactBodyPhoneMin = 8;
+export const updateFlowerBabyContactBodyPhoneMax = 40;
+
+export const updateFlowerBabyContactBodyNotesMax = 1000;
+
+
+
+export const UpdateFlowerBabyContactBody = zod.object({
+  "name": zod.string().min(1).max(updateFlowerBabyContactBodyNameMax).optional(),
+  "phone": zod.string().min(updateFlowerBabyContactBodyPhoneMin).max(updateFlowerBabyContactBodyPhoneMax).optional(),
+  "notes": zod.string().max(updateFlowerBabyContactBodyNotesMax).nullish()
+})
+
+export const UpdateFlowerBabyContactResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "notes": zod.string().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Archive a contact without deleting call history
+ */
+
+
+
+export const ArchiveFlowerBabyContactParams = zod.object({
+  "contactId": zod.coerce.number().int().min(1)
+})
+
+export const ArchiveFlowerBabyContactResponse = zod.void()
+
+
+/**
+ * @summary List the signed-in owner's call schedule and history
+ */
+export const ListFlowerBabyCallsQueryParams = zod.object({
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']).optional()
+})
+
+export const ListFlowerBabyCallsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int()
+})
+
+
+/**
+ * @summary Schedule a call with recorded consent evidence
+ */
+
+export const createFlowerBabyCallBodyCallPermissionEvidenceMin = 8;
+export const createFlowerBabyCallBodyCallPermissionEvidenceMax = 500;
+
+
+
+export const CreateFlowerBabyCallBody = zod.object({
+  "contactId": zod.int().min(1),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionConfirmed": zod.literal(true),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string().min(createFlowerBabyCallBodyCallPermissionEvidenceMin).max(createFlowerBabyCallBodyCallPermissionEvidenceMax)
+})
+
+export const CreateFlowerBabyCallResponse = zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Record approval for an AI call without placing it
+ */
+
+
+
+export const ApproveFlowerBabyCallParams = zod.object({
+  "callId": zod.coerce.number().int().min(1)
+})
+
+export const ApproveFlowerBabyCallResponse = zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Cancel a call task that has not been completed
+ */
+
+
+
+export const CancelFlowerBabyCallParams = zod.object({
+  "callId": zod.coerce.number().int().min(1)
+})
+
+export const CancelFlowerBabyCallResponse = zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Record the owner's outcome after a manual call
+ */
+
+
+
+export const CompleteFlowerBabyManualCallParams = zod.object({
+  "callId": zod.coerce.number().int().min(1)
+})
+
+export const completeFlowerBabyManualCallBodyOutcomeMax = 1000;
+
+
+
+export const CompleteFlowerBabyManualCallBody = zod.object({
+  "outcome": zod.string().min(1).max(completeFlowerBabyManualCallBodyOutcomeMax)
+})
+
+export const CompleteFlowerBabyManualCallResponse = zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "contactName": zod.string(),
+  "contactPhone": zod.string(),
+  "mode": zod.enum(['manual', 'ai_voice']),
+  "status": zod.enum(['scheduled', 'awaiting_owner_approval', 'awaiting_setup', 'completed', 'cancelled']),
+  "scheduledAt": zod.coerce.date(),
+  "callPermissionType": zod.enum(['temporary', 'permanent']),
+  "callPermissionGrantedAt": zod.coerce.date(),
+  "callPermissionEvidence": zod.string(),
+  "ownerApprovedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
 })
 
 

@@ -1,5 +1,6 @@
 openapi: 3.1.0
 info:
+  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API for the Invoice Follow-up app
@@ -15,8 +16,12 @@ tags:
     description: Owner-reviewed messages captured from social channels
   - name: meta-social
     description: Owner-authorized Instagram and WhatsApp message intake
+  - name: youtube
+    description: Owner-authorized read-only YouTube comment imports
   - name: whatsapp-webhook
     description: Signed Meta WhatsApp callbacks for intake and delivery receipts
+  - name: flower-baby
+    description: Owner-private Flower Baby contacts and call scheduling
   - name: ai-companion
     description: Owner-private AI business companion insights and preferences
   - name: business-reports
@@ -25,8 +30,7 @@ paths:
   /healthz:
     get:
       operationId: healthCheck
-      tags:
-        - health
+      tags: [health]
       summary: Health check
       description: Returns server health status
       responses:
@@ -39,8 +43,7 @@ paths:
   /invoice-followup/whatsapp-intake:
     get:
       operationId: getInvoiceFollowupWhatsAppIntake
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Get the owner's inbound WhatsApp connection
       responses:
         "200":
@@ -53,8 +56,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     delete:
       operationId: disconnectInvoiceFollowupWhatsAppIntake
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Disconnect the owner's inbound WhatsApp number
       responses:
         "200":
@@ -68,8 +70,7 @@ paths:
   /invoice-followup/whatsapp-intake/pairing-code:
     post:
       operationId: createInvoiceFollowupWhatsAppPairingCode
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Generate a short-lived code to verify the owner's WhatsApp number
       responses:
         "201":
@@ -85,8 +86,7 @@ paths:
   /invoice-followup/dashboard:
     get:
       operationId: getInvoiceFollowupDashboard
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Get invoice and reminder summary
       responses:
         "200":
@@ -100,8 +100,7 @@ paths:
   /invoice-followup/invoices:
     get:
       operationId: listInvoiceFollowupInvoices
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: List the signed-in owner's invoices
       parameters:
         - in: query
@@ -134,8 +133,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createInvoiceFollowupInvoice
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Save a new invoice draft
       requestBody:
         required: true
@@ -159,8 +157,7 @@ paths:
   /invoice-followup/invoices/export:
     get:
       operationId: exportInvoiceFollowupInvoicesCsv
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Export the signed-in owner's invoices as CSV
       parameters:
         - in: query
@@ -186,8 +183,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     get:
       operationId: getInvoiceFollowupInvoice
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Get one owner-private invoice
       responses:
         "200":
@@ -202,8 +198,7 @@ paths:
           $ref: "#/components/responses/NotFound"
     patch:
       operationId: updateInvoiceFollowupInvoice
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Update an invoice draft or withdraw WhatsApp consent
       requestBody:
         required: true
@@ -231,8 +226,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     post:
       operationId: approveInvoiceFollowupInvoice
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Approve a complete invoice draft
       responses:
         "200":
@@ -254,8 +248,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     post:
       operationId: scheduleInvoiceFollowupReminder
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Schedule one automatic WhatsApp reminder
       requestBody:
         required: true
@@ -283,8 +276,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     post:
       operationId: simulateInvoiceFollowupWhatsAppStatus
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Simulate a WhatsApp delivery status in development only
       requestBody:
         required: true
@@ -312,8 +304,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     post:
       operationId: cancelInvoiceFollowupReminder
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Cancel a reminder that has not been sent
       responses:
         "200":
@@ -333,8 +324,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     post:
       operationId: markInvoiceFollowupPaid
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Record payment as reported by the owner
       requestBody:
         required: true
@@ -360,8 +350,7 @@ paths:
       - $ref: "#/components/parameters/InvoiceId"
     post:
       operationId: cancelInvoiceFollowupInvoice
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Cancel an invoice follow-up
       responses:
         "200":
@@ -379,8 +368,7 @@ paths:
   /invoice-followup/extract:
     post:
       operationId: extractInvoiceFollowupFields
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Suggest invoice fields from pasted notes
       requestBody:
         required: true
@@ -401,11 +389,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "409":
           description: SIE extraction is turned off for this owner
+        "429":
+          description: The signed-in owner's hourly SIE quota is exhausted
   /invoice-followup/extract-document:
     post:
       operationId: extractInvoiceFollowupDocument
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Read an invoice image or PDF with SIE
       requestBody:
         required: true
@@ -424,12 +413,14 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "409":
-          description: SIE extraction is turned off for this owner
         "413":
           description: Uploaded document is too large
         "415":
           description: Unsupported or invalid document type
+        "409":
+          description: SIE extraction is turned off for this owner
+        "429":
+          description: The signed-in owner's hourly SIE quota is exhausted
         "502":
           description: SIE could not read the document
         "503":
@@ -437,8 +428,7 @@ paths:
   /invoice-followup/extract-audio:
     post:
       operationId: extractInvoiceFollowupAudio
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Transcribe an audio recording and suggest invoice fields
       requestBody:
         required: true
@@ -463,6 +453,8 @@ paths:
           description: Uploaded audio is too large
         "415":
           description: Unsupported or invalid audio type
+        "429":
+          description: The signed-in owner's hourly SIE quota is exhausted
         "502":
           description: SIE could not transcribe the recording
         "503":
@@ -470,8 +462,7 @@ paths:
   /invoice-followup/sie-setting:
     get:
       operationId: getInvoiceFollowupSIESetting
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Get the signed-in owner's SIE setting
       responses:
         "200":
@@ -484,8 +475,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     patch:
       operationId: updateInvoiceFollowupSIESetting
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Turn SIE invoice extraction on or off
       requestBody:
         required: true
@@ -507,8 +497,7 @@ paths:
   /invoice-followup/whatsapp-status:
     get:
       operationId: getInvoiceFollowupWhatsAppStatus
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Check reminder setup without exposing secrets
       responses:
         "200":
@@ -522,8 +511,7 @@ paths:
   /invoice-followup/call-readiness:
     get:
       operationId: getInvoiceFollowupCallReadiness
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Check manual and AI call setup without exposing secrets
       responses:
         "200":
@@ -537,8 +525,7 @@ paths:
   /invoice-followup/calls:
     get:
       operationId: listInvoiceFollowupCalls
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: List the signed-in owner's scheduled calls
       responses:
         "200":
@@ -551,8 +538,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createInvoiceFollowupCall
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Schedule a manual or permission-gated AI call
       requestBody:
         required: true
@@ -580,8 +566,7 @@ paths:
       - $ref: "#/components/parameters/CallId"
     post:
       operationId: approveInvoiceFollowupCall
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Record owner approval for a scheduled AI call
       responses:
         "200":
@@ -601,8 +586,7 @@ paths:
       - $ref: "#/components/parameters/CallId"
     post:
       operationId: cancelInvoiceFollowupCall
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Cancel a scheduled call
       responses:
         "200":
@@ -622,8 +606,7 @@ paths:
       - $ref: "#/components/parameters/CallId"
     post:
       operationId: completeInvoiceFollowupCall
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Record the outcome of a manual call
       requestBody:
         required: true
@@ -649,8 +632,7 @@ paths:
   /invoice-followup/welcome-messages:
     get:
       operationId: listInvoiceFollowupWelcomeMessages
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: List scheduled WhatsApp welcome messages
       responses:
         "200":
@@ -663,8 +645,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createInvoiceFollowupWelcomeMessage
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Schedule an opted-in WhatsApp welcome message
       requestBody:
         required: true
@@ -686,8 +667,7 @@ paths:
   /invoice-followup/welcome-message-readiness:
     get:
       operationId: getInvoiceFollowupWelcomeMessageReadiness
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Check welcome-message setup without exposing secrets
       responses:
         "200":
@@ -703,8 +683,7 @@ paths:
       - $ref: "#/components/parameters/WelcomeMessageId"
     post:
       operationId: cancelInvoiceFollowupWelcomeMessage
-      tags:
-        - invoice-followup
+      tags: [invoice-followup]
       summary: Cancel a welcome message that has not been sent
       responses:
         "200":
@@ -722,8 +701,7 @@ paths:
   /invoice-followup/social-inquiries:
     get:
       operationId: listSocialInquiries
-      tags:
-        - social-inquiries
+      tags: [social-inquiries]
       summary: List the signed-in owner's captured social inquiries
       responses:
         "200":
@@ -736,8 +714,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createSocialInquiry
-      tags:
-        - social-inquiries
+      tags: [social-inquiries]
       summary: Capture an inbound message for owner review
       requestBody:
         required: true
@@ -746,14 +723,14 @@ paths:
             schema:
               $ref: "#/components/schemas/SocialInquiryInput"
       responses:
-        "200":
-          description: Existing inquiry returned for a duplicate event
+        "201":
+          description: Inquiry captured
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/SocialInquiry"
-        "201":
-          description: Inquiry captured
+        "200":
+          description: Existing inquiry returned for a duplicate event
           content:
             application/json:
               schema:
@@ -769,8 +746,7 @@ paths:
       - $ref: "#/components/parameters/SocialInquiryId"
     post:
       operationId: analyzeSocialInquiry
-      tags:
-        - social-inquiries
+      tags: [social-inquiries]
       summary: Ask SIE to summarize and classify a captured message
       responses:
         "200":
@@ -783,19 +759,22 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "413":
+          description: Message exceeds the hard AI word limit
         "409":
           description: SIE is turned off for this owner
-        "502":
-          description: SIE could not analyze the message
+        "429":
+          description: The signed-in owner's hourly SIE quota is exhausted
         "503":
           description: SIE is not configured
+        "502":
+          description: SIE could not analyze the message
   /invoice-followup/social-inquiries/{inquiryId}/review:
     parameters:
       - $ref: "#/components/parameters/SocialInquiryId"
     patch:
       operationId: reviewSocialInquiry
-      tags:
-        - social-inquiries
+      tags: [social-inquiries]
       summary: Record an owner's review and any explicit WhatsApp opt-in
       requestBody:
         required: true
@@ -821,8 +800,7 @@ paths:
   /invoice-followup/telegram/connection:
     get:
       operationId: getTelegramConnectionStatus
-      tags:
-        - telegram
+      tags: [telegram]
       summary: Get the signed-in owner's Telegram bot connection status
       responses:
         "200":
@@ -835,8 +813,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     put:
       operationId: connectTelegramBot
-      tags:
-        - telegram
+      tags: [telegram]
       summary: Connect the signed-in owner's Telegram bot
       requestBody:
         required: true
@@ -864,8 +841,7 @@ paths:
   /invoice-followup/telegram/connection/disconnect:
     post:
       operationId: disconnectTelegramBot
-      tags:
-        - telegram
+      tags: [telegram]
       summary: Stop capturing messages from the signed-in owner's Telegram bot
       requestBody:
         required: true
@@ -887,8 +863,7 @@ paths:
   /invoice-followup/meta-social/connection:
     get:
       operationId: getMetaSocialConnectionStatus
-      tags:
-        - meta-social
+      tags: [meta-social]
       summary: Get the signed-in owner's connected Meta business accounts
       responses:
         "200":
@@ -901,8 +876,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     delete:
       operationId: disconnectMetaSocialAccounts
-      tags:
-        - meta-social
+      tags: [meta-social]
       summary: Stop receiving messages from the signed-in owner's Meta accounts
       responses:
         "200":
@@ -916,8 +890,7 @@ paths:
   /invoice-followup/meta-social/authorization:
     post:
       operationId: startMetaSocialAuthorization
-      tags:
-        - meta-social
+      tags: [meta-social]
       summary: Start Meta's secure account authorization flow
       responses:
         "200":
@@ -930,12 +903,139 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "503":
           description: Meta app or webhook settings are incomplete
+  /invoice-followup/youtube/connection:
+    get:
+      operationId: getYouTubeConnectionStatus
+      tags: [youtube]
+      summary: Get the signed-in owner's YouTube import setup
+      responses:
+        "200":
+          description: YouTube authorization and selected channel status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YouTubeConnectionStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      operationId: disconnectYouTube
+      tags: [youtube]
+      summary: Remove the signed-in owner's YouTube authorization
+      responses:
+        "200":
+          description: YouTube authorization removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YouTubeDisconnectResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /invoice-followup/youtube/authorization:
+    post:
+      operationId: startYouTubeAuthorization
+      tags: [youtube]
+      summary: Start read-only YouTube account authorization
+      responses:
+        "200":
+          description: Google authorization URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YouTubeAuthorization"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: YouTube OAuth settings are missing
+  /invoice-followup/youtube/channels:
+    get:
+      operationId: listYouTubeChannels
+      tags: [youtube]
+      summary: List channels available to the signed-in owner
+      responses:
+        "200":
+          description: Owner-authorized YouTube channels
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YouTubeChannelList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: YouTube authorization must be completed again
+        "502":
+          description: YouTube could not return the channel list
+  /invoice-followup/youtube/channel:
+    put:
+      operationId: selectYouTubeChannel
+      tags: [youtube]
+      summary: Select an authorized YouTube channel for imports
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/YouTubeChannelSelection"
+      responses:
+        "200":
+          description: Selected channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YouTubeSelectedChannel"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: YouTube authorization must be completed again
+  /invoice-followup/youtube/import:
+    post:
+      operationId: importYouTubeComments
+      tags: [youtube]
+      summary: Import comments from the selected channel into owner review
+      responses:
+        "200":
+          description: Read-only comment import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YouTubeImportResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Select a channel or reconnect YouTube first
+        "502":
+          description: YouTube could not return comments
+  /integrations/youtube/callback:
+    get:
+      security: []
+      operationId: completeYouTubeAuthorization
+      tags: [youtube]
+      summary: Complete Google authorization for YouTube comment imports
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "303":
+          description: Return the owner to social inquiries
   /integrations/meta/callback:
     get:
       security: []
       operationId: completeMetaSocialAuthorization
-      tags:
-        - meta-social
+      tags: [meta-social]
       summary: Complete Meta account authorization
       parameters:
         - name: code
@@ -962,8 +1062,7 @@ paths:
     post:
       security: []
       operationId: receiveTelegramWebhook
-      tags:
-        - telegram-webhook
+      tags: [telegram-webhook]
       summary: Receive a Telegram bot update
       parameters:
         - name: X-Telegram-Bot-Api-Secret-Token
@@ -994,8 +1093,7 @@ paths:
     get:
       security: []
       operationId: verifyWhatsAppWebhook
-      tags:
-        - whatsapp-webhook
+      tags: [whatsapp-webhook]
       summary: Verify Meta's WhatsApp webhook callback
       parameters:
         - name: hub.mode
@@ -1027,8 +1125,7 @@ paths:
     post:
       security: []
       operationId: receiveWhatsAppWebhook
-      tags:
-        - whatsapp-webhook
+      tags: [whatsapp-webhook]
       summary: Receive signed Instagram and WhatsApp messages and status updates
       parameters:
         - name: X-Hub-Signature-256
@@ -1059,11 +1156,234 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "503":
           description: Webhook signature verification is not configured
+  /flower-baby/dashboard:
+    get:
+      operationId: getFlowerBabyDashboard
+      tags: [flower-baby]
+      summary: Get the signed-in owner's Flower Baby overview
+      responses:
+        "200":
+          description: Owner-private contact and call summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyDashboard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /flower-baby/call-readiness:
+    get:
+      operationId: getFlowerBabyCallReadiness
+      tags: [flower-baby]
+      summary: Check manual logging and live AI-call readiness
+      responses:
+        "200":
+          description: Readiness without exposing provider credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyCallReadiness"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /flower-baby/contacts:
+    get:
+      operationId: listFlowerBabyContacts
+      tags: [flower-baby]
+      summary: List the signed-in owner's contacts
+      parameters:
+        - in: query
+          name: search
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+      responses:
+        "200":
+          description: Owner-private contacts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyContactList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createFlowerBabyContact
+      tags: [flower-baby]
+      summary: Add a contact to the signed-in owner's workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowerBabyContactInput"
+      responses:
+        "201":
+          description: Contact added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyContact"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /flower-baby/contacts/{contactId}:
+    parameters:
+      - $ref: "#/components/parameters/FlowerBabyContactId"
+    patch:
+      operationId: updateFlowerBabyContact
+      tags: [flower-baby]
+      summary: Update one owner-private contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowerBabyContactUpdate"
+      responses:
+        "200":
+          description: Updated contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyContact"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: archiveFlowerBabyContact
+      tags: [flower-baby]
+      summary: Archive a contact without deleting call history
+      responses:
+        "204":
+          description: Contact archived
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /flower-baby/calls:
+    get:
+      operationId: listFlowerBabyCalls
+      tags: [flower-baby]
+      summary: List the signed-in owner's call schedule and history
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            $ref: "#/components/schemas/FlowerBabyCallStatus"
+      responses:
+        "200":
+          description: Owner-private call tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyCallList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createFlowerBabyCall
+      tags: [flower-baby]
+      summary: Schedule a call with recorded consent evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowerBabyCallInput"
+      responses:
+        "201":
+          description: Call task scheduled for owner review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyCall"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /flower-baby/calls/{callId}/approve:
+    parameters:
+      - $ref: "#/components/parameters/FlowerBabyCallId"
+    post:
+      operationId: approveFlowerBabyCall
+      tags: [flower-baby]
+      summary: Record approval for an AI call without placing it
+      responses:
+        "200":
+          description: Approval recorded; live calling remains paused if unconfigured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyCall"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /flower-baby/calls/{callId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/FlowerBabyCallId"
+    post:
+      operationId: cancelFlowerBabyCall
+      tags: [flower-baby]
+      summary: Cancel a call task that has not been completed
+      responses:
+        "200":
+          description: Call task cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyCall"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /flower-baby/calls/{callId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/FlowerBabyCallId"
+    post:
+      operationId: completeFlowerBabyManualCall
+      tags: [flower-baby]
+      summary: Record the owner's outcome after a manual call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlowerBabyCallOutcomeInput"
+      responses:
+        "200":
+          description: Manual call outcome recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlowerBabyCall"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /ai-companion/settings:
     get:
       operationId: getAiCompanionSettings
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Get the signed-in owner's companion preferences
       responses:
         "200":
@@ -1076,8 +1396,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     patch:
       operationId: updateAiCompanionSettings
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Update companion opt-ins and personal preferences
       requestBody:
         required: true
@@ -1101,8 +1420,7 @@ paths:
   /ai-companion/health-entries:
     get:
       operationId: listAiCompanionHealthEntries
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: List the signed-in owner's monthly health check-ins
       responses:
         "200":
@@ -1115,8 +1433,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: createAiCompanionHealthEntry
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Record one self-reported monthly health measurement
       requestBody:
         required: true
@@ -1142,8 +1459,7 @@ paths:
       - $ref: "#/components/parameters/AiCompanionEntryId"
     patch:
       operationId: updateAiCompanionHealthEntry
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Correct a measurement from the current monthly check-in
       requestBody:
         required: true
@@ -1166,8 +1482,7 @@ paths:
           $ref: "#/components/responses/NotFound"
     delete:
       operationId: deleteAiCompanionHealthEntry
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Delete one owner-private health measurement
       responses:
         "204":
@@ -1179,8 +1494,7 @@ paths:
   /ai-companion/suggestions:
     get:
       operationId: listAiCompanionSuggestions
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: List saved daily companion suggestions
       responses:
         "200":
@@ -1193,8 +1507,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: generateAiCompanionSuggestion
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Generate a meal, meeting, or entertainment suggestion with SIE
       requestBody:
         required: true
@@ -1215,6 +1528,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "409":
           description: Suggestions are turned off for this owner
+        "429":
+          description: The signed-in owner's hourly SIE quota is exhausted
         "502":
           description: SIE could not generate a usable suggestion
         "503":
@@ -1224,8 +1539,7 @@ paths:
       - $ref: "#/components/parameters/AiCompanionSuggestionId"
     delete:
       operationId: deleteAiCompanionSuggestion
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Delete one saved suggestion
       responses:
         "204":
@@ -1237,8 +1551,7 @@ paths:
   /ai-companion/bank-messages:
     get:
       operationId: listAiCompanionBankMessages
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: List bank notifications submitted by the signed-in owner
       responses:
         "200":
@@ -1251,8 +1564,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: analyzeAiCompanionBankMessage
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Extract a proposed transaction from owner-submitted text
       requestBody:
         required: true
@@ -1271,8 +1583,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "413":
+          description: Message exceeds the hard AI word limit
         "409":
           description: Financial insights are turned off for this owner
+        "429":
+          description: The signed-in owner's hourly SIE quota is exhausted
         "502":
           description: SIE could not extract a usable proposal
         "503":
@@ -1282,8 +1598,7 @@ paths:
       - $ref: "#/components/parameters/AiCompanionBankMessageId"
     patch:
       operationId: reviewAiCompanionBankMessage
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Confirm or reject an extracted transaction proposal
       requestBody:
         required: true
@@ -1308,8 +1623,7 @@ paths:
           $ref: "#/components/responses/Conflict"
     delete:
       operationId: deleteAiCompanionBankMessage
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Delete one submitted bank message and its proposal
       responses:
         "204":
@@ -1321,8 +1635,7 @@ paths:
   /ai-companion/finance-summary:
     get:
       operationId: getAiCompanionFinanceSummary
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Summarize confirmed cash-flow totals by month
       responses:
         "200":
@@ -1336,8 +1649,7 @@ paths:
   /ai-companion/call-readiness:
     get:
       operationId: getAiCompanionCallReadiness
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Check whether incoming WhatsApp audio analysis is supported
       responses:
         "200":
@@ -1351,8 +1663,7 @@ paths:
   /ai-companion/call-reviews:
     get:
       operationId: listAiCompanionCallReviews
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: List the owner's saved call transcript reviews
       responses:
         "200":
@@ -1365,8 +1676,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: analyzeAiCompanionCallRecording
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Transcribe and review an owner-uploaded call recording
       parameters:
         - name: x-audio-format
@@ -1374,22 +1684,14 @@ paths:
           required: true
           schema:
             type: string
-            enum:
-              - wav
-              - mp3
-              - flac
-              - m4a
-              - ogg
-              - webm
-              - aac
+            enum: [wav, mp3, flac, m4a, ogg, webm, aac]
         - name: x-call-consent
           in: header
           required: true
           description: Owner attests all recorded participants consented to this analysis.
           schema:
             type: string
-            enum:
-              - confirmed
+            enum: [confirmed]
         - name: x-call-label
           in: header
           required: false
@@ -1405,8 +1707,7 @@ paths:
               format: binary
       responses:
         "201":
-          description: Transcript and estimated review saved; original audio discarded
-            after processing
+          description: Transcript and estimated review saved; original audio discarded after processing
           content:
             application/json:
               schema:
@@ -1420,15 +1721,13 @@ paths:
         "415":
           description: Audio format is not supported
         "429":
-          description: Call review is already running or the owner's hourly limit was
-            reached
+          description: Call review is already running or the owner's hourly limit was reached
   /ai-companion/call-reviews/{reviewId}:
     parameters:
       - $ref: "#/components/parameters/AiCompanionCallReviewId"
     delete:
       operationId: deleteAiCompanionCallReview
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Delete an owner-private call transcript review
       responses:
         "204":
@@ -1440,8 +1739,7 @@ paths:
   /ai-companion/data:
     delete:
       operationId: deleteAiCompanionData
-      tags:
-        - ai-companion
+      tags: [ai-companion]
       summary: Delete all companion records and disable companion features
       responses:
         "200":
@@ -1455,8 +1753,7 @@ paths:
   /business/workspace:
     get:
       operationId: getBusinessWorkspace
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Get the owner's manager reports and messaging readiness
       responses:
         "200":
@@ -1470,8 +1767,7 @@ paths:
   /business/settings:
     patch:
       operationId: updateBusinessSettings
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Enable or disable SIE analysis of manager reports
       requestBody:
         required: true
@@ -1493,8 +1789,7 @@ paths:
   /business/managers:
     post:
       operationId: createBusinessManager
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Add a manager with recorded WhatsApp opt-in
       requestBody:
         required: true
@@ -1520,8 +1815,7 @@ paths:
       - $ref: "#/components/parameters/BusinessManagerId"
     patch:
       operationId: updateBusinessManager
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Update a manager or pause daily requests
       requestBody:
         required: true
@@ -1546,8 +1840,7 @@ paths:
           $ref: "#/components/responses/Conflict"
     delete:
       operationId: deactivateBusinessManager
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Pause daily reports for a manager
       responses:
         "204":
@@ -1561,8 +1854,7 @@ paths:
       - $ref: "#/components/parameters/BusinessReportId"
     post:
       operationId: sendBusinessReportFollowup
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Send an owner-approved question to a manager
       requestBody:
         required: true
@@ -1590,8 +1882,7 @@ paths:
       - $ref: "#/components/parameters/BusinessReportId"
     post:
       operationId: recordBusinessReportCallOutcome
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Record the owner's manual two-minute explanation call
       requestBody:
         required: true
@@ -1619,8 +1910,7 @@ paths:
       - $ref: "#/components/parameters/BusinessReportId"
     post:
       operationId: closeBusinessDailyReport
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Close an owner-reviewed manager report
       requestBody:
         required: true
@@ -1644,8 +1934,7 @@ paths:
   /business/voice-uploads/request-url:
     post:
       operationId: requestBusinessVoiceUploadUrl
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Create a private upload URL for a manager voice sample
       requestBody:
         required: true
@@ -1669,8 +1958,7 @@ paths:
   /business/voice-recordings:
     post:
       operationId: createBusinessVoiceRecording
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Save an owner-consented private manager voice recording
       requestBody:
         required: true
@@ -1702,8 +1990,7 @@ paths:
       - $ref: "#/components/parameters/BusinessVoiceRecordingId"
     get:
       operationId: getBusinessVoiceRecordingAudio
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Stream a private owner-scoped original voice recording
       responses:
         "200":
@@ -1722,8 +2009,7 @@ paths:
       - $ref: "#/components/parameters/BusinessVoiceRecordingId"
     delete:
       operationId: deleteBusinessVoiceRecording
-      tags:
-        - business-reports
+      tags: [business-reports]
       summary: Delete a private voice recording and its analysis
       responses:
         "204":
@@ -1758,6 +2044,20 @@ components:
     WelcomeMessageId:
       in: path
       name: welcomeMessageId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    FlowerBabyContactId:
+      in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    FlowerBabyCallId:
+      in: path
+      name: callId
       required: true
       schema:
         type: integer
@@ -1837,6 +2137,214 @@ components:
           schema:
             $ref: "#/components/schemas/ApiError"
   schemas:
+    FlowerBabyCallStatus:
+      type: string
+      enum: [scheduled, awaiting_owner_approval, awaiting_setup, completed, cancelled]
+    FlowerBabyCallMode:
+      type: string
+      enum: [manual, ai_voice]
+    FlowerBabyCallPermissionType:
+      type: string
+      enum: [temporary, permanent]
+    FlowerBabyContact:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        notes:
+          type: [string, "null"]
+        archivedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, phone, notes, archivedAt, createdAt, updatedAt]
+    FlowerBabyContactList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlowerBabyContact"
+        total:
+          type: integer
+      required: [items, total]
+    FlowerBabyContactInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 40
+        notes:
+          type: [string, "null"]
+          maxLength: 1000
+      required: [name, phone]
+    FlowerBabyContactUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 40
+        notes:
+          type: [string, "null"]
+          maxLength: 1000
+      minProperties: 1
+    FlowerBabyCall:
+      type: object
+      properties:
+        id:
+          type: integer
+        contactId:
+          type: integer
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        mode:
+          $ref: "#/components/schemas/FlowerBabyCallMode"
+        status:
+          $ref: "#/components/schemas/FlowerBabyCallStatus"
+        scheduledAt:
+          type: string
+          format: date-time
+        callPermissionType:
+          $ref: "#/components/schemas/FlowerBabyCallPermissionType"
+        callPermissionGrantedAt:
+          type: string
+          format: date-time
+        callPermissionEvidence:
+          type: string
+        ownerApprovedAt:
+          type: [string, "null"]
+          format: date-time
+        completedAt:
+          type: [string, "null"]
+          format: date-time
+        outcome:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - contactId
+        - contactName
+        - contactPhone
+        - mode
+        - status
+        - scheduledAt
+        - callPermissionType
+        - callPermissionGrantedAt
+        - callPermissionEvidence
+        - ownerApprovedAt
+        - completedAt
+        - outcome
+        - createdAt
+        - updatedAt
+    FlowerBabyCallList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlowerBabyCall"
+        total:
+          type: integer
+      required: [items, total]
+    FlowerBabyCallInput:
+      type: object
+      properties:
+        contactId:
+          type: integer
+          minimum: 1
+        mode:
+          $ref: "#/components/schemas/FlowerBabyCallMode"
+        scheduledAt:
+          type: string
+          format: date-time
+        callPermissionConfirmed:
+          type: boolean
+          enum: [true]
+        callPermissionType:
+          $ref: "#/components/schemas/FlowerBabyCallPermissionType"
+        callPermissionGrantedAt:
+          type: string
+          format: date-time
+        callPermissionEvidence:
+          type: string
+          minLength: 8
+          maxLength: 500
+      required:
+        - contactId
+        - mode
+        - scheduledAt
+        - callPermissionConfirmed
+        - callPermissionType
+        - callPermissionGrantedAt
+        - callPermissionEvidence
+    FlowerBabyCallOutcomeInput:
+      type: object
+      properties:
+        outcome:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: [outcome]
+    FlowerBabyCallReadiness:
+      type: object
+      properties:
+        manualCallLoggingEnabled:
+          type: boolean
+        aiVoiceCallsEnabled:
+          type: boolean
+        aiVoiceCallsMessage:
+          type: string
+      required: [manualCallLoggingEnabled, aiVoiceCallsEnabled, aiVoiceCallsMessage]
+    FlowerBabyDashboard:
+      type: object
+      properties:
+        totals:
+          type: object
+          properties:
+            contacts:
+              type: integer
+            scheduledCalls:
+              type: integer
+            awaitingApproval:
+              type: integer
+            completedCalls:
+              type: integer
+          required: [contacts, scheduledCalls, awaitingApproval, completedCalls]
+        upcomingCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlowerBabyCall"
+        recentCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlowerBabyCall"
+      required: [totals, upcomingCalls, recentCalls]
     HealthStatus:
       type: object
       properties:
@@ -1849,131 +2357,78 @@ components:
       properties:
         error:
           type: string
-      required:
-        - error
+      required: [error]
     InvoiceStatus:
       type: string
-      enum:
-        - draft
-        - approved
-        - reported_paid
-        - cancelled
+      enum: [draft, approved, reported_paid, cancelled]
     ReminderStatus:
       type: string
-      enum:
-        - not_scheduled
-        - scheduled
-        - awaiting_setup
-        - sending
-        - sent
-        - failed
-        - cancelled
+      enum: [not_scheduled, scheduled, awaiting_setup, sending, sent, failed, cancelled]
     ReminderDeliveryStatus:
       type: string
-      enum:
-        - unknown
-        - sent
-        - delivered
-        - read
-        - failed
+      enum: [unknown, sent, delivered, read, failed]
     InvoiceSourceChannel:
       type: string
-      enum:
-        - manual
-        - paper
-        - whatsapp
-        - phone
+      enum: [manual, paper, whatsapp, phone]
     Invoice:
       type: object
       properties:
         id:
           type: integer
         invoiceNumber:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         supplierGstin:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         customerName:
           type: string
         customerPhone:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         sourceChannel:
           $ref: "#/components/schemas/InvoiceSourceChannel"
         invoiceDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         dueDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         taxableAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         gstAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         totalAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         sourceText:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         whatsappOptIn:
           type: boolean
         whatsappOptInAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         status:
           $ref: "#/components/schemas/InvoiceStatus"
         reminderStatus:
           $ref: "#/components/schemas/ReminderStatus"
         reminderScheduledAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         reminderSentAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         reminderDeliveryStatus:
           $ref: "#/components/schemas/ReminderDeliveryStatus"
         reminderDeliveredAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         reminderReadAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         reminderDeliveryMock:
           type: boolean
         paymentReportedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         paymentNote:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         createdAt:
           type: string
           format: date-time
@@ -2016,21 +2471,14 @@ components:
             $ref: "#/components/schemas/Invoice"
         total:
           type: integer
-      required:
-        - items
-        - total
+      required: [items, total]
     ReminderStatusSimulationInput:
       type: object
       properties:
         status:
           type: string
-          enum:
-            - sent
-            - delivered
-            - read
-            - failed
-      required:
-        - status
+          enum: [sent, delivered, read, failed]
+      required: [status]
     WhatsAppWebhookAck:
       type: object
       properties:
@@ -2038,9 +2486,7 @@ components:
           type: boolean
         processed:
           type: integer
-      required:
-        - ok
-        - processed
+      required: [ok, processed]
     WhatsAppWebhookPayload:
       type: object
       additionalProperties: true
@@ -2050,18 +2496,12 @@ components:
         connected:
           type: boolean
         phoneNumber:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         webhookReady:
           type: boolean
         message:
           type: string
-      required:
-        - connected
-        - phoneNumber
-        - webhookReady
-        - message
+      required: [connected, phoneNumber, webhookReady, message]
     WhatsAppPairingCode:
       type: object
       properties:
@@ -2071,13 +2511,8 @@ components:
           type: string
           format: date-time
         businessNumber:
-          type:
-            - string
-            - "null"
-      required:
-        - code
-        - expiresAt
-        - businessNumber
+          type: [string, "null"]
+      required: [code, expiresAt, businessNumber]
     InvoiceCreateInput:
       type: object
       properties:
@@ -2097,30 +2532,20 @@ components:
         sourceChannel:
           $ref: "#/components/schemas/InvoiceSourceChannel"
         invoiceDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
           description: Defaults to today's date when omitted during draft creation.
         dueDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         taxableAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         gstAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         totalAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         sourceText:
           type: string
@@ -2128,62 +2553,42 @@ components:
         whatsappOptIn:
           type: boolean
           default: false
-      required:
-        - customerName
-        - sourceChannel
+      required: [customerName, sourceChannel]
     InvoiceUpdateInput:
       type: object
       properties:
         invoiceNumber:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 80
         supplierGstin:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 15
         customerName:
           type: string
           minLength: 1
           maxLength: 200
         customerPhone:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 40
         sourceChannel:
           $ref: "#/components/schemas/InvoiceSourceChannel"
         invoiceDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         dueDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         taxableAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         gstAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         totalAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         sourceText:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 12000
         whatsappOptIn:
           type: boolean
@@ -2194,8 +2599,7 @@ components:
         scheduledAt:
           type: string
           format: date-time
-      required:
-        - scheduledAt
+      required: [scheduledAt]
     MarkInvoicePaidInput:
       type: object
       properties:
@@ -2211,46 +2615,29 @@ components:
           maxLength: 12000
         sourceChannel:
           $ref: "#/components/schemas/InvoiceSourceChannel"
-      required:
-        - sourceText
-        - sourceChannel
+      required: [sourceText, sourceChannel]
     InvoiceDocumentUpload:
       type: object
       properties:
         contentType:
           type: string
-          enum:
-            - image/jpeg
-            - image/png
-            - image/webp
-            - application/pdf
+          enum: [image/jpeg, image/png, image/webp, application/pdf]
         base64:
           type: string
           minLength: 1
           maxLength: 7000000
-      required:
-        - contentType
-        - base64
+      required: [contentType, base64]
     InvoiceAudioUpload:
       type: object
       properties:
         format:
           type: string
-          enum:
-            - wav
-            - mp3
-            - ogg
-            - flac
-            - m4a
-            - mp4
-            - webm
+          enum: [wav, mp3, ogg, flac, m4a, mp4, webm]
         base64:
           type: string
           minLength: 1
           maxLength: 7000000
-      required:
-        - format
-        - base64
+      required: [format, base64]
     InvoiceAudioExtractResult:
       type: object
       properties:
@@ -2263,11 +2650,7 @@ components:
           type: boolean
         message:
           type: string
-      required:
-        - transcript
-        - fields
-        - reviewRequired
-        - message
+      required: [transcript, fields, reviewRequired, message]
     InvoiceExtractResult:
       type: object
       properties:
@@ -2277,10 +2660,7 @@ components:
           type: boolean
         message:
           type: string
-      required:
-        - fields
-        - reviewRequired
-        - message
+      required: [fields, reviewRequired, message]
     CallReadiness:
       type: object
       properties:
@@ -2288,11 +2668,20 @@ components:
           type: boolean
         aiVoiceCallsEnabled:
           type: boolean
+        metaConfigured:
+          type: boolean
+        mediaConfigured:
+          type: boolean
+        voiceConfigured:
+          type: boolean
         aiVoiceCallsMessage:
           type: string
       required:
         - manualCallsEnabled
         - aiVoiceCallsEnabled
+        - metaConfigured
+        - mediaConfigured
+        - voiceConfigured
         - aiVoiceCallsMessage
     InvoiceFollowupCall:
       type: object
@@ -2307,51 +2696,29 @@ components:
           type: string
         mode:
           type: string
-          enum:
-            - manual
-            - ai_voice
+          enum: [manual, ai_voice]
         status:
           type: string
-          enum:
-            - scheduled
-            - awaiting_owner_approval
-            - awaiting_setup
-            - completed
-            - cancelled
+          enum: [scheduled, awaiting_owner_approval, awaiting_setup, completed, cancelled]
         scheduledAt:
           type: string
           format: date-time
         callPermissionType:
-          type:
-            - string
-            - "null"
-          enum:
-            - temporary
-            - permanent
-            - null
+          type: [string, "null"]
+          enum: [temporary, permanent, null]
         callPermissionGrantedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         callPermissionEvidence:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         ownerApprovedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         completedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         outcome:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         createdAt:
           type: string
           format: date-time
@@ -2383,9 +2750,7 @@ components:
             $ref: "#/components/schemas/InvoiceFollowupCall"
         total:
           type: integer
-      required:
-        - items
-        - total
+      required: [items, total]
     CallScheduleInput:
       type: object
       properties:
@@ -2394,17 +2759,13 @@ components:
           minimum: 1
         mode:
           type: string
-          enum:
-            - manual
-            - ai_voice
+          enum: [manual, ai_voice]
         scheduledAt:
           type: string
           format: date-time
         callPermissionType:
           type: string
-          enum:
-            - temporary
-            - permanent
+          enum: [temporary, permanent]
         callPermissionGrantedAt:
           type: string
           format: date-time
@@ -2412,10 +2773,7 @@ components:
           type: string
           minLength: 8
           maxLength: 500
-      required:
-        - invoiceId
-        - mode
-        - scheduledAt
+      required: [invoiceId, mode, scheduledAt]
     CallOutcomeInput:
       type: object
       properties:
@@ -2423,8 +2781,7 @@ components:
           type: string
           minLength: 1
           maxLength: 1000
-      required:
-        - outcome
+      required: [outcome]
     WhatsAppWelcomeMessage:
       type: object
       properties:
@@ -2444,22 +2801,18 @@ components:
           format: date-time
         status:
           type: string
-          enum:
-            - awaiting_setup
-            - scheduled
-            - sending
-            - sent
-            - failed
-            - cancelled
+          enum: [awaiting_setup, scheduled, sending, sent, delivered, read, failed, cancelled]
         sentAt:
-          type:
-            - string
-            - "null"
+          type: ["string", "null"]
+          format: date-time
+        deliveredAt:
+          type: ["string", "null"]
+          format: date-time
+        readAt:
+          type: ["string", "null"]
           format: date-time
         lastError:
-          type:
-            - string
-            - "null"
+          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time
@@ -2475,6 +2828,8 @@ components:
         - scheduledAt
         - status
         - sentAt
+        - deliveredAt
+        - readAt
         - lastError
         - createdAt
         - updatedAt
@@ -2487,9 +2842,7 @@ components:
             $ref: "#/components/schemas/WhatsAppWelcomeMessage"
         total:
           type: integer
-      required:
-        - items
-        - total
+      required: [items, total]
     WhatsAppWelcomeMessageReadiness:
       type: object
       properties:
@@ -2499,15 +2852,10 @@ components:
           type: array
           items:
             type: string
-            enum:
-              - credentials
-              - approved_template
+            enum: [credentials, approved_template]
         message:
           type: string
-      required:
-        - ready
-        - missing
-        - message
+      required: [ready, missing, message]
     WhatsAppWelcomeMessageInput:
       type: object
       properties:
@@ -2521,8 +2869,7 @@ components:
           maxLength: 40
         consentConfirmed:
           type: boolean
-          enum:
-            - true
+          enum: [true]
         consentGrantedAt:
           type: string
           format: date-time
@@ -2549,27 +2896,29 @@ components:
           type: string
           minLength: 4
           maxLength: 8
-          pattern: ^\d{4,8}$
-      required:
-        - enabled
+          pattern: '^\d{4,8}$'
+      required: [enabled]
     SIESetting:
       type: object
       properties:
         enabled:
           type: boolean
         enabledUntil:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         hardStopAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         totalUsageSeconds:
           type: integer
           minimum: 0
+        callsRemainingThisHour:
+          type: integer
+          minimum: 0
+          maximum: 5
+        callsPerHourLimit:
+          type: integer
+          minimum: 1
         pinConfigured:
           type: boolean
         apiKeyConfigured:
@@ -2583,6 +2932,8 @@ components:
         - enabledUntil
         - hardStopAt
         - totalUsageSeconds
+        - callsRemainingThisHour
+        - callsPerHourLimit
         - pinConfigured
         - apiKeyConfigured
         - models
@@ -2590,43 +2941,25 @@ components:
       type: object
       properties:
         customerName:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         customerPhone:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         invoiceNumber:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         supplierGstin:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         invoiceDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         dueDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         taxableAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         gstAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         totalAmount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         sourceText:
           type: string
       required:
@@ -2658,13 +2991,7 @@ components:
               type: number
             scheduledReminders:
               type: integer
-          required:
-            - drafts
-            - approved
-            - overdue
-            - reportedPaid
-            - outstandingAmount
-            - scheduledReminders
+          required: [drafts, approved, overdue, reportedPaid, outstandingAmount, scheduledReminders]
         upcomingReminders:
           type: array
           items:
@@ -2673,10 +3000,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Invoice"
-      required:
-        - totals
-        - upcomingReminders
-        - recentInvoices
+      required: [totals, upcomingReminders, recentInvoices]
     WhatsAppSetupStatus:
       type: object
       properties:
@@ -2686,9 +3010,7 @@ components:
           type: array
           items:
             type: string
-            enum:
-              - credentials
-              - approved_template
+            enum: [credentials, approved_template]
         message:
           type: string
         webhookReady:
@@ -2697,42 +3019,19 @@ components:
           type: array
           items:
             type: string
-            enum:
-              - app_secret
-              - verify_token
-              - phone_number_id
+            enum: [app_secret, verify_token, phone_number_id]
         webhookPath:
           type: string
-      required:
-        - ready
-        - missing
-        - message
-        - webhookReady
-        - webhookMissing
-        - webhookPath
+      required: [ready, missing, message, webhookReady, webhookMissing, webhookPath]
     SocialInquiryChannel:
       type: string
-      enum:
-        - whatsapp
-        - instagram
-        - telegram
-        - youtube
+      enum: [whatsapp, instagram, telegram, youtube]
     SocialInquiryIntent:
-      type:
-        - string
-        - "null"
-      enum:
-        - invoice_or_payment
-        - product_or_quote
-        - support
-        - other
-        - null
+      type: [string, "null"]
+      enum: [invoice_or_payment, product_or_quote, support, other, null]
     SocialInquiryReviewStatus:
       type: string
-      enum:
-        - awaiting_review
-        - reviewed
-        - dismissed
+      enum: [awaiting_review, reviewed, dismissed]
     SocialInquiry:
       type: object
       properties:
@@ -2742,29 +3041,17 @@ components:
           $ref: "#/components/schemas/SocialInquiryChannel"
         sourceMode:
           type: string
-          enum:
-            - manual
-            - demo
-            - telegram
-            - meta
+          enum: [manual, demo, telegram, meta, youtube]
         externalEventId:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         sourceUrl:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         senderLabel:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         messageText:
           type: string
         summary:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         intent:
           $ref: "#/components/schemas/SocialInquiryIntent"
         keyDetails:
@@ -2776,18 +3063,12 @@ components:
         whatsappOptIn:
           type: boolean
         whatsappOptInAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         consentEvidence:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         analyzedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         createdAt:
           type: string
@@ -2822,9 +3103,7 @@ components:
             $ref: "#/components/schemas/SocialInquiry"
         total:
           type: integer
-      required:
-        - items
-        - total
+      required: [items, total]
     SocialInquiryInput:
       type: object
       properties:
@@ -2832,9 +3111,7 @@ components:
           $ref: "#/components/schemas/SocialInquiryChannel"
         sourceMode:
           type: string
-          enum:
-            - manual
-            - demo
+          enum: [manual, demo]
           default: manual
         externalEventId:
           type: string
@@ -2850,30 +3127,20 @@ components:
           type: string
           minLength: 1
           maxLength: 12000
-      required:
-        - channel
-        - messageText
+      required: [channel, messageText]
     TelegramConnectionStatus:
       type: object
       properties:
         connected:
           type: boolean
         botUsername:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         botFirstName:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         botUrl:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         connectedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         setupPending:
           type: boolean
@@ -2898,34 +3165,103 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MetaSocialAccount"
-      required:
-        - configured
-        - connected
-        - accounts
+      required: [configured, connected, accounts]
     MetaSocialAccount:
       type: object
       properties:
         channel:
           type: string
-          enum:
-            - whatsapp
-            - instagram
+          enum: [whatsapp, instagram]
         providerAccountId:
           type: string
         displayName:
           type: string
-      required:
-        - channel
-        - providerAccountId
-        - displayName
+      required: [channel, providerAccountId, displayName]
     MetaSocialAuthorization:
       type: object
       properties:
         authorizationUrl:
           type: string
           format: uri
-      required:
-        - authorizationUrl
+      required: [authorizationUrl]
+    YouTubeConnectionStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        authorized:
+          type: boolean
+        selectedChannel:
+          allOf:
+            - $ref: "#/components/schemas/YouTubeSelectedChannelDetails"
+          nullable: true
+      required: [configured, authorized, selectedChannel]
+    YouTubeSelectedChannelDetails:
+      type: object
+      properties:
+        channelId:
+          type: string
+        channelTitle:
+          type: string
+        selectedAt:
+          type: string
+          format: date-time
+      required: [channelId, channelTitle, selectedAt]
+    YouTubeChannel:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+      required: [id, title]
+    YouTubeChannelList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/YouTubeChannel"
+      required: [items]
+    YouTubeChannelSelection:
+      type: object
+      properties:
+        channelId:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required: [channelId]
+    YouTubeSelectedChannel:
+      type: object
+      properties:
+        selectedChannel:
+          $ref: "#/components/schemas/YouTubeSelectedChannelDetails"
+      required: [selectedChannel]
+    YouTubeAuthorization:
+      type: object
+      properties:
+        authorizationUrl:
+          type: string
+          format: uri
+      required: [authorizationUrl]
+    YouTubeImportResult:
+      type: object
+      properties:
+        channelId:
+          type: string
+        scanned:
+          type: integer
+        imported:
+          type: integer
+        alreadyImported:
+          type: integer
+      required: [channelId, scanned, imported, alreadyImported]
+    YouTubeDisconnectResult:
+      type: object
+      properties:
+        disconnected:
+          type: boolean
+      required: [disconnected]
     TelegramBotConnectionInput:
       type: object
       properties:
@@ -2935,9 +3271,7 @@ components:
           maxLength: 512
         confirmWebhookReplacement:
           type: boolean
-      required:
-        - botToken
-        - confirmWebhookReplacement
+      required: [botToken, confirmWebhookReplacement]
     TelegramBotTokenInput:
       type: object
       properties:
@@ -2950,8 +3284,7 @@ components:
       properties:
         accepted:
           type: boolean
-      required:
-        - accepted
+      required: [accepted]
     TelegramWebhookUpdate:
       type: object
       additionalProperties: true
@@ -2968,18 +3301,10 @@ components:
       minProperties: 1
     AiCompanionHealthMetric:
       type: string
-      enum:
-        - weight_kg
-        - sleep_hours
-        - activity_minutes
-        - resting_heart_rate
-        - energy_rating
+      enum: [weight_kg, sleep_hours, activity_minutes, resting_heart_rate, energy_rating]
     AiCompanionSuggestionKind:
       type: string
-      enum:
-        - meal
-        - meeting
-        - entertainment
+      enum: [meal, meeting, entertainment]
     AiCompanionSettings:
       type: object
       properties:
@@ -2996,21 +3321,13 @@ components:
           items:
             $ref: "#/components/schemas/AiCompanionHealthMetric"
         mealPreferences:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         allergyNotes:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         meetingPreferences:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         entertainmentPreferences:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         updatedAt:
           type: string
           format: date-time
@@ -3042,24 +3359,16 @@ components:
           items:
             $ref: "#/components/schemas/AiCompanionHealthMetric"
         mealPreferences:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 1000
         allergyNotes:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 1000
         meetingPreferences:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 1000
         entertainmentPreferences:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 1000
       minProperties: 1
     AiCompanionHealthEntry:
@@ -3082,14 +3391,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required:
-        - id
-        - metric
-        - value
-        - unit
-        - monthKey
-        - createdAt
-        - updatedAt
+      required: [id, metric, value, unit, monthKey, createdAt, updatedAt]
     AiCompanionHealthEntryList:
       type: object
       properties:
@@ -3097,8 +3399,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiCompanionHealthEntry"
-      required:
-        - items
+      required: [items]
     AiCompanionHealthEntryInput:
       type: object
       properties:
@@ -3112,10 +3413,7 @@ components:
           type: string
           minLength: 1
           maxLength: 32
-      required:
-        - metric
-        - value
-        - unit
+      required: [metric, value, unit]
     AiCompanionHealthEntryUpdate:
       type: object
       properties:
@@ -3140,19 +3438,11 @@ components:
         content:
           type: string
         caveat:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         createdAt:
           type: string
           format: date-time
-      required:
-        - id
-        - kind
-        - title
-        - content
-        - caveat
-        - createdAt
+      required: [id, kind, title, content, caveat, createdAt]
     AiCompanionSuggestionList:
       type: object
       properties:
@@ -3160,8 +3450,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiCompanionSuggestion"
-      required:
-        - items
+      required: [items]
     AiCompanionSuggestionInput:
       type: object
       properties:
@@ -3170,21 +3459,13 @@ components:
         context:
           type: string
           maxLength: 2000
-      required:
-        - kind
-        - context
+      required: [kind, context]
     AiCompanionBankDirection:
       type: string
-      enum:
-        - inflow
-        - outflow
-        - unknown
+      enum: [inflow, outflow, unknown]
     AiCompanionBankReviewStatus:
       type: string
-      enum:
-        - pending
-        - confirmed
-        - rejected
+      enum: [pending, confirmed, rejected]
     AiCompanionBankMessage:
       type: object
       properties:
@@ -3193,24 +3474,16 @@ components:
         sourceText:
           type: string
         transactionDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         direction:
           $ref: "#/components/schemas/AiCompanionBankDirection"
         amount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
         merchant:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         category:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         aiNote:
           type: string
         status:
@@ -3240,8 +3513,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiCompanionBankMessage"
-      required:
-        - items
+      required: [items]
     AiCompanionBankMessageInput:
       type: object
       properties:
@@ -3249,62 +3521,41 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
-      required:
-        - sourceText
+      required: [sourceText]
     AiCompanionBankMessageReviewInput:
       type: object
       properties:
         transactionDate:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date
         direction:
           $ref: "#/components/schemas/AiCompanionBankDirection"
         amount:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         merchant:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 160
         category:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           maxLength: 80
         status:
           type: string
-          enum:
-            - confirmed
-            - rejected
-      required:
-        - transactionDate
-        - direction
-        - amount
-        - merchant
-        - category
-        - status
+          enum: [confirmed, rejected]
+      required: [transactionDate, direction, amount, merchant, category, status]
     AiCompanionFinanceSummaryMonth:
       type: object
       properties:
         month:
           type: string
-          pattern: ^\d{4}-\d{2}$
+          pattern: "^\\d{4}-\\d{2}$"
         inflow:
           type: number
         outflow:
           type: number
         net:
           type: number
-      required:
-        - month
-        - inflow
-        - outflow
-        - net
+      required: [month, inflow, outflow, net]
     AiCompanionFinanceSummary:
       type: object
       properties:
@@ -3312,8 +3563,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiCompanionFinanceSummaryMonth"
-      required:
-        - items
+      required: [items]
     AiCompanionCallReadiness:
       type: object
       properties:
@@ -3323,13 +3573,8 @@ components:
           type: string
         provider:
           type: string
-          enum:
-            - unconfigured
-            - unsupported
-      required:
-        - enabled
-        - reason
-        - provider
+          enum: [unconfigured, unsupported]
+      required: [enabled, reason, provider]
     AiCompanionCallReview:
       type: object
       properties:
@@ -3339,18 +3584,9 @@ components:
           type: string
         sourceFormat:
           type: string
-          enum:
-            - wav
-            - mp3
-            - flac
-            - m4a
-            - ogg
-            - webm
-            - aac
+          enum: [wav, mp3, flac, m4a, ogg, webm, aac]
         durationMs:
-          type:
-            - integer
-            - "null"
+          type: [integer, "null"]
         transcript:
           type: string
         summary:
@@ -3390,8 +3626,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AiCompanionCallReview"
-      required:
-        - items
+      required: [items]
     AiCompanionDataDeleteResult:
       type: object
       properties:
@@ -3413,12 +3648,7 @@ components:
         - settingsDeleted
     BusinessManagerRole:
       type: string
-      enum:
-        - finance
-        - sales
-        - hr
-        - production
-        - marketing
+      enum: [finance, sales, hr, production, marketing]
     BusinessReportStatus:
       type: string
       enum:
@@ -3442,27 +3672,16 @@ components:
         - failed
     BusinessFinancialSignal:
       type: string
-      enum:
-        - clear
-        - needs_review
-        - insufficient_data
+      enum: [clear, needs_review, insufficient_data]
     BusinessFollowupAssessment:
       type: string
-      enum:
-        - addressed
-        - needs_clarification
-        - insufficient_data
+      enum: [addressed, needs_clarification, insufficient_data]
     BusinessVoiceRecordingKind:
       type: string
-      enum:
-        - baseline
-        - explanation
+      enum: [baseline, explanation]
     BusinessVoiceAnalysisStatus:
       type: string
-      enum:
-        - uploaded
-        - ready
-        - analysis_unavailable
+      enum: [uploaded, ready, analysis_unavailable]
     BusinessFinancialEvidence:
       type: object
       properties:
@@ -3472,10 +3691,7 @@ components:
           type: string
         value:
           type: string
-      required:
-        - id
-        - label
-        - value
+      required: [id, label, value]
     BusinessSettings:
       type: object
       properties:
@@ -3486,17 +3702,13 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required:
-        - aiAnalysisEnabled
-        - aiConfigured
-        - updatedAt
+      required: [aiAnalysisEnabled, aiConfigured, updatedAt]
     BusinessSettingsInput:
       type: object
       properties:
         aiAnalysisEnabled:
           type: boolean
-      required:
-        - aiAnalysisEnabled
+      required: [aiAnalysisEnabled]
     BusinessManager:
       type: object
       properties:
@@ -3597,9 +3809,7 @@ components:
           type: number
           minimum: 0
         speechRateWpm:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         silencePercent:
           type: number
@@ -3609,14 +3819,10 @@ components:
           type: integer
           minimum: 0
         medianPitchHz:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
         pitchVariationPercent:
-          type:
-            - number
-            - "null"
+          type: [number, "null"]
           minimum: 0
           maximum: 500
         voicedSeconds:
@@ -3646,18 +3852,8 @@ components:
           maximum: 20971520
         contentType:
           type: string
-          enum:
-            - audio/wav
-            - audio/mpeg
-            - audio/mp4
-            - audio/webm
-            - audio/aac
-            - audio/ogg
-      required:
-        - managerId
-        - fileName
-        - fileSizeBytes
-        - contentType
+          enum: [audio/wav, audio/mpeg, audio/mp4, audio/webm, audio/aac, audio/ogg]
+      required: [managerId, fileName, fileSizeBytes, contentType]
     BusinessVoiceUploadUrl:
       type: object
       properties:
@@ -3666,9 +3862,7 @@ components:
           format: uri
         objectPath:
           type: string
-      required:
-        - uploadURL
-        - objectPath
+      required: [uploadURL, objectPath]
     BusinessVoiceRecordingInput:
       type: object
       properties:
@@ -3676,9 +3870,7 @@ components:
           type: integer
           minimum: 1
         reportId:
-          type:
-            - integer
-            - "null"
+          type: [integer, "null"]
           minimum: 1
         kind:
           $ref: "#/components/schemas/BusinessVoiceRecordingKind"
@@ -3696,17 +3888,10 @@ components:
           maximum: 20971520
         contentType:
           type: string
-          enum:
-            - audio/wav
-            - audio/mpeg
-            - audio/mp4
-            - audio/webm
-            - audio/aac
-            - audio/ogg
+          enum: [audio/wav, audio/mpeg, audio/mp4, audio/webm, audio/aac, audio/ogg]
         consentConfirmed:
           type: boolean
-          enum:
-            - true
+          enum: [true]
         consentEvidence:
           type: string
           minLength: 8
@@ -3734,9 +3919,7 @@ components:
         managerName:
           type: string
         reportId:
-          type:
-            - integer
-            - "null"
+          type: [integer, "null"]
         kind:
           $ref: "#/components/schemas/BusinessVoiceRecordingKind"
         audioEndpoint:
@@ -3756,21 +3939,13 @@ components:
         features:
           $ref: "#/components/schemas/BusinessVoiceFeatures"
         comparedToRecordingId:
-          type:
-            - integer
-            - "null"
+          type: [integer, "null"]
         voiceDifferencePercent:
-          type:
-            - integer
-            - "null"
+          type: [integer, "null"]
         voiceDifferenceNote:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         transcript:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         analysisStatus:
           $ref: "#/components/schemas/BusinessVoiceAnalysisStatus"
         createdAt:
@@ -3814,11 +3989,7 @@ components:
               - followup_template
         message:
           type: string
-      required:
-        - dailyReady
-        - followupReady
-        - missing
-        - message
+      required: [dailyReady, followupReady, missing, message]
     BusinessDailyReport:
       type: object
       properties:
@@ -3841,38 +4012,26 @@ components:
         status:
           $ref: "#/components/schemas/BusinessReportStatus"
         requestSentAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         reminderSentAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         reportText:
           type: string
         reportReceivedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         analysisStage:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         summary:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         financialSignal:
           anyOf:
             - $ref: "#/components/schemas/BusinessFinancialSignal"
             - type: "null"
         financialReason:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         financialEvidenceRefs:
           type: array
           items:
@@ -3882,54 +4041,34 @@ components:
           items:
             $ref: "#/components/schemas/BusinessFinancialEvidence"
         draftQuestion:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         ownerQuestion:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         followupSentAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         followupReplyText:
           type: string
         followupReplyReceivedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         followupAssessment:
           anyOf:
             - $ref: "#/components/schemas/BusinessFollowupAssessment"
             - type: "null"
         followupAssessmentNote:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         manualCallDurationSeconds:
-          type:
-            - integer
-            - "null"
+          type: ["integer", "null"]
         manualCallOutcome:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         manualCallCompletedAt:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
           format: date-time
         ownerNote:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         lastError:
-          type:
-            - string
-            - "null"
+          type: [string, "null"]
         createdAt:
           type: string
           format: date-time
@@ -3991,13 +4130,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BusinessVoiceRecording"
-      required:
-        - today
-        - settings
-        - readiness
-        - managers
-        - reports
-        - voiceRecordings
+      required: [today, settings, readiness, managers, reports, voiceRecordings]
     BusinessReportFollowupInput:
       type: object
       properties:
@@ -4005,8 +4138,7 @@ components:
           type: string
           minLength: 8
           maxLength: 600
-      required:
-        - question
+      required: [question]
     BusinessReportCallOutcomeInput:
       type: object
       properties:
@@ -4018,9 +4150,7 @@ components:
           type: string
           minLength: 1
           maxLength: 1200
-      required:
-        - durationSeconds
-        - outcome
+      required: [durationSeconds, outcome]
     BusinessReportCloseInput:
       type: object
       properties:
@@ -4034,3 +4164,4 @@ components:
       name: __session
 security:
   - ClerkSession: []
+

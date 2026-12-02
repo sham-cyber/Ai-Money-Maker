@@ -1,5 +1,9 @@
 import { and, asc, eq, lte, gt } from "drizzle-orm";
-import { db, invoiceFollowupWelcomeMessages } from "@workspace/db";
+import {
+  db,
+  invoiceFollowupWelcomeMessages,
+  type InvoiceFollowupWelcomeMessage,
+} from "@workspace/db";
 import { logger } from "../lib/logger";
 import { normalizeWhatsAppPhoneNumber } from "./invoice-followup-reminders";
 import { getOwnerCredential } from "./owner-api-vault";
@@ -7,13 +11,40 @@ import { getOwnerCredential } from "./owner-api-vault";
 const WELCOME_POLL_MS = 10_000;
 const WELCOME_BATCH_SIZE = 10;
 
-type WelcomeWhatsAppConfig = {
+export type WelcomeWhatsAppConfig = {
   accessToken: string;
   phoneNumberId: string;
   templateName: string;
   language: string;
   apiVersion: string;
 };
+
+export type WelcomeMessageDispatchRow = Pick<
+  InvoiceFollowupWelcomeMessage,
+  "id" | "ownerId" | "recipientName" | "recipientPhone" | "attempts"
+>;
+
+export type WelcomeMessageSchedulerDependencies = {
+  prepare: (now: Date) => Promise<void>;
+  claimDue: (now: Date) => Promise<WelcomeMessageDispatchRow[]>;
+  readConfig: (ownerId: string) => Promise<{
+    config: WelcomeWhatsAppConfig | null;
+  }>;
+  send: (
+    row: WelcomeMessageDispatchRow,
+    config: WelcomeWhatsAppConfig,
+  ) => Promise<string>;
+  markNoSend: (id: number, reason: string, now: Date) => Promise<void>;
+  markSent: (
+    id: number,
+    providerMessageId: string,
+    now: Date,
+  ) => Promise<void>;
+  markUncertain: (id: number, now: Date) => Promise<void>;
+};
+
+export const UNCERTAIN_WELCOME_RESULT =
+  "WhatsApp did not confirm this message. It may still have been accepted. Check the recipient’s conversation before scheduling another to avoid a duplicate.";
 
 async function readWelcomeConfig(ownerId: string): Promise<{
   config: WelcomeWhatsAppConfig | null;
@@ -89,7 +120,7 @@ export async function getWhatsAppWelcomeMessageReadiness(ownerId: string) {
 }
 
 async function sendWelcomeTemplate(
-  row: typeof invoiceFollowupWelcomeMessages.$inferSelect,
+  row: WelcomeMessageDispatchRow,
   config: WelcomeWhatsAppConfig,
 ): Promise<string> {
   const phone = normalizeWhatsAppPhoneNumber(row.recipientPhone);
@@ -139,8 +170,9 @@ async function sendWelcomeTemplate(
   return messageId;
 }
 
-async function claimDueWelcomeMessages() {
-  const now = new Date();
+async function claimDueWelcomeMessages(
+  now: Date,
+): Promise<WelcomeMessageDispatchRow[]> {
   return db.transaction(async (tx) => {
     const rows = await tx
       .select()
@@ -169,8 +201,7 @@ async function claimDueWelcomeMessages() {
   });
 }
 
-async function dispatchDueWelcomeMessages(): Promise<void> {
-  const now = new Date();
+async function prepareWelcomeMessages(now: Date): Promise<void> {
   await db
     .update(invoiceFollowupWelcomeMessages)
     .set({ status: "scheduled", updatedAt: now })
@@ -193,58 +224,95 @@ async function dispatchDueWelcomeMessages(): Promise<void> {
         lte(invoiceFollowupWelcomeMessages.scheduledAt, now),
       ),
     );
+}
 
-  const claimed = await claimDueWelcomeMessages();
+const productionSchedulerDependencies: WelcomeMessageSchedulerDependencies = {
+  prepare: prepareWelcomeMessages,
+  claimDue: claimDueWelcomeMessages,
+  readConfig: async (ownerId) => {
+    const { config } = await readWelcomeConfig(ownerId);
+    return { config };
+  },
+  send: sendWelcomeTemplate,
+  markNoSend: async (id, reason, now) => {
+    await db
+      .update(invoiceFollowupWelcomeMessages)
+      .set({ status: "failed", lastError: reason, updatedAt: now })
+      .where(
+        and(
+          eq(invoiceFollowupWelcomeMessages.id, id),
+          eq(invoiceFollowupWelcomeMessages.status, "sending"),
+        ),
+      );
+  },
+  markSent: async (id, providerMessageId, now) => {
+    await db
+      .update(invoiceFollowupWelcomeMessages)
+      .set({
+        status: "sent",
+        sentAt: now,
+        providerMessageId,
+        lastError: null,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(invoiceFollowupWelcomeMessages.id, id),
+          eq(invoiceFollowupWelcomeMessages.status, "sending"),
+        ),
+      );
+  },
+  markUncertain: async (id, now) => {
+    await db
+      .update(invoiceFollowupWelcomeMessages)
+      .set({
+        status: "failed",
+        lastError: UNCERTAIN_WELCOME_RESULT,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(invoiceFollowupWelcomeMessages.id, id),
+          eq(invoiceFollowupWelcomeMessages.status, "sending"),
+        ),
+      );
+  },
+};
+
+export async function dispatchDueWelcomeMessages(
+  dependencies: WelcomeMessageSchedulerDependencies =
+    productionSchedulerDependencies,
+  now = new Date(),
+): Promise<void> {
+  await dependencies.prepare(now);
+  const claimed = await dependencies.claimDue(now);
   for (const row of claimed) {
+    let config: WelcomeWhatsAppConfig | null;
     try {
-      const { config } = await readWelcomeConfig(row.ownerId);
-      if (!config) {
-        await db
-          .update(invoiceFollowupWelcomeMessages)
-          .set({
-            status: "failed",
-            lastError: "WhatsApp credentials or an approved template were missing at the scheduled time. No message was sent.",
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(invoiceFollowupWelcomeMessages.id, row.id),
-              eq(invoiceFollowupWelcomeMessages.status, "sending"),
-            ),
-          );
-        continue;
-      }
-      const providerMessageId = await sendWelcomeTemplate(row, config);
-      await db
-        .update(invoiceFollowupWelcomeMessages)
-        .set({
-          status: "sent",
-          sentAt: new Date(),
-          providerMessageId,
-          lastError: null,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(invoiceFollowupWelcomeMessages.id, row.id),
-            eq(invoiceFollowupWelcomeMessages.status, "sending"),
-          ),
-        );
+      ({ config } = await dependencies.readConfig(row.ownerId));
     } catch {
-      await db
-        .update(invoiceFollowupWelcomeMessages)
-        .set({
-          status: "failed",
-          lastError:
-            "WhatsApp did not confirm this message. Check the recipient's conversation before scheduling another to avoid a duplicate.",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(invoiceFollowupWelcomeMessages.id, row.id),
-            eq(invoiceFollowupWelcomeMessages.status, "sending"),
-          ),
-        );
+      await dependencies.markNoSend(
+        row.id,
+        "WhatsApp setup could not be checked. No message was sent.",
+        new Date(),
+      );
+      continue;
+    }
+
+    if (!config) {
+      await dependencies.markNoSend(
+        row.id,
+        "WhatsApp credentials or an approved template were missing at the scheduled time. No message was sent.",
+        new Date(),
+      );
+      continue;
+    }
+
+    try {
+      const providerMessageId = await dependencies.send(row, config);
+      await dependencies.markSent(row.id, providerMessageId, new Date());
+    } catch {
+      await dependencies.markUncertain(row.id, new Date());
       logger.warn(
         { welcomeMessageId: row.id, attempts: row.attempts },
         "Scheduled WhatsApp welcome message failed",

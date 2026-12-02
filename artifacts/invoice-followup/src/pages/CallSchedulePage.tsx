@@ -14,6 +14,7 @@ import {
   useGetInvoiceFollowupCallReadiness,
   useListInvoiceFollowupCalls,
   useListInvoiceFollowupInvoices,
+  type CallReadiness,
   type Invoice,
   type InvoiceFollowupCall,
 } from '@workspace/api-client-react';
@@ -142,6 +143,31 @@ const activeStatuses = new Set<InvoiceFollowupCall['status']>([
   'awaiting_setup',
 ]);
 
+const callSetupGates = [
+  { key: 'metaConfigured', label: 'Meta Calling' },
+  { key: 'mediaConfigured', label: 'WhatsApp media' },
+  { key: 'voiceConfigured', label: 'Voice agent' },
+] as const;
+
+function CallSetupGates({ readiness }: { readiness: CallReadiness }) {
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2" data-testid="list-ai-call-setup-gates">
+      {callSetupGates.map(({ key, label }) => {
+        const configured = readiness[key];
+        return (
+          <li
+            key={key}
+            data-testid={`status-call-gate-${key}`}
+            className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold ${configured ? 'border-[#719181] bg-[#2b6655] text-[#e1eee3]' : 'border-[#b67860] bg-[#684b3c] text-[#ffe2d2]'}`}
+          >
+            {label}: {configured ? 'Configured' : 'Not configured'}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function StatusPill({ call }: { call: InvoiceFollowupCall }) {
   const tone =
     call.status === 'completed'
@@ -163,13 +189,13 @@ function StatusPill({ call }: { call: InvoiceFollowupCall }) {
 
 function ScheduleDialog({
   invoices,
-  readinessMessage,
+  readiness,
   onClose,
   onSubmit,
   isPending,
 }: {
   invoices: Invoice[];
-  readinessMessage: string;
+  readiness?: CallReadiness;
   onClose: () => void;
   onSubmit: (values: ScheduleValues) => Promise<void>;
   isPending: boolean;
@@ -266,7 +292,8 @@ function ScheduleDialog({
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f1dfce] text-[#a56446]"><ShieldCheck size={17} /></span>
                   <div>
                     <p className="text-sm font-bold text-[#694e3d]">Customer permission is required</p>
-                    <p className="mt-1 text-xs leading-5 text-[#836f5f]">{readinessMessage || 'Live AI calling is paused until a WhatsApp Calling media service is configured.'} Scheduling records a task only; it does not contact anyone.</p>
+                    <p data-testid="text-ai-call-setup-dialog" className="mt-1 text-xs leading-5 text-[#836f5f]">{readiness?.aiVoiceCallsMessage || 'Live AI calling is paused until every call adapter is configured.'} Scheduling records a task only; it does not contact anyone.</p>
+                    {readiness && <CallSetupGates readiness={readiness} />}
                   </div>
                 </div>
                 <FormField
@@ -601,7 +628,8 @@ export default function CallSchedulePage() {
               <div className="max-w-lg">
                 <div className="flex items-center gap-2 text-[#f0a184]"><ShieldCheck size={16} /><p className="font-mono-ui text-[9px] uppercase tracking-[.2em]">Calling readiness</p></div>
                 <h2 className="font-display mt-2 text-lg font-extrabold">{ready?.aiVoiceCallsEnabled ? 'AI voice calling is ready' : 'AI voice calls are paused'}</h2>
-                <p data-testid="text-ai-readiness-message" className="mt-1.5 text-xs leading-5 text-[#c6d6ca]">{ready?.aiVoiceCallsMessage || 'Live calling has no configured WhatsApp Calling media service.'}</p>
+                <p data-testid="text-ai-readiness-message" className="mt-1.5 text-xs leading-5 text-[#c6d6ca]">{ready?.aiVoiceCallsMessage || 'Live calling is paused until every call adapter is configured.'}</p>
+                {ready && <CallSetupGates readiness={ready} />}
               </div>
               <div className="flex shrink-0 gap-2">
                 <div data-testid="status-manual-calls" className="rounded-xl border border-[#51786a] bg-[#2b6655] px-3 py-2.5">
@@ -656,12 +684,12 @@ export default function CallSchedulePage() {
 
           <div className="flex items-start gap-3 rounded-2xl border border-[#e5dfd2] bg-[#f1efe7] px-4 py-4 text-xs leading-5 text-[#6e7d73]" data-testid="notice-call-safety">
             <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#547564]" />
-            <p><span className="font-bold text-[#49675a]">Your number, your decision.</span> Manual call links use the invoice contact’s phone number and open your device dialer. They do not start a WhatsApp voice call. AI calling is paused until its media service is configured; approving an AI request records owner approval only and does not call the customer.</p>
+            <p><span className="font-bold text-[#49675a]">Your number, your decision.</span> Manual call links use the invoice contact’s phone number and open your device dialer. They do not start a WhatsApp voice call. AI calling stays paused until Meta Calling, WhatsApp media, and the voice agent are all configured; approval only records your decision and does not call the customer.</p>
           </div>
         </>
       )}
 
-      {showSchedule && <ScheduleDialog invoices={eligibleInvoices} readinessMessage={ready?.aiVoiceCallsMessage ?? ''} onClose={() => setShowSchedule(false)} onSubmit={submitSchedule} isPending={createCall.isPending} />}
+      {showSchedule && <ScheduleDialog invoices={eligibleInvoices} readiness={ready} onClose={() => setShowSchedule(false)} onSubmit={submitSchedule} isPending={createCall.isPending} />}
       {outcomeCall && <OutcomeDialog call={outcomeCall} onClose={() => setOutcomeCall(null)} onSubmit={submitOutcome} isPending={completeCall.isPending} />}
       {confirmApproval && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#193e35]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" data-testid="dialog-approve-ai-call">
@@ -669,7 +697,7 @@ export default function CallSchedulePage() {
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f5e6d9] text-[#a16247]"><ShieldCheck size={19} /></div>
             <p className="font-mono-ui mt-4 text-[10px] uppercase tracking-[.19em] text-[#d07156]">Owner approval</p>
             <h2 className="font-display mt-1 text-xl font-extrabold text-[#294a40]">Approve this AI call request?</h2>
-            <p className="mt-2 text-sm leading-6 text-[#718077]">This records your approval for {confirmApproval.contactName}. <strong className="font-bold text-[#865c43]">No contact will be called.</strong> AI voice calling remains paused until the WhatsApp Calling media service is configured.</p>
+            <p className="mt-2 text-sm leading-6 text-[#718077]">This records your approval for {confirmApproval.contactName}. <strong className="font-bold text-[#865c43]">No contact will be called.</strong> {ready?.aiVoiceCallsMessage || 'AI voice calling remains paused until every call adapter is configured.'}</p>
             <div className="mt-4 rounded-xl bg-[#f4f0e7] px-3 py-3 text-xs leading-5 text-[#718077]"><span className="font-bold text-[#49675a]">Permission recorded:</span> {confirmApproval.callPermissionType === 'temporary' ? 'Temporary, valid for 7 days' : 'Permanent'}<br />{confirmApproval.callPermissionEvidence || 'Permission evidence saved on this task.'}</div>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setConfirmApproval(null)} data-testid="button-cancel-ai-approval" className="rounded-xl border-[#dedacf]">Keep pending</Button>

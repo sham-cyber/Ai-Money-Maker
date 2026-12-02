@@ -163,6 +163,18 @@ See [`.env.example`](.env.example) for the names used by the code. Main groups:
 
 Template names must match templates approved in Meta. The manager-report templates need the expected manager name and reply-code variables; the follow-up template also needs the owner-approved question. If required WhatsApp setup is missing, sending remains paused.
 
+## Test results and proof
+
+Latest recorded verification: **2026-12-02**.
+
+- **Route smoke:** 19/19 routes returned the app shell successfully; this does not verify authenticated page interactions.
+- **Mock workflows:** 19 per-page scenarios are documented in [TEST_REPORT.md](TEST_REPORT.md). The mock run made zero SIE calls, sent no external messages or calls, and changed no records.
+- **API service tests:** 39 passed.
+- **Automated checks:** 5/5 passed across mock-contract tests, API tests, workspace typecheck, and web/API production builds.
+- **Live SIE:** not run. The mock scenarios are fixtures, not live model output or proof of model accuracy.
+
+Read the [full page-by-page test report](TEST_REPORT.md) for inputs, actions, expected proof, and limitations.
+
 ## Checks
 
 ```sh

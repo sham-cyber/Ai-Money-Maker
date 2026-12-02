@@ -5,6 +5,154 @@
  * API for the Invoice Follow-up app
  * OpenAPI spec version: 0.1.0
  */
+export type FlowerBabyCallStatus = typeof FlowerBabyCallStatus[keyof typeof FlowerBabyCallStatus];
+
+
+export const FlowerBabyCallStatus = {
+  scheduled: 'scheduled',
+  awaiting_owner_approval: 'awaiting_owner_approval',
+  awaiting_setup: 'awaiting_setup',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export type FlowerBabyCallMode = typeof FlowerBabyCallMode[keyof typeof FlowerBabyCallMode];
+
+
+export const FlowerBabyCallMode = {
+  manual: 'manual',
+  ai_voice: 'ai_voice',
+} as const;
+
+export type FlowerBabyCallPermissionType = typeof FlowerBabyCallPermissionType[keyof typeof FlowerBabyCallPermissionType];
+
+
+export const FlowerBabyCallPermissionType = {
+  temporary: 'temporary',
+  permanent: 'permanent',
+} as const;
+
+export interface FlowerBabyContact {
+  id: number;
+  name: string;
+  phone: string;
+  /** @nullable */
+  notes: string | null;
+  /** @nullable */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FlowerBabyContactList {
+  items: FlowerBabyContact[];
+  total: number;
+}
+
+export interface FlowerBabyContactInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 8
+     * @maxLength 40
+     */
+  phone: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export interface FlowerBabyContactUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /**
+     * @minLength 8
+     * @maxLength 40
+     */
+  phone?: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export interface FlowerBabyCall {
+  id: number;
+  contactId: number;
+  contactName: string;
+  contactPhone: string;
+  mode: FlowerBabyCallMode;
+  status: FlowerBabyCallStatus;
+  scheduledAt: string;
+  callPermissionType: FlowerBabyCallPermissionType;
+  callPermissionGrantedAt: string;
+  callPermissionEvidence: string;
+  /** @nullable */
+  ownerApprovedAt: string | null;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  outcome: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FlowerBabyCallList {
+  items: FlowerBabyCall[];
+  total: number;
+}
+
+export interface FlowerBabyCallInput {
+  /** @minimum 1 */
+  contactId: number;
+  mode: FlowerBabyCallMode;
+  scheduledAt: string;
+  callPermissionConfirmed: true;
+  callPermissionType: FlowerBabyCallPermissionType;
+  callPermissionGrantedAt: string;
+  /**
+     * @minLength 8
+     * @maxLength 500
+     */
+  callPermissionEvidence: string;
+}
+
+export interface FlowerBabyCallOutcomeInput {
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  outcome: string;
+}
+
+export interface FlowerBabyCallReadiness {
+  manualCallLoggingEnabled: boolean;
+  aiVoiceCallsEnabled: boolean;
+  aiVoiceCallsMessage: string;
+}
+
+export type FlowerBabyDashboardTotals = {
+  contacts: number;
+  scheduledCalls: number;
+  awaitingApproval: number;
+  completedCalls: number;
+};
+
+export interface FlowerBabyDashboard {
+  totals: FlowerBabyDashboardTotals;
+  upcomingCalls: FlowerBabyCall[];
+  recentCalls: FlowerBabyCall[];
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -330,6 +478,9 @@ export interface InvoiceExtractResult {
 export interface CallReadiness {
   manualCallsEnabled: boolean;
   aiVoiceCallsEnabled: boolean;
+  metaConfigured: boolean;
+  mediaConfigured: boolean;
+  voiceConfigured: boolean;
   aiVoiceCallsMessage: string;
 }
 
@@ -438,6 +589,8 @@ export const WhatsAppWelcomeMessageStatus = {
   scheduled: 'scheduled',
   sending: 'sending',
   sent: 'sent',
+  delivered: 'delivered',
+  read: 'read',
   failed: 'failed',
   cancelled: 'cancelled',
 } as const;
@@ -452,6 +605,10 @@ export interface WhatsAppWelcomeMessage {
   status: WhatsAppWelcomeMessageStatus;
   /** @nullable */
   sentAt: string | null;
+  /** @nullable */
+  deliveredAt: string | null;
+  /** @nullable */
+  readAt: string | null;
   /** @nullable */
   lastError: string | null;
   createdAt: string;
@@ -516,6 +673,13 @@ export interface SIESetting {
   hardStopAt: string | null;
   /** @minimum 0 */
   totalUsageSeconds: number;
+  /**
+     * @minimum 0
+     * @maximum 5
+     */
+  callsRemainingThisHour: number;
+  /** @minimum 1 */
+  callsPerHourLimit: number;
   pinConfigured: boolean;
   apiKeyConfigured: boolean;
   models: string[];
@@ -602,6 +766,7 @@ export const SocialInquirySourceMode = {
   demo: 'demo',
   telegram: 'telegram',
   meta: 'meta',
+  youtube: 'youtube',
 } as const;
 
 export interface SocialInquiry {
@@ -696,6 +861,54 @@ export interface MetaSocialConnectionStatus {
 
 export interface MetaSocialAuthorization {
   authorizationUrl: string;
+}
+
+export interface YouTubeSelectedChannelDetails {
+  channelId: string;
+  channelTitle: string;
+  selectedAt: string;
+}
+
+export interface YouTubeConnectionStatus {
+  configured: boolean;
+  authorized: boolean;
+  selectedChannel: YouTubeSelectedChannelDetails | null;
+}
+
+export interface YouTubeChannel {
+  id: string;
+  title: string;
+}
+
+export interface YouTubeChannelList {
+  items: YouTubeChannel[];
+}
+
+export interface YouTubeChannelSelection {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  channelId: string;
+}
+
+export interface YouTubeSelectedChannel {
+  selectedChannel: YouTubeSelectedChannelDetails;
+}
+
+export interface YouTubeAuthorization {
+  authorizationUrl: string;
+}
+
+export interface YouTubeImportResult {
+  channelId: string;
+  scanned: number;
+  imported: number;
+  alreadyImported: number;
+}
+
+export interface YouTubeDisconnectResult {
+  disconnected: boolean;
 }
 
 export interface TelegramBotConnectionInput {
@@ -1421,6 +1634,12 @@ export type ExportInvoiceFollowupInvoicesCsvParams = {
 status?: InvoiceStatus;
 };
 
+export type CompleteYouTubeAuthorizationParams = {
+code?: string;
+state?: string;
+error?: string;
+};
+
 export type CompleteMetaSocialAuthorizationParams = {
 code?: string;
 state?: string;
@@ -1431,5 +1650,16 @@ export type VerifyWhatsAppWebhookParams = {
 'hub.mode': string;
 'hub.verify_token': string;
 'hub.challenge': string;
+};
+
+export type ListFlowerBabyContactsParams = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+};
+
+export type ListFlowerBabyCallsParams = {
+status?: FlowerBabyCallStatus;
 };
 

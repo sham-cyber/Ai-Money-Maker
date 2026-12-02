@@ -59,12 +59,31 @@ async function findOwnerCall(ownerId: string, callId: number) {
 router.get(
   "/invoice-followup/call-readiness",
   async (_req, res): Promise<void> => {
+    // The app does not currently create live-call adapters. Keep each gate
+    // explicitly false until that adapter is wired and reports its readiness.
+    const readiness = {
+      metaConfigured: false,
+      mediaConfigured: false,
+      voiceConfigured: false,
+    };
+    const aiVoiceCallsEnabled =
+      readiness.metaConfigured &&
+      readiness.mediaConfigured &&
+      readiness.voiceConfigured;
+    const missingGates = [
+      !readiness.metaConfigured && "Meta Calling",
+      !readiness.mediaConfigured && "WhatsApp media",
+      !readiness.voiceConfigured && "voice agent",
+    ].filter(Boolean);
+
     res.json(
       GetInvoiceFollowupCallReadinessResponse.parse({
         manualCallsEnabled: true,
-        aiVoiceCallsEnabled: false,
-        aiVoiceCallsMessage:
-          "Live AI voice calls are paused. This app does not yet have a configured WhatsApp Calling media service; approving an AI call will not contact anyone.",
+        aiVoiceCallsEnabled,
+        ...readiness,
+        aiVoiceCallsMessage: aiVoiceCallsEnabled
+          ? "All live-call adapters are configured."
+          : `AI voice calls are paused because these call adapters are not configured: ${missingGates.join(", ")}. Approval records your decision only; no contact is called.`,
       }),
     );
   },

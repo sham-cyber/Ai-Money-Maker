@@ -94,7 +94,9 @@ const statusPresentation: Record<WhatsAppWelcomeMessage['status'], { label: stri
   scheduled: { label: 'Scheduled', tone: 'bg-[#e4efe5] text-[#3d7059]', detail: 'It will be handled at the scheduled time.' },
   sending: { label: 'Sending', tone: 'bg-[#f7e7d9] text-[#a35d40]', detail: 'The message is currently being processed.' },
   sent: { label: 'Accepted by WhatsApp', tone: 'bg-[#e4efe5] text-[#3d7059]', detail: 'WhatsApp accepted this message for delivery. This does not mean it was read.' },
-  failed: { label: 'Could not send', tone: 'bg-[#f5e1dc] text-[#a44d42]', detail: 'The message was not sent. Review the issue before creating another.' },
+  delivered: { label: 'Delivered', tone: 'bg-[#e4efe5] text-[#3d7059]', detail: 'WhatsApp confirmed this message reached the recipient.' },
+  read: { label: 'Read', tone: 'bg-[#dcebe8] text-[#286252]', detail: 'WhatsApp confirmed the recipient read this message.' },
+  failed: { label: 'Failed', tone: 'bg-[#f5e1dc] text-[#a44d42]', detail: 'Review the result below before deciding whether another message is needed.' },
   cancelled: { label: 'Cancelled', tone: 'bg-[#ebe9df] text-[#65736a]', detail: 'This scheduled message was cancelled.' },
 };
 
@@ -133,11 +135,13 @@ function ReadinessPanel({ readiness }: { readiness?: WhatsAppWelcomeMessageReadi
 
 function ScheduleForm({
   readiness,
+  uncertainPriorSend,
   pending,
   onSubmit,
   onClose,
 }: {
   readiness?: WhatsAppWelcomeMessageReadiness;
+  uncertainPriorSend: boolean;
   pending: boolean;
   onSubmit: (values: WelcomeValues) => Promise<void>;
   onClose: () => void;
@@ -231,6 +235,13 @@ function ScheduleForm({
             </FormItem>
           )} />
 
+          {uncertainPriorSend && (
+            <p data-testid="notice-welcome-uncertain-result" role="alert" className="flex items-start gap-2.5 rounded-xl border border-[#e6c8ba] bg-[#fbede5] px-3.5 py-3 text-xs leading-5 text-[#8f4939]">
+              <CircleAlert size={16} className="mt-0.5 shrink-0" />
+              <span>An earlier message has an uncertain result. It may still have been accepted. Check the recipient’s WhatsApp conversation before scheduling another message to avoid a duplicate.</span>
+            </p>
+          )}
+
           {readiness && !readiness.ready && (
             <p data-testid="notice-welcome-paused-before-submit" className="rounded-xl border border-[#ead7c5] bg-[#fbf2e9] px-3.5 py-3 text-xs leading-5 text-[#806a58]">
               This schedule may remain paused until setup is complete. You can still record the recipient’s permission and chosen time.
@@ -265,7 +276,7 @@ function WelcomeCard({
     <article data-testid={`card-welcome-message-${message.id}`} className="px-4 py-4 transition-colors hover:bg-[#f8f6ef] sm:px-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
-          <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${message.status === 'sent' ? 'bg-[#e4efe5] text-[#3d7059]' : message.status === 'failed' ? 'bg-[#f5e1dc] text-[#a44d42]' : 'bg-[#f6e8dd] text-[#ae654a]'}`}>
+          <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${message.status === 'sent' || message.status === 'delivered' ? 'bg-[#e4efe5] text-[#3d7059]' : message.status === 'read' ? 'bg-[#dcebe8] text-[#286252]' : message.status === 'failed' ? 'bg-[#f5e1dc] text-[#a44d42]' : 'bg-[#f6e8dd] text-[#ae654a]'}`}>
             <MessageCircle size={17} />
           </span>
           <div className="min-w-0 flex-1">
@@ -279,8 +290,14 @@ function WelcomeCard({
             <div data-testid={`text-welcome-consent-record-${message.id}`} className="mt-3 rounded-xl border border-[#e9e4d9] bg-[#f7f5ee] px-3 py-2.5 text-[11px] leading-5 text-[#748077]">
               Permission recorded {dateTimeLabel(message.consentGrantedAt)}<span className="mx-1">·</span>{message.consentEvidence}
             </div>
-            {message.status === 'sent' && message.sentAt && (
+            {message.sentAt && (
               <p data-testid={`text-welcome-sent-at-${message.id}`} className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#3d7059]"><Check size={13} />Accepted by WhatsApp {dateTimeLabel(message.sentAt)}</p>
+            )}
+            {message.deliveredAt && (
+              <p data-testid={`text-welcome-delivered-at-${message.id}`} className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#3d7059]"><Check size={13} />Delivered {dateTimeLabel(message.deliveredAt)}</p>
+            )}
+            {message.readAt && (
+              <p data-testid={`text-welcome-read-at-${message.id}`} className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#286252]"><Check size={13} />Read {dateTimeLabel(message.readAt)}</p>
             )}
             {message.status === 'failed' && message.lastError && (
               <p data-testid={`text-welcome-last-error-${message.id}`} role="status" className="mt-2 rounded-lg bg-[#fbede5] px-3 py-2 text-[11px] leading-5 text-[#a04c3b]">{message.lastError}</p>
@@ -321,6 +338,11 @@ export default function WelcomeMessagesPage() {
   const [mutationSuccess, setMutationSuccess] = useState('');
   const [cancelingId, setCancelingId] = useState<number | null>(null);
   const items = listQuery.data?.items ?? [];
+  const uncertainPriorSend = items.some(
+    (message) =>
+      message.status === 'failed' &&
+      message.lastError?.includes('did not confirm'),
+  );
 
   const refresh = async () => {
     await Promise.all([
@@ -416,7 +438,7 @@ export default function WelcomeMessagesPage() {
       ) : (
         <>
           <ReadinessPanel readiness={readinessQuery.data} />
-          {showForm && <ScheduleForm readiness={readinessQuery.data} pending={createWelcome.isPending} onSubmit={submit} onClose={() => setShowForm(false)} />}
+          {showForm && <ScheduleForm readiness={readinessQuery.data} uncertainPriorSend={uncertainPriorSend} pending={createWelcome.isPending} onSubmit={submit} onClose={() => setShowForm(false)} />}
           <section data-testid="section-welcome-history" className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]">
             <header className="flex flex-col gap-2 border-b border-[#ece8de] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>

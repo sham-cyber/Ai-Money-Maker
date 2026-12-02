@@ -9,5 +9,8 @@
 export interface CallReadiness {
   manualCallsEnabled: boolean;
   aiVoiceCallsEnabled: boolean;
+  metaConfigured: boolean;
+  mediaConfigured: boolean;
+  voiceConfigured: boolean;
   aiVoiceCallsMessage: string;
 }
