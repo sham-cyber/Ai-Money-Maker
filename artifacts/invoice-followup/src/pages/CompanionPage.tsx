@@ -8,6 +8,7 @@ import {
   getGetAiCompanionCallReadinessQueryKey,
   getGetAiCompanionFinanceSummaryQueryKey,
   getGetAiCompanionSettingsQueryKey,
+  getGetInvoiceFollowupSIESettingQueryKey,
   getListAiCompanionCallReviewsQueryKey,
   getListAiCompanionBankMessagesQueryKey,
   analyzeAiCompanionCallRecording,
@@ -24,6 +25,7 @@ import {
   useGetAiCompanionCallReadiness,
   useGetAiCompanionFinanceSummary,
   useGetAiCompanionSettings,
+  useGetInvoiceFollowupSIESetting,
   useListAiCompanionBankMessages,
   useListAiCompanionCallReviews,
   type AiCompanionCallReview,
@@ -246,6 +248,9 @@ export default function CompanionPage() {
     enabled: userLoaded && Boolean(ownerId),
     queryKey: [...baseKey, ownerId ?? 'signed-out'],
   });
+  const aiMasterQuery = useGetInvoiceFollowupSIESetting({
+    query: ownerQueryOptions(getGetInvoiceFollowupSIESettingQueryKey()),
+  });
   const settingsQuery = useGetAiCompanionSettings({ query: ownerQueryOptions(getGetAiCompanionSettingsQueryKey()) });
   const healthQuery = useListAiCompanionHealthEntries({ query: ownerQueryOptions(getListAiCompanionHealthEntriesQueryKey()) });
   const suggestionsQuery = useListAiCompanionSuggestions({ query: ownerQueryOptions(getListAiCompanionSuggestionsQueryKey()) });
@@ -442,15 +447,27 @@ export default function CompanionPage() {
     setEditingHealth(null);
   };
   const submitSuggestion = async (values: SuggestionValues) => {
+    if (aiMasterQuery.data?.enabled !== true) {
+      setError('Business AI is off or unavailable. Turn it on from the Owner dashboard before generating suggestions.');
+      return;
+    }
     const saved = await perform(() => generateSuggestion.mutateAsync({ data: { kind: values.kind, context: values.context.trim() } }), 'Suggestion saved to your list.', 'suggestions');
     if (saved) suggestionForm.reset({ kind: values.kind, context: '' });
   };
   const submitBank = async (values: BankValues) => {
+    if (aiMasterQuery.data?.enabled !== true) {
+      setError('Business AI is off or unavailable. Turn it on from the Owner dashboard before analyzing a bank message.');
+      return;
+    }
     const saved = await perform(() => analyzeBank.mutateAsync({ data: { sourceText: values.sourceText.trim() } }), 'Notification analyzed. Review the proposed fields before confirming.', 'bank');
     if (saved) bankForm.reset({ sourceText: '' });
   };
   const submitCallRecording = async () => {
     setCallUploadError('');
+    if (aiMasterQuery.data?.enabled !== true) {
+      setCallUploadError('Business AI is off or unavailable. Turn it on from the Owner dashboard before analyzing a call recording.');
+      return;
+    }
     if (!callFile) {
       setCallUploadError('Choose an audio recording first.');
       return;
@@ -518,6 +535,8 @@ export default function CompanionPage() {
 
     {feedback && <div role="status" data-testid="status-companion-success" className="flex items-center gap-2 rounded-xl border border-[#cdddcf] bg-[#edf4eb] px-4 py-3 text-sm text-[#416b54]"><Check size={16} />{feedback}<button onClick={() => setFeedback('')} data-testid="button-dismiss-companion-success" className="ml-auto rounded p-1 hover:bg-[#e1ecdf]" aria-label="Dismiss success"><X size={14} /></button></div>}
     {error && <div role="alert" data-testid="status-companion-error" className="flex items-center gap-2 rounded-xl border border-[#e6c8ba] bg-[#fbede5] px-4 py-3 text-sm text-[#a04c3b]"><CircleAlert size={16} />{error}<button onClick={() => setError('')} data-testid="button-dismiss-companion-error" className="ml-auto rounded p-1" aria-label="Dismiss error"><X size={14} /></button></div>}
+    {aiMasterQuery.data?.enabled === false && <div role="status" data-testid="notice-companion-ai-master-off" className="rounded-xl border border-[#ead9c6] bg-[#fbf3e8] px-4 py-3 text-xs leading-5 text-[#806d5d]">Business AI is off. Manual health entries and saved records remain available; AI suggestions, bank extraction, and call review are paused. Turn AI on from the Owner dashboard.</div>}
+    {aiMasterQuery.isError && <div role="alert" className="rounded-xl border border-[#e6c8ba] bg-[#fbede5] px-4 py-3 text-xs text-[#a04c3b]">Business AI status could not be checked. AI actions are disabled until it can be loaded.</div>}
     {anyLoading && <section className="rounded-2xl border border-[#e5e0d5] bg-[#fbfaf5] p-5" data-testid="status-companion-loading"><Skeleton rows={2} /></section>}
     {anyError && <section className="grid gap-3 md:grid-cols-2" data-testid="status-companion-query-errors">
       {settingsQuery.isError && <ErrorPanel label="settings" retry={() => settingsQuery.refetch()} />}
@@ -602,7 +621,7 @@ export default function CompanionPage() {
               <FormField control={suggestionForm.control} name="kind" render={({ field }) => <FormItem><FormLabel className={labelClass}>Suggestion type</FormLabel><FormControl><select {...field} data-testid="select-suggestion-kind" className="h-11 w-full rounded-xl border border-[#dedacf] bg-[#fffdf7] px-3 text-sm"><option value="meal">Meal</option><option value="meeting">Meeting</option><option value="entertainment">Entertainment</option></select></FormControl><FormMessage /></FormItem>} />
               <FormField control={suggestionForm.control} name="context" render={({ field }) => <FormItem><FormLabel className={labelClass}>Your context <span className="font-normal text-[#89938a]">(optional)</span></FormLabel><FormControl><Input {...field} maxLength={2000} data-testid="input-suggestion-context" placeholder="A busy day, what is already in the kitchen…" className={fieldClass} /></FormControl><FormMessage /></FormItem>} />
             </div>
-            <div className="flex items-center justify-between gap-3"><p className="max-w-[250px] text-[10px] leading-4 text-[#89938a]">SIE creates practical starting points, not professional advice. Your context is sent only when you press this button.</p><Button type="submit" disabled={generateSuggestion.isPending || !settingsQuery.data?.suggestionsEnabled} data-testid="button-generate-suggestion" className="h-10 shrink-0 rounded-xl bg-[#286252] px-3.5 text-xs text-[#fbf7ec] disabled:opacity-50">{generateSuggestion.isPending ? 'Preparing…' : <><Lightbulb size={14} />Make a suggestion</>}</Button></div>
+            <div className="flex items-center justify-between gap-3"><p className="max-w-[250px] text-[10px] leading-4 text-[#89938a]">SIE creates practical starting points, not professional advice. Your context is sent only when you press this button.</p><Button type="submit" disabled={generateSuggestion.isPending || !settingsQuery.data?.suggestionsEnabled || aiMasterQuery.data?.enabled !== true} data-testid="button-generate-suggestion" className="h-10 shrink-0 rounded-xl bg-[#286252] px-3.5 text-xs text-[#fbf7ec] disabled:opacity-50">{generateSuggestion.isPending ? 'Preparing…' : <><Lightbulb size={14} />Make a suggestion</>}</Button></div>
           </form></Form>
           {!settingsQuery.data?.suggestionsEnabled && <p className="mt-2 text-[11px] text-[#9a6a51]" data-testid="status-suggestions-opt-in-required">Turn on daily suggestions in preferences to create one.</p>}
           <div className="mt-5 space-y-2 border-t border-[#ebe6da] pt-4">
@@ -636,7 +655,7 @@ export default function CompanionPage() {
           </div>}
           <Form {...bankForm}><form onSubmit={bankForm.handleSubmit(submitBank)} className="mt-4 space-y-3">
             <FormField control={bankForm.control} name="sourceText" render={({ field }) => <FormItem><FormLabel className={labelClass}>Paste bank notification</FormLabel><FormControl><Textarea {...field} maxLength={5000} data-testid="input-bank-source" placeholder="Paste the message exactly as received. Review before confirming; avoid sharing secrets not needed for a transaction record." className="min-h-[92px] rounded-xl border-[#dedacf] bg-[#fffdf7] text-sm" /></FormControl><FormMessage /></FormItem>} />
-            <div className="flex flex-wrap items-center justify-between gap-2"><p className="max-w-md text-[10px] leading-4 text-[#89938a]">Text is sent to SIE when analyzed and stored in your owner-only records until deleted. Remove account details that are not needed.</p><Button type="submit" disabled={analyzeBank.isPending || !settingsQuery.data?.financeInsightsEnabled} data-testid="button-analyze-bank-message" className="h-10 rounded-xl bg-[#286252] px-3.5 text-xs text-[#fbf7ec] disabled:opacity-50">{analyzeBank.isPending ? 'Reading notification…' : <><MessageSquareText size={14} />Analyze with SIE</>}</Button></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="max-w-md text-[10px] leading-4 text-[#89938a]">Text is sent to SIE when analyzed and stored in your owner-only records until deleted. Remove account details that are not needed.</p><Button type="submit" disabled={analyzeBank.isPending || !settingsQuery.data?.financeInsightsEnabled || aiMasterQuery.data?.enabled !== true} data-testid="button-analyze-bank-message" className="h-10 rounded-xl bg-[#286252] px-3.5 text-xs text-[#fbf7ec] disabled:opacity-50">{analyzeBank.isPending ? 'Reading notification…' : <><MessageSquareText size={14} />Analyze with SIE</>}</Button></div>
           </form></Form>
           {!settingsQuery.data?.financeInsightsEnabled && <p className="mt-2 text-[11px] text-[#9a6a51]" data-testid="status-finance-opt-in-required">Turn on finance insights in preferences before submitting notifications.</p>}
           <div className="mt-5 space-y-2 border-t border-[#ebe6da] pt-4">
@@ -683,7 +702,7 @@ export default function CompanionPage() {
               <span>I confirm everyone in this recording was informed and agreed to this analysis.</span>
             </label>
             {callUploadError && <p role="alert" data-testid="error-call-recording-upload" className="rounded-lg border border-[#ead0c5] bg-[#fff6f1] px-3 py-2 text-[11px] text-[#a24e3e]">{callUploadError}</p>}
-            <Button type="button" onClick={() => void submitCallRecording()} disabled={callUploadBusy || !callFile || !callConsent} data-testid="button-analyze-call-recording" className="h-10 w-full rounded-xl bg-[#286252] text-xs text-[#fbf7ec] disabled:opacity-50">
+            <Button type="button" onClick={() => void submitCallRecording()} disabled={callUploadBusy || !callFile || !callConsent || aiMasterQuery.data?.enabled !== true} data-testid="button-analyze-call-recording" className="h-10 w-full rounded-xl bg-[#286252] text-xs text-[#fbf7ec] disabled:opacity-50">
               {callUploadBusy ? 'Transcribing and reviewing…' : <><Upload size={14} />Analyze with SIE</>}
             </Button>
           </div>

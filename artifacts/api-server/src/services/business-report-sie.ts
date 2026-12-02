@@ -97,6 +97,7 @@ export async function analyzeBusinessManagerReport(input: {
   role: string;
   reportText: string;
   financialFacts: BusinessFinancialFact[];
+  apiKey: string;
 }): Promise<BusinessReportAnalysis> {
   const reportText = input.reportText.trim().slice(0, MAX_REPORT_LENGTH);
   if (!reportText) {
@@ -172,13 +173,14 @@ export async function analyzeBusinessManagerReport(input: {
       throw new AiCompanionSIEError("processing_failed");
     }
     return analysis;
-  }, 90_000);
+  }, input.apiKey, 90_000);
 }
 
 export async function assessBusinessManagerReply(input: {
   role: string;
   question: string;
   reply: string;
+  apiKey: string;
 }): Promise<BusinessFollowupReview> {
   const question = input.question.trim().slice(0, 600);
   const reply = input.reply.trim().slice(0, MAX_REPORT_LENGTH);
@@ -252,12 +254,13 @@ export async function assessBusinessManagerReply(input: {
       assessment: parsed.assessment as BusinessFollowupAssessment,
       note,
     };
-  });
+  }, input.apiKey);
 }
 
 export async function transcribeBusinessVoiceWithSIE(input: {
   audio: Uint8Array;
   format: string;
+  apiKey: string;
 }): Promise<BusinessVoiceTranscription> {
   if (input.audio.byteLength === 0) {
     throw new AiCompanionSIEError("processing_failed");
@@ -283,6 +286,7 @@ export async function transcribeBusinessVoiceWithSIE(input: {
             : null,
       };
     },
-    180_000,
+    input.apiKey,
+    120_000,
   );
 }

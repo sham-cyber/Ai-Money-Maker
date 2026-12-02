@@ -31,6 +31,8 @@ import {
 } from "../services/business-voice-analysis";
 import { businessVoiceRecordingResponse } from "../services/business-voice-recordings";
 import { transcribeBusinessVoiceWithSIE } from "../services/business-report-sie";
+import { getAIMasterEnabled } from "../services/invoice-followup-settings";
+import { getOwnerCredential } from "../services/owner-api-vault";
 
 const router = Router();
 const objectStorage = new ObjectStorageService();
@@ -353,12 +355,23 @@ router.post(
       .from(businessSettings)
       .where(eq(businessSettings.ownerId, ownerId))
       .limit(1);
-    if (settings?.aiAnalysisEnabled && process.env.SIE_API_KEY) {
+    let aiMasterEnabled = false;
+    let apiKey: string | null = null;
+    if (settings?.aiAnalysisEnabled) {
+      try {
+        aiMasterEnabled = await getAIMasterEnabled(ownerId);
+        apiKey = await getOwnerCredential(ownerId, "sie");
+      } catch {
+        req.log.warn("Business AI setting could not be checked; skipping transcription");
+      }
+    }
+    if (settings?.aiAnalysisEnabled && aiMasterEnabled && apiKey) {
       try {
         const [audio] = await objectFile.download();
         const transcription = await transcribeBusinessVoiceWithSIE({
           audio,
           format: audioFormat(input.contentType),
+          apiKey,
         });
         const actualDurationSeconds =
           transcription.durationMs === null

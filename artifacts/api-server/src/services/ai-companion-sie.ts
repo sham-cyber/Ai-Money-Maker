@@ -157,9 +157,9 @@ function parseCallReviewAnalysis(
 
 async function withClient<T>(
   operation: (client: SIEClient) => Promise<T>,
+  apiKey: string | undefined,
   timeoutMs = 90_000,
 ): Promise<T> {
-  const apiKey = process.env.SIE_API_KEY;
   if (!apiKey) {
     throw new AiCompanionSIEError("not_configured");
   }
@@ -189,6 +189,7 @@ export const withAiCompanionSIEClient = withClient;
 export async function analyzeCallRecordingWithSIE(input: {
   audio: Uint8Array;
   format: string;
+  apiKey: string;
 }): Promise<CallRecordingReviewDraft> {
   if (input.audio.byteLength === 0) {
     throw new AiCompanionSIEError("processing_failed");
@@ -263,12 +264,13 @@ export async function analyzeCallRecordingWithSIE(input: {
       throw new AiCompanionSIEError("processing_failed");
     }
     return { transcript, durationMs, ...analysis };
-  }, 180_000);
+  }, input.apiKey, 120_000);
 }
 
 export async function generateCompanionSuggestion(input: {
   kind: CompanionSuggestionKind;
   context: string;
+  apiKey: string;
   preferences: {
     mealPreferences: string | null;
     allergyNotes: string | null;
@@ -342,11 +344,12 @@ export async function generateCompanionSuggestion(input: {
       throw new AiCompanionSIEError("processing_failed");
     }
     return suggestion;
-  });
+  }, input.apiKey);
 }
 
 export async function extractBankMessageWithSIE(
   sourceText: string,
+  apiKey: string,
 ): Promise<BankMessageExtraction> {
   const text = sourceText.trim().slice(0, MAX_TEXT_LENGTH);
   if (!text) {
@@ -415,5 +418,5 @@ export async function extractBankMessageWithSIE(
       throw new AiCompanionSIEError("processing_failed");
     }
     return extraction;
-  });
+  }, apiKey);
 }

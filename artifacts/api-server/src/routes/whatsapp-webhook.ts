@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import {
   db,
@@ -7,6 +7,8 @@ import {
   invoiceFollowupWhatsappConnections,
   invoiceFollowupWhatsappPairingCodes,
   invoiceFollowupWhatsappWebhookEvents,
+  metaSocialConnections,
+  socialInquiries,
 } from "@workspace/db";
 import { normalizeWhatsAppPhoneNumber } from "../services/invoice-followup-reminders";
 import {
@@ -19,12 +21,20 @@ import {
   type InvoiceExtractedFields,
 } from "@workspace/api-zod";
 import { getSIEEnabled } from "../services/invoice-followup-settings";
+import { getOwnerCredential } from "../services/owner-api-vault";
 import { processWhatsAppStatusPayload } from "../services/invoice-followup-webhooks";
 import { handleBusinessManagerWhatsAppMessage } from "../services/business-report-automation";
 import {
   isMetaWebhookSignatureValid,
   isWebhookVerifyTokenValid,
 } from "../services/whatsapp-webhook-security";
+import {
+  extractMetaSocialWebhookMessages,
+} from "../services/meta-social-webhooks";
+import {
+  getMetaAppSecret,
+  getMetaWebhookVerifyToken,
+} from "../services/meta-social-integration";
 
 const router = Router();
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
@@ -40,7 +50,6 @@ export function isInboundWhatsAppConfigured(): boolean {
   return Boolean(
     process.env.WHATSAPP_APP_SECRET?.trim() &&
       process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim() &&
-      process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
       process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
   );
 }
@@ -62,6 +71,7 @@ type WebhookPayload = {
       value?: {
         metadata?: { phone_number_id?: string };
         messages?: WhatsAppMessage[];
+        statuses?: unknown[];
       };
     }>;
   }>;
@@ -92,9 +102,29 @@ function isValidDocumentSignature(
 
 async function downloadWhatsAppMedia(
   mediaId: string,
+  ownerId: string,
 ): Promise<{ file: Buffer; contentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf" }> {
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const ownerConfig = await getOwnerCredential(ownerId, "whatsapp");
+  let accessToken = "";
+  let phoneNumberId = "";
+  if (ownerConfig) {
+    try {
+      const parsed: unknown = JSON.parse(ownerConfig);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "accessToken" in parsed &&
+        typeof parsed.accessToken === "string" &&
+        "phoneNumberId" in parsed &&
+        typeof parsed.phoneNumberId === "string"
+      ) {
+        accessToken = parsed.accessToken.trim();
+        phoneNumberId = parsed.phoneNumberId.trim();
+      }
+    } catch {
+      throw new Error("The owner's WhatsApp credentials are invalid.");
+    }
+  }
   const apiVersion = process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || "v23.0";
   if (!accessToken || !phoneNumberId || !/^v\d+\.\d+$/.test(apiVersion)) {
     throw new Error("WhatsApp media download is not configured.");
@@ -236,12 +266,13 @@ async function createDraft(
   ownerId: string,
   messageText: string,
   sieEnabled: boolean,
+  apiKey: string | null,
 ): Promise<void> {
   const image = message.type === "image" ? message.image : undefined;
   const document = message.type === "document" ? message.document : undefined;
   const media = image ?? document;
   let fields: InvoiceExtractedFields;
-  if (!sieEnabled) {
+  if (!sieEnabled || !apiKey) {
     fields = {
       customerName: null,
       customerPhone: null,
@@ -258,14 +289,16 @@ async function createDraft(
         "Invoice media received through WhatsApp. SIE extraction is turned off; review and enter the invoice details manually.",
     };
   } else if (media?.id) {
-    const { file, contentType } = await downloadWhatsAppMedia(media.id);
+    const { file, contentType } = await downloadWhatsAppMedia(media.id, ownerId);
     fields = await extractInvoiceDocumentWithSIE(
       file,
       contentType,
       media.caption ?? messageText,
+      undefined,
+      apiKey ?? undefined,
     );
   } else if (message.type === "text" && messageText.trim()) {
-    fields = await extractInvoiceTextWithSIE(messageText);
+    fields = await extractInvoiceTextWithSIE(messageText, undefined, apiKey ?? undefined);
   } else {
     return;
   }
@@ -337,7 +370,8 @@ async function handleMessage(message: WhatsAppMessage): Promise<boolean> {
     }
 
     const sieEnabled = await getSIEEnabled(connection.ownerId);
-    await createDraft(message, connection.ownerId, messageText, sieEnabled);
+    const apiKey = await getOwnerCredential(connection.ownerId, "sie").catch(() => null);
+    await createDraft(message, connection.ownerId, messageText, sieEnabled, apiKey);
     await finishMessage(messageId, "processed");
     return true;
   } catch (error) {
@@ -346,8 +380,61 @@ async function handleMessage(message: WhatsAppMessage): Promise<boolean> {
   }
 }
 
+async function captureMetaSocialMessages(payload: unknown): Promise<number> {
+  let captured = 0;
+  for (const message of extractMetaSocialWebhookMessages(payload)) {
+    const [connection] = await db
+      .select({
+        ownerId: metaSocialConnections.ownerId,
+        businessAccountId: metaSocialConnections.businessAccountId,
+      })
+      .from(metaSocialConnections)
+      .where(
+        and(
+          eq(metaSocialConnections.channel, message.channel),
+          eq(
+            metaSocialConnections.providerAccountId,
+            message.providerAccountId,
+          ),
+          ...(message.businessAccountId
+            ? [
+                eq(
+                  metaSocialConnections.businessAccountId,
+                  message.businessAccountId,
+                ),
+              ]
+            : []),
+        ),
+      )
+      .limit(1);
+    if (!connection) {
+      continue;
+    }
+    const externalEventId = `${message.providerAccountId}:${message.eventId}`;
+    if (externalEventId.length > 200) {
+      continue;
+    }
+    const [created] = await db
+      .insert(socialInquiries)
+      .values({
+        ownerId: connection.ownerId,
+        channel: message.channel,
+        sourceMode: "meta",
+        externalEventId,
+        senderLabel: message.senderLabel?.slice(0, 200) ?? null,
+        messageText: message.messageText,
+      })
+      .onConflictDoNothing()
+      .returning({ id: socialInquiries.id });
+    if (created) {
+      captured += 1;
+    }
+  }
+  return captured;
+}
+
 router.get("/", (req, res): void => {
-  const verifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim();
+  const verifyToken = getMetaWebhookVerifyToken();
   if (!verifyToken) {
     res.status(503).send("WhatsApp webhook verification is not configured.");
     return;
@@ -374,9 +461,9 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     res.status(400).json({ error: "Expected an application/json webhook payload." });
     return;
   }
-  const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
+  const appSecret = getMetaAppSecret();
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
-  if (!appSecret || !phoneNumberId) {
+  if (!appSecret) {
     res.status(503).json({ error: "WhatsApp webhook signature verification is not configured." });
     return;
   }
@@ -391,16 +478,31 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  let payload: WebhookPayload;
+  let payload: WebhookPayload | Record<string, unknown>;
   try {
-    const parsed = ReceiveWhatsAppWebhookBody.safeParse(
-      JSON.parse(req.body.toString("utf8")),
-    );
-    if (!parsed.success) {
+    const decoded: unknown = JSON.parse(req.body.toString("utf8"));
+    if (
+      typeof decoded !== "object" ||
+      decoded === null ||
+      Array.isArray(decoded)
+    ) {
       res.status(400).json({ error: "Invalid WhatsApp webhook JSON." });
       return;
     }
-    payload = parsed.data as WebhookPayload;
+    const objectType = (decoded as { object?: unknown }).object;
+    if (objectType === "whatsapp_business_account") {
+      const parsed = ReceiveWhatsAppWebhookBody.safeParse(decoded);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid WhatsApp webhook JSON." });
+        return;
+      }
+      payload = parsed.data as WebhookPayload;
+    } else if (objectType === "instagram") {
+      payload = decoded as Record<string, unknown>;
+    } else {
+      res.status(400).json({ error: "Invalid Meta webhook object." });
+      return;
+    }
   } catch {
     res.status(400).json({ error: "Invalid WhatsApp webhook JSON." });
     return;
@@ -408,8 +510,8 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
 
   const expectedPhoneNumberId = phoneNumberId;
   const messages =
-    payload.object === "whatsapp_business_account"
-      ? (payload.entry ?? []).flatMap((entry) =>
+    payload.object === "whatsapp_business_account" && expectedPhoneNumberId
+      ? (((payload as WebhookPayload).entry ?? []).flatMap((entry) =>
           (entry.changes ?? [])
             .filter(
               (change) =>
@@ -417,14 +519,14 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
                 change.value?.metadata?.phone_number_id === expectedPhoneNumberId,
             )
             .flatMap((change) => change.value?.messages ?? []),
-        )
+        ))
       : [];
 
   try {
-    const statusEventsProcessed = await processWhatsAppStatusPayload(
-      payload,
-      expectedPhoneNumberId,
-    );
+    const statusEventsProcessed = expectedPhoneNumberId
+      ? await processWhatsAppStatusPayload(payload, expectedPhoneNumberId)
+      : 0;
+    const socialMessagesProcessed = await captureMetaSocialMessages(payload);
     let messagesProcessed = 0;
     for (const message of messages) {
       if (await handleMessage(message)) {
@@ -433,7 +535,8 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     }
     const result = ReceiveWhatsAppWebhookResponse.parse({
       ok: true,
-      processed: statusEventsProcessed + messagesProcessed,
+      processed:
+        statusEventsProcessed + socialMessagesProcessed + messagesProcessed,
     });
     req.log.info({ processed: result.processed }, "WhatsApp webhook accepted");
     res.json(result);

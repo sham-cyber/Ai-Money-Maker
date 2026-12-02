@@ -40,6 +40,7 @@ import {
   sendBusinessReportFollowup,
 } from "../services/business-report-automation";
 import { businessVoiceRecordingResponse } from "../services/business-voice-recordings";
+import { getOwnerCredential } from "../services/owner-api-vault";
 
 const router = Router();
 
@@ -184,15 +185,18 @@ router.get("/business/workspace", async (_req: Request, res: Response) => {
       .orderBy(desc(businessVoiceRecordings.createdAt))
       .limit(100),
   ]);
+  const aiConfigured = Boolean(
+    await getOwnerCredential(ownerId, "sie").catch(() => null),
+  );
 
   const workspace = GetBusinessWorkspaceResponse.parse({
     today: todayInIndia(),
     settings: {
       aiAnalysisEnabled: settings.aiAnalysisEnabled,
-      aiConfigured: Boolean(process.env.SIE_API_KEY?.trim()),
+      aiConfigured,
       updatedAt: settings.updatedAt,
     },
-    readiness: getBusinessWhatsAppReadiness(),
+    readiness: await getBusinessWhatsAppReadiness(ownerId),
     managers: managerRows.map(serializeManager),
     reports: reportRows.map((row) =>
       serializeReport(row.report, row.manager),
@@ -212,11 +216,16 @@ router.patch(
       res.status(400).json({ error: "Choose whether SIE report analysis is on or off." });
       return;
     }
-    if (parsed.data.aiAnalysisEnabled && !process.env.SIE_API_KEY?.trim()) {
-      res.status(503).json({ error: "SIE is not configured on the server." });
+    const ownerId = ownerIdFrom(res);
+    if (
+      parsed.data.aiAnalysisEnabled &&
+      !(await getOwnerCredential(ownerId, "sie").catch(() => null))
+    ) {
+      res.status(503).json({
+        error: "Save your own SIE API key in Owner → API settings first.",
+      });
       return;
     }
-    const ownerId = ownerIdFrom(res);
     const now = new Date();
     const [settings] = await db
       .insert(businessSettings)
@@ -235,7 +244,9 @@ router.patch(
       .returning();
     const response = UpdateBusinessSettingsResponse.parse({
       aiAnalysisEnabled: settings.aiAnalysisEnabled,
-      aiConfigured: Boolean(process.env.SIE_API_KEY?.trim()),
+      aiConfigured: Boolean(
+        await getOwnerCredential(ownerId, "sie").catch(() => null),
+      ),
       updatedAt: settings.updatedAt,
     });
     res.json(response);
@@ -402,7 +413,7 @@ router.post(
       return;
     }
     const ownerId = ownerIdFrom(res);
-    if (!getBusinessWhatsAppReadiness().followupReady) {
+    if (!(await getBusinessWhatsAppReadiness(ownerId)).followupReady) {
       res.status(409).json({ error: "WhatsApp follow-up setup is not ready." });
       return;
     }
@@ -469,6 +480,7 @@ router.post(
 
     try {
       const providerMessageId = await sendBusinessReportFollowup(
+        ownerId,
         {
           name: row.manager.name,
           phone: row.manager.phone,

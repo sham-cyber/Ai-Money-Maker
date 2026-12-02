@@ -49,6 +49,8 @@ import {
   analyzeCallRecordingWithSIE,
   generateCompanionSuggestion,
 } from "../services/ai-companion-sie";
+import { requireAIMasterEnabled } from "../services/invoice-followup-settings";
+import { getOwnerCredential } from "../services/owner-api-vault";
 
 const router = Router();
 const MAX_CALL_AUDIO_BYTES = 20 * 1024 * 1024;
@@ -89,6 +91,19 @@ function ownerIdFrom(res: Response): string {
   return res.locals.ownerId as string;
 }
 
+async function ownerSIEKey(ownerId: string, res: Response): Promise<string | null> {
+  try {
+    const apiKey = await getOwnerCredential(ownerId, "sie");
+    if (apiKey) return apiKey;
+    res.status(503).json({
+      error: "Save your own SIE API key in Owner → API settings to use AI.",
+    });
+  } catch {
+    res.status(500).json({ error: "Could not open your private SIE settings." });
+  }
+  return null;
+}
+
 async function getOrCreateSettings(ownerId: string) {
   await db
     .insert(aiCompanionSettings)
@@ -110,9 +125,13 @@ function parseSIEError(error: unknown, res: Response): boolean {
     return false;
   }
   if (error.kind === "not_configured") {
-    res.status(503).json({ error: "SIE is not configured on the server." });
+    res.status(503).json({
+      error: "Save your own SIE API key in Owner → API settings.",
+    });
   } else if (error.kind === "invalid_key") {
-    res.status(503).json({ error: "SIE rejected the configured server key." });
+    res.status(503).json({
+      error: "SIE rejected this key. Check Owner → API settings.",
+    });
   } else {
     res.status(502).json({
       error: "SIE could not produce a reliable result. Nothing was saved.",
@@ -391,6 +410,9 @@ router.post(
       return;
     }
     const ownerId = ownerIdFrom(res);
+    if (!(await requireAIMasterEnabled(ownerId, res))) return;
+    const apiKey = await ownerSIEKey(ownerId, res);
+    if (!apiKey) return;
     const settings = await getOrCreateSettings(ownerId);
     if (!settings.suggestionsEnabled) {
       res.status(409).json({
@@ -402,6 +424,7 @@ router.post(
     try {
       const draft = await generateCompanionSuggestion({
         ...parsed.data,
+        apiKey,
         preferences: {
           mealPreferences: settings.mealPreferences,
           allergyNotes: settings.allergyNotes,
@@ -472,6 +495,9 @@ router.post(
       return;
     }
     const ownerId = ownerIdFrom(res);
+    if (!(await requireAIMasterEnabled(ownerId, res))) return;
+    const apiKey = await ownerSIEKey(ownerId, res);
+    if (!apiKey) return;
     const settings = await getOrCreateSettings(ownerId);
     if (!settings.financeInsightsEnabled) {
       res.status(409).json({
@@ -483,6 +509,7 @@ router.post(
     try {
       const extraction = await extractBankMessageWithSIE(
         parsed.data.sourceText,
+        apiKey,
       );
       const note =
         extraction.amount === null || extraction.direction === "unknown"
@@ -702,6 +729,9 @@ router.post(
     }
 
     const ownerId = ownerIdFrom(res);
+    if (!(await requireAIMasterEnabled(ownerId, res))) return;
+    const apiKey = await ownerSIEKey(ownerId, res);
+    if (!apiKey) return;
     const now = Date.now();
     const recentAttempts = (callReviewAttemptsByOwner.get(ownerId) ?? []).filter(
       (attempt) => now - attempt < CALL_REVIEW_RATE_WINDOW_MS,
@@ -727,6 +757,7 @@ router.post(
       const review = await analyzeCallRecordingWithSIE({
         audio,
         format,
+        apiKey,
       });
       const [saved] = await db
         .insert(aiCompanionCallReviews)

@@ -4,30 +4,12 @@ import {
   ReceiveTelegramWebhookBody,
   ReceiveTelegramWebhookHeader,
   ReceiveTelegramWebhookResponse,
-  type TelegramWebhookUpdate,
 } from "@workspace/api-zod";
 import { db, socialInquiries, telegramConnections } from "@workspace/db";
 import { hashTelegramWebhookSecret } from "../services/telegram-integration";
+import { extractTelegramInquiry } from "../services/telegram-webhook";
 
 const router = Router();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function telegramSenderLabel(from: unknown): string | null {
-  if (!isRecord(from) || from.is_bot === true) {
-    return null;
-  }
-  if (typeof from.username === "string" && from.username.trim()) {
-    return `@${from.username.trim()}`.slice(0, 200);
-  }
-  const name = [from.first_name, from.last_name]
-    .filter((part): part is string => typeof part === "string" && !!part.trim())
-    .map((part) => part.trim())
-    .join(" ");
-  return name ? name.slice(0, 200) : null;
-}
 
 router.post("/", async (req, res): Promise<void> => {
   const header = ReceiveTelegramWebhookHeader.safeParse({
@@ -69,40 +51,11 @@ router.post("/", async (req, res): Promise<void> => {
     return;
   }
 
-  const update = parsed.data as TelegramWebhookUpdate;
-  const message = update.message;
-  if (!isRecord(message) || !isRecord(message.chat)) {
-    res.json(ReceiveTelegramWebhookResponse.parse({ accepted: true }));
-    return;
-  }
-
-  const updateId = update.update_id;
-  const chatId = message.chat.id;
-  const messageId = message.message_id;
-  if (
-    typeof updateId !== "number" ||
-    !Number.isSafeInteger(updateId) ||
-    typeof chatId !== "number" ||
-    !Number.isSafeInteger(chatId) ||
-    typeof messageId !== "number" ||
-    !Number.isSafeInteger(messageId)
-  ) {
-    res.json(ReceiveTelegramWebhookResponse.parse({ accepted: true }));
-    return;
-  }
-  if (isRecord(message.from) && message.from.is_bot === true) {
-    res.json(ReceiveTelegramWebhookResponse.parse({ accepted: true }));
-    return;
-  }
-
-  const rawText =
-    typeof message.text === "string"
-      ? message.text
-      : typeof message.caption === "string"
-        ? message.caption
-        : "";
-  const messageText = rawText.trim();
-  if (!messageText || messageText.length > 12_000) {
+  const inquiry = extractTelegramInquiry(
+    parsed.data,
+    connection.telegramBotId,
+  );
+  if (!inquiry) {
     res.json(ReceiveTelegramWebhookResponse.parse({ accepted: true }));
     return;
   }
@@ -113,14 +66,14 @@ router.post("/", async (req, res): Promise<void> => {
       ownerId: connection.ownerId,
       channel: "telegram",
       sourceMode: "telegram",
-      externalEventId: `${connection.telegramBotId}:${updateId}`,
-      senderLabel: telegramSenderLabel(message.from),
-      messageText,
+      externalEventId: inquiry.eventId,
+      senderLabel: inquiry.senderLabel,
+      messageText: inquiry.messageText,
     })
     .onConflictDoNothing();
 
   req.log.info(
-    { connectionId: connection.id, messageId },
+    { connectionId: connection.id, messageId: inquiry.messageId },
     "Telegram message captured for owner review",
   );
   res.json(ReceiveTelegramWebhookResponse.parse({ accepted: true }));

@@ -20,6 +20,8 @@ import {
 } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { normalizeWhatsAppPhoneNumber } from "./invoice-followup-reminders";
+import { getAIMasterEnabled } from "./invoice-followup-settings";
+import { getOwnerCredential } from "./owner-api-vault";
 import {
   AiCompanionSIEError,
 } from "./ai-companion-sie";
@@ -43,9 +45,31 @@ type BusinessWhatsAppConfig = {
   followupTemplate: string;
 };
 
-function readWhatsAppConfig() {
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim() ?? "";
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() ?? "";
+async function readWhatsAppConfig(ownerId: string) {
+  let credentials: { accessToken: string; phoneNumberId: string } | null = null;
+  const saved = await getOwnerCredential(ownerId, "whatsapp");
+  if (saved) {
+    try {
+      const parsed: unknown = JSON.parse(saved);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "accessToken" in parsed &&
+        typeof parsed.accessToken === "string" &&
+        "phoneNumberId" in parsed &&
+        typeof parsed.phoneNumberId === "string"
+      ) {
+        credentials = {
+          accessToken: parsed.accessToken.trim(),
+          phoneNumberId: parsed.phoneNumberId.trim(),
+        };
+      }
+    } catch {
+      credentials = null;
+    }
+  }
+  const accessToken = credentials?.accessToken ?? "";
+  const phoneNumberId = credentials?.phoneNumberId ?? "";
   const reportTemplate =
     process.env.WHATSAPP_BUSINESS_REPORT_TEMPLATE_NAME?.trim() ?? "";
   const reminderTemplate =
@@ -84,8 +108,8 @@ function readWhatsAppConfig() {
   };
 }
 
-export function getBusinessWhatsAppReadiness() {
-  const { config, missing } = readWhatsAppConfig();
+export async function getBusinessWhatsAppReadiness(ownerId: string) {
+  const { config, missing } = await readWhatsAppConfig(ownerId);
   const dailyReady =
     config !== null &&
     Boolean(config.reportTemplate) &&
@@ -103,11 +127,12 @@ export function getBusinessWhatsAppReadiness() {
 }
 
 async function sendTemplate(
+  ownerId: string,
   templateName: string,
   phone: string,
   parameters: string[],
 ): Promise<string> {
-  const { config } = readWhatsAppConfig();
+  const { config } = await readWhatsAppConfig(ownerId);
   if (!config) {
     throw new Error("WhatsApp credentials or approved templates are missing.");
   }
@@ -156,14 +181,15 @@ async function sendTemplate(
 }
 
 export async function sendBusinessReportFollowup(
+  ownerId: string,
   manager: { name: string; phone: string; replyCode: string },
   question: string,
 ): Promise<string> {
-  const { config } = readWhatsAppConfig();
-  if (!config || !getBusinessWhatsAppReadiness().followupReady) {
+  const { config } = await readWhatsAppConfig(ownerId);
+  if (!config || !(await getBusinessWhatsAppReadiness(ownerId)).followupReady) {
     throw new Error("WhatsApp follow-up setup is not ready.");
   }
-  return sendTemplate(config.followupTemplate, manager.phone, [
+  return sendTemplate(ownerId, config.followupTemplate, manager.phone, [
     manager.name,
     `#${manager.replyCode}`,
     question,
@@ -292,8 +318,8 @@ async function ensureTodayReports(now: Date): Promise<void> {
         eq(businessManagers.whatsappConsentConfirmed, true),
       ),
     );
-  const { dailyReady } = getBusinessWhatsAppReadiness();
   for (const manager of managers) {
+    const { dailyReady } = await getBusinessWhatsAppReadiness(manager.ownerId);
     const alreadyMissed = scheduledAt.getTime() <= now.getTime();
     await db
       .insert(businessDailyReports)
@@ -360,39 +386,6 @@ async function claimReportRequests(now: Date) {
 }
 
 async function sendDailyRequests(now: Date): Promise<void> {
-  const { config } = readWhatsAppConfig();
-  if (!getBusinessWhatsAppReadiness().dailyReady || !config) {
-    await db
-      .update(businessDailyReports)
-      .set({
-        status: "awaiting_setup",
-        lastError: "WhatsApp setup is incomplete; no message was sent.",
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(businessDailyReports.status, "scheduled"),
-          gte(businessDailyReports.scheduledAt, now),
-        ),
-      );
-    await db
-      .update(businessDailyReports)
-      .set({
-        status: "failed",
-        lastError:
-          "WhatsApp setup was incomplete at 10:00 IST. No manager message was sent.",
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(businessDailyReports.status, "awaiting_setup"),
-          lte(businessDailyReports.scheduledAt, now),
-          isNull(businessDailyReports.requestSentAt),
-        ),
-      );
-    return;
-  }
-
   await db
     .update(businessDailyReports)
     .set({ status: "scheduled", lastError: null, updatedAt: now })
@@ -421,10 +414,30 @@ async function sendDailyRequests(now: Date): Promise<void> {
   const rows = await claimReportRequests(now);
   for (const { report, manager } of rows) {
     try {
-      const messageId = await sendTemplate(config.reportTemplate, manager.phone, [
-        manager.name,
-        `#${manager.replyCode}`,
-      ]);
+      const { config } = await readWhatsAppConfig(manager.ownerId);
+      const readiness = await getBusinessWhatsAppReadiness(manager.ownerId);
+      if (!config || !readiness.dailyReady) {
+        await db
+          .update(businessDailyReports)
+          .set({
+            status: "failed",
+            lastError: "WhatsApp setup was incomplete at 10:00 IST. No manager message was sent.",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(businessDailyReports.id, report.id),
+              eq(businessDailyReports.status, "sending"),
+            ),
+          );
+        continue;
+      }
+      const messageId = await sendTemplate(
+        manager.ownerId,
+        config.reportTemplate,
+        manager.phone,
+        [manager.name, `#${manager.replyCode}`],
+      );
       await db
         .update(businessDailyReports)
         .set({
@@ -464,7 +477,6 @@ async function sendDailyRequests(now: Date): Promise<void> {
 }
 
 async function sendDueReminders(now: Date): Promise<void> {
-  const { config } = readWhatsAppConfig();
   const rows = await db
     .select({
       report: businessDailyReports,
@@ -490,7 +502,9 @@ async function sendDueReminders(now: Date): Promise<void> {
     .limit(CLAIM_LIMIT);
 
   for (const { report, manager } of rows) {
-    if (!getBusinessWhatsAppReadiness().dailyReady || !config) {
+    const { config } = await readWhatsAppConfig(manager.ownerId);
+    const readiness = await getBusinessWhatsAppReadiness(manager.ownerId);
+    if (!readiness.dailyReady || !config) {
       await db
         .update(businessDailyReports)
         .set({
@@ -524,6 +538,7 @@ async function sendDueReminders(now: Date): Promise<void> {
 
     try {
       const messageId = await sendTemplate(
+        manager.ownerId,
         config.reminderTemplate,
         manager.phone,
         [manager.name, `#${manager.replyCode}`],
@@ -629,14 +644,34 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
       .from(businessSettings)
       .where(eq(businessSettings.ownerId, row.ownerId))
       .limit(1);
-    if (!settings?.aiAnalysisEnabled || !process.env.SIE_API_KEY) {
+    let aiMasterEnabled = false;
+    let apiKey: string | null = null;
+    try {
+      aiMasterEnabled = await getAIMasterEnabled(row.ownerId);
+      apiKey = await getOwnerCredential(row.ownerId, "sie");
+    } catch {
       await db
         .update(businessDailyReports)
         .set({
           status: "analysis_unavailable",
-          lastError: settings?.aiAnalysisEnabled
-            ? "SIE is not configured. The report is saved without an AI conclusion."
-            : "SIE report analysis is turned off. The report is saved without an AI conclusion.",
+          lastError:
+            "The business AI setting could not be checked. The report is saved without an AI conclusion.",
+          analysisStage: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(businessDailyReports.id, row.id));
+      continue;
+    }
+    if (!aiMasterEnabled || !settings?.aiAnalysisEnabled || !apiKey) {
+      await db
+        .update(businessDailyReports)
+        .set({
+          status: "analysis_unavailable",
+          lastError: !aiMasterEnabled
+            ? "Business AI is turned off. The report is saved without an AI conclusion."
+            : !settings?.aiAnalysisEnabled
+              ? "SIE report analysis is turned off. The report is saved without an AI conclusion."
+              : "Save your own SIE API key in Owner API settings. The report is saved without an AI conclusion.",
           analysisStage: null,
           updatedAt: new Date(),
         })
@@ -659,6 +694,7 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
           role: manager.role,
           question: row.ownerQuestion,
           reply: row.followupReplyText,
+          apiKey,
         });
         await db
           .update(businessDailyReports)
@@ -682,6 +718,7 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
         role: manager.role,
         reportText: row.reportText,
         financialFacts: facts,
+        apiKey,
       });
       await db
         .update(businessDailyReports)

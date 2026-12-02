@@ -35,8 +35,12 @@ import {
   useGetTelegramConnectionStatus,
   useConnectTelegramBot,
   useDisconnectTelegramBot,
+  useGetMetaSocialConnectionStatus,
+  useStartMetaSocialAuthorization,
+  useDisconnectMetaSocialAccounts,
   getListSocialInquiriesQueryKey,
   getGetTelegramConnectionStatusQueryKey,
+  getGetMetaSocialConnectionStatusQueryKey,
   getGetInvoiceFollowupDashboardQueryKey,
   getGetInvoiceFollowupInvoiceQueryKey,
   getGetInvoiceFollowupSIESettingQueryKey,
@@ -56,6 +60,7 @@ import {
   type SocialInquiryInput,
   type SocialInquiryReviewInput,
   type TelegramConnectionStatus,
+  type MetaSocialConnectionStatus,
   type WhatsAppPairingCode,
 } from '@workspace/api-client-react';
 import {
@@ -69,15 +74,19 @@ import {
   Route, Switch, Link, Redirect, useLocation, Router as WouterRouter,
 } from 'wouter';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { PwaInstallButton } from '@/components/PwaInstallButton';
+import { BusinessHub } from '@/components/BusinessHub';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import NotFound from '@/pages/not-found';
 import CallSchedulePage from '@/pages/CallSchedulePage';
 import WelcomeMessagesPage from '@/pages/WelcomeMessagesPage';
 import CompanionPage from '@/pages/CompanionPage';
 import BusinessPage from '@/pages/BusinessPage';
+import { OwnerApiSettingsPage } from '@/pages/OwnerApiSettingsPage';
 
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
@@ -174,24 +183,20 @@ function Landing() {
       <Brand />
       <nav className="flex items-center gap-3"><Link href="/sign-in" data-testid="link-sign-in" className="hidden px-3 py-2 text-sm font-semibold text-[#43665c] sm:block">Sign in</Link><ButtonLink href="/sign-up" testId="link-get-started">Get started <ArrowRight size={16} /></ButtonLink></nav>
     </header>
-    <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-9 md:grid-cols-[1.02fr_.98fr] md:px-10 md:pb-24 md:pt-16">
+    <section className="mx-auto max-w-7xl px-5 pb-14 pt-7 md:px-10 md:pb-20 md:pt-10">
+      <div className="page-enter mb-7 text-center">
+        <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#d9d3c3] bg-[#fbfaf5] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-[#547369]"><span className="h-2 w-2 rounded-full bg-[#ec896e]" /> One workspace for business</p>
+        <h1 className="font-display text-4xl font-extrabold tracking-[-.05em] md:text-6xl">Ai Money Maker</h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#61746b] md:text-base">Choose a department to open its tools. AI stays under the owner’s control, and each AI feature still needs its own approval.</p>
+      </div>
       <div className="page-enter">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#d9d3c3] bg-[#fbfaf5] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#547369]"><span className="h-2 w-2 rounded-full bg-[#ec896e]" /> A calmer way to follow up</div>
-        <h1 className="font-display max-w-2xl text-5xl font-extrabold leading-[1.03] tracking-[-.055em] md:text-[4.6rem]">The invoice is sent.<br /><span className="text-[#d66e53]">The follow-up?</span><br />Already handled.</h1>
-        <p className="mt-6 max-w-lg text-lg leading-8 text-[#61746b]">A practical desk for invoices and the busy days around them: follow-ups, SIE suggestions, monthly self-reports, bank-message summaries you review, and transcripts from calls you consent to upload.</p>
-        <div className="mt-8 flex flex-wrap items-center gap-3"><ButtonLink href="/sign-up" testId="link-start-workspace">Start your workspace <ArrowRight size={16} /></ButtonLink><Link href="/sign-in" data-testid="link-existing-account" className="px-3 py-2 text-sm font-semibold text-[#42675c]">I already have an account</Link></div>
-        <p className="mt-5 text-xs text-[#77877f]">Made for the owner who keeps the business moving.</p>
+        <BusinessHub publicMode />
       </div>
-      <div className="relative page-enter md:pl-4" style={{ animationDelay: '100ms' }}>
-        <div className="absolute -right-5 -top-8 h-52 w-52 rounded-full bg-[#e7c9a0]/40 blur-2xl" />
-        <div className="relative overflow-hidden rounded-[2rem] border border-[#ded7c8] bg-[#fbfaf5] p-4 shadow-[0_28px_80px_-35px_rgba(36,65,54,.32)] md:p-6">
-          <div className="flex items-center justify-between border-b border-[#ebe6da] pb-4"><div className="flex items-center gap-3"><Mark small /><div><p className="font-display text-sm font-bold">Example dashboard</p><p className="text-xs text-[#7c8982]">Illustrative workspace preview</p></div></div><span className="rounded-full bg-[#e8f0e8] px-3 py-1 text-[11px] font-semibold text-[#3a6d5c]">Preview</span></div>
-          <div className="grid grid-cols-2 gap-3 py-5"><div className="rounded-2xl bg-[#edf2e9] p-4"><p className="text-xs font-medium text-[#64786e]">To follow up</p><p className="mt-2 font-display text-3xl font-extrabold tracking-tight">₹1.84L</p><p className="mt-1 text-xs text-[#6a8074]">across 8 invoices</p></div><div className="rounded-2xl bg-[#f5e5da] p-4"><p className="text-xs font-medium text-[#88685b]">Reminders queued</p><p className="mt-2 font-display text-3xl font-extrabold tracking-tight">03</p><p className="mt-1 text-xs text-[#8c7163]">on dates you chose</p></div></div>
-          <div className="space-y-2"><div className="mb-2 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-[.15em] text-[#79847b]">Recent invoices</p><span className="text-xs text-[#89928b]">View all</span></div>{[['Shree Ganesh Traders','INV-2406','₹42,480','Overdue'],['Mira Electricals','INV-2411','₹18,950','Reminder set'],['Pavan Packaging','INV-2414','₹9,800','Draft']].map((row, i) => <div key={row[1]} className="flex items-center justify-between rounded-xl px-3 py-3 transition-colors hover:bg-[#f3f0e6]"><div className="flex items-center gap-3"><span className={`flex h-9 w-9 items-center justify-center rounded-xl font-display text-xs font-bold ${i === 0 ? 'bg-[#f3d8cb] text-[#9e5a43]' : 'bg-[#e8eee5] text-[#3e6959]'}`}>{row[0].split(' ').slice(0, 2).map(x => x[0]).join('')}</span><div><p className="text-sm font-semibold">{row[0]}</p><p className="font-mono-ui text-[10px] text-[#89928b]">{row[1]}</p></div></div><div className="text-right"><p className="font-mono-ui text-xs font-medium">{row[2]}</p><p className="mt-1 text-[10px] text-[#7f8b83]">{row[3]}</p></div></div>)}</div>
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#e5dfd1] bg-[#f8f5ed] px-3 py-2.5 text-xs text-[#68796f]"><ShieldCheck size={15} className="text-[#3f7866]" /> Your reminders only go out when you schedule them.</div>
-        </div>
-        <div className="absolute -bottom-5 -left-3 hidden rounded-2xl border border-[#e1dacb] bg-[#fffdf7] p-3 shadow-lg md:flex md:items-center md:gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e5da] text-[#b45e43]"><Bell size={16} /></span><div><p className="text-xs font-bold">A little nudge, on your terms.</p><p className="text-[10px] text-[#75837b]">You choose the date and time.</p></div></div>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <ButtonLink href="/sign-up" testId="link-start-workspace">Start your workspace <ArrowRight size={16} /></ButtonLink>
+        <Link href="/sign-in" data-testid="link-existing-account" className="px-3 py-2 text-sm font-semibold text-[#42675c]">I already have an account</Link>
       </div>
+      <p className="business-hub-disclaimer mt-4 text-center text-xs text-[#77877f]">Department links on this public page open after sign-in. Manual invoice entry remains available when AI is off.</p>
     </section>
     <section className="border-y border-[#e2ddcf] bg-[#eeece1]"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-2 md:px-10 md:py-16 xl:grid-cols-4">
       {[['01','Catch it where it lands','Paper, a phone call, a WhatsApp note. Manual entry stays simple; pasted text can offer a first pass.'],['02','Check before it counts','Suggestions stay editable. You review every field before approving an invoice.'],['03','Follow up on your terms','Schedule a reminder only when you want one. Sends pause until WhatsApp setup is ready.'],['04','Make room for your day','Opt-in AI ideas, self-reported monthly tracking, bank reviews, and transcripts from recordings you consent to upload.']].map(([n,title,copy])=><article key={n} className="grid grid-cols-[42px_1fr] gap-4"><span className="font-mono-ui text-sm text-[#d37055]">{n} /</span><div><h2 className="font-display text-lg font-bold">{title}</h2><p className="mt-2 max-w-sm text-sm leading-6 text-[#68786f]">{copy}</p></div></article>)}
@@ -202,12 +207,16 @@ function Landing() {
 }
 
 function ClerkPage({ mode }: { mode: 'in' | 'up' }) {
+  const requestedRedirect = new URLSearchParams(window.location.search).get('redirect_url');
+  const redirectTarget = requestedRedirect?.startsWith('/') && !requestedRedirect.startsWith('//')
+    ? `${basePath}${requestedRedirect}`
+    : `${basePath}/dashboard`;
   return <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#e9eee5] px-4 py-12">
     <div className="absolute left-[-10%] top-[-20%] h-[55vw] w-[55vw] rounded-full bg-[#f2d9c5]/60 blur-3xl" />
     <div className="absolute bottom-[-30%] right-[-5%] h-[50vw] w-[50vw] rounded-full bg-[#cadbd0]/75 blur-3xl" />
     <div className="relative z-10 w-full max-w-[480px]"><div className="mb-7 flex justify-center"><Brand /></div>
       <div className="mb-5 text-center"><p className="font-mono-ui text-[10px] uppercase tracking-[.24em] text-[#c2694f]">A desk for your next step</p><h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight">{mode === 'in' ? 'Welcome back to your desk.' : 'Make follow-up feel lighter.'}</h1></div>
-      {mode === 'in' ? <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /> : <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />}
+      {mode === 'in' ? <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={redirectTarget} /> : <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={`${basePath}/dashboard`} />}
       <Link href="/" data-testid="link-auth-home" className="mt-5 block text-center text-xs font-medium text-[#63766c]">Back to the overview</Link>
     </div>
   </div>;
@@ -220,6 +229,8 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useUser();
   const { signOut } = useClerk();
+  const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
+  const aiSettingQuery = useGetInvoiceFollowupSIESetting({ query: { queryKey: aiSettingKey, refetchInterval: 1000 } });
   const nav = [
     { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
     { href: '/business', label: 'Business', icon: Building2 },
@@ -228,6 +239,7 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
     { href: '/welcome-messages', label: 'Welcome messages', icon: MessageCircle },
     { href: '/social-inquiries', label: 'Social inquiries', icon: MessageSquareText },
     { href: '/companion', label: 'AI Companion', icon: Sparkles },
+    { href: '/owner/api-settings', label: 'API & keys', icon: ShieldCheck },
     { href: '/settings', label: 'Settings', icon: Settings2 },
   ];
   return <div className="min-h-[100dvh] bg-[#f7f5ee] text-[#193e35] md:flex">
@@ -242,7 +254,14 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
       <header className="sticky top-0 z-20 flex h-[66px] items-center justify-between border-b border-[#e4dfd3] bg-[#f7f5ee]/95 px-4 backdrop-blur md:px-9">
         <div className="flex items-center gap-3 md:hidden"><button onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu" className="rounded-lg p-2 text-[#315b4f]"><Menu size={19} /></button><Brand /></div>
         <div className="hidden text-xs text-[#839087] md:block">Owner desk <span className="mx-2 text-[#c7c2b6]">/</span><span className="font-semibold text-[#49655c]">{nav.find(n => n.href === active)?.label || 'Invoices'}</span></div>
-        <div className="ml-auto flex items-center gap-3"><span className="hidden items-center gap-2 text-xs text-[#738278] sm:flex"><span className="h-2 w-2 rounded-full bg-[#6e9c7c]" /> Your workspace is private</span><Link href="/invoices/new" data-testid="button-header-add-invoice" className="flex items-center gap-2 rounded-xl bg-[#286252] px-3.5 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]"><Plus size={15} /><span className="hidden sm:inline">Add invoice</span><span className="sm:hidden">Add</span></Link></div>
+        <div className="ml-auto flex items-center gap-3">
+          <Link href="/dashboard" data-testid="link-global-ai-status" aria-label="Open Owner dashboard to manage business AI" className={`inline-flex items-center gap-1 rounded-full border bg-[#fbfaf5] px-2.5 py-2 text-[9px] font-bold sm:gap-1.5 sm:px-3 sm:text-[10px] ${aiSettingQuery.data?.enabled ? "border-[#8ab592] text-[#33784a] shadow-[0_0_12px_rgba(68,150,87,.28)]" : "border-[#df9a90] text-[#ae4036]"}`}>
+            <Sparkles size={13} className={aiSettingQuery.data?.enabled ? "text-[#2f9d4d] drop-shadow-[0_0_5px_rgba(47,157,77,.65)]" : "text-[#cc4035]"} />
+            AI {aiSettingQuery.isLoading ? "…" : aiSettingQuery.isError ? "?" : aiSettingQuery.data?.enabled ? "ON" : "OFF"}
+          </Link>
+          <span className="hidden items-center gap-2 text-xs text-[#738278] lg:flex"><span className="h-2 w-2 rounded-full bg-[#6e9c7c]" /> Your workspace is private</span>
+          <Link href="/invoices/new" data-testid="button-header-add-invoice" className="flex items-center gap-2 rounded-xl bg-[#286252] px-3.5 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]"><Plus size={15} /><span className="hidden sm:inline">Add invoice</span><span className="sm:hidden">Add</span></Link>
+        </div>
       </header>
       {menuOpen && <nav className="absolute z-30 w-full border-b border-[#ded8cb] bg-[#fbfaf5] p-3 shadow-lg md:hidden">{nav.map(i => <Link href={i.href} key={i.href} data-testid={`mobile-nav-${i.label.toLowerCase()}`} onClick={() => setMenuOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold">{i.label}</Link>)}</nav>}
       <main className="mx-auto max-w-[1440px] px-4 py-7 md:px-9 md:py-9">{children}</main>
@@ -278,10 +297,66 @@ function Dashboard() {
   const query = useGetInvoiceFollowupDashboard();
   const dash = query.data;
   const t = dash?.totals;
+  const { user } = useUser();
+  const client = useQueryClient();
+  const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
+  const aiSettingQuery = useGetInvoiceFollowupSIESetting({ query: { queryKey: aiSettingKey, refetchInterval: 1000 } });
+  const updateAISetting = useUpdateInvoiceFollowupSIESetting();
+  const [aiSettingError, setAISettingError] = useState('');
+  const [aiPinDialogOpen, setAiPinDialogOpen] = useState(false);
+  const [aiPin, setAiPin] = useState('');
   const { data: whatsapp } = useGetInvoiceFollowupWhatsAppStatus({ query: { queryKey: getGetInvoiceFollowupWhatsAppStatusQueryKey() } });
   const isLoading = query.isLoading;
-  return <AppShell active="/dashboard"><div className="page-enter">
+  const aiEnabled = aiSettingQuery.data?.enabled ?? false;
+  const toggleAI = (enable: boolean) => {
+    setAISettingError('');
+    if (enable) {
+      if (!aiSettingQuery.data?.apiKeyConfigured || !aiSettingQuery.data.pinConfigured) {
+        setAISettingError('Save your SIE key and a separate AI PIN under API settings first.');
+        return;
+      }
+      setAiPinDialogOpen(true);
+      return;
+    }
+    updateAISetting.mutate(
+      { data: { enabled: false } },
+      {
+        onSuccess: (setting) => client.setQueryData(aiSettingKey, setting),
+        onError: (error) => setAISettingError(apiErrorMessage(error) ?? 'The business AI setting could not be saved.'),
+      },
+    );
+  };
+  const activateAI = () => {
+    if (!/^\d{4,8}$/.test(aiPin)) {
+      setAISettingError('Enter your 4–8 digit AI PIN.');
+      return;
+    }
+    setAISettingError('');
+    updateAISetting.mutate(
+      { data: { enabled: true, pin: aiPin } },
+      {
+        onSuccess: (setting) => {
+          client.setQueryData(aiSettingKey, setting);
+          setAiPin('');
+          setAiPinDialogOpen(false);
+        },
+        onError: (error) => setAISettingError(apiErrorMessage(error) ?? 'The AI PIN could not be verified.'),
+      },
+    );
+  };
+  return <>
+  <AppShell active="/dashboard"><div className="page-enter">
     <PageHeading eyebrow="Tuesday, your desk is ready" title="Good work starts with a clear view."><span className="inline-flex items-center gap-2 rounded-xl border border-[#e3ded2] bg-[#fbfaf5] px-3 py-2 text-xs text-[#708077]"><CalendarDays size={14} />{new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></PageHeading>
+    <BusinessHub
+      active="owner"
+      aiEnabled={aiEnabled}
+      aiEnabledUntil={aiSettingQuery.data?.enabledUntil}
+      aiTotalUsageSeconds={aiSettingQuery.data?.totalUsageSeconds}
+      aiModels={aiSettingQuery.data?.models}
+      aiPending={aiSettingQuery.isLoading || aiSettingQuery.isError || updateAISetting.isPending}
+      aiError={aiSettingError || (aiSettingQuery.isError ? 'AI status could not load. Refresh to try again.' : undefined)}
+      onToggleAI={aiSettingQuery.isError ? undefined : toggleAI}
+    />
     {isLoading ? <LoadingState /> : query.isError ? <QueryError retry={() => query.refetch()} /> : <div className="space-y-6">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Outstanding" value={money(t?.outstandingAmount)} caption="Approved, not marked paid" icon={WalletCards} accent testId="metric-outstanding" />
@@ -300,7 +375,34 @@ function Dashboard() {
       </section>
       <p className="text-[11px] leading-5 text-[#89938a]">Payment status is recorded as reported by you. No payment verification, GST filing, or calls are performed here.</p>
     </div>}
-  </div></AppShell>;
+  </div></AppShell>
+  <Dialog open={aiPinDialogOpen} onOpenChange={(open) => { if (!open) setAiPin(''); setAiPinDialogOpen(open); }}>
+    <DialogContent className="border-[#ded8cc] bg-[#fbfaf5] text-[#193e35] sm:max-w-sm">
+      <DialogHeader>
+        <DialogTitle className="font-display">Enter your AI PIN</DialogTitle>
+        <DialogDescription className="text-[#718077]">AI access lasts up to 2 minutes. A 3-minute hard stop is the backup cutoff. It turns off automatically.</DialogDescription>
+      </DialogHeader>
+      <input
+        aria-label="AI activation PIN"
+        data-testid="input-ai-activation-pin"
+        type="password"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={8}
+        value={aiPin}
+        onChange={(event) => setAiPin(event.target.value.replace(/\D/g, "").slice(0, 8))}
+        onKeyDown={(event) => { if (event.key === "Enter") activateAI(); }}
+        className="rounded-xl border border-[#ded8cc] bg-white px-3 py-3 text-center font-mono-ui text-lg tracking-[.4em]"
+        placeholder="••••"
+      />
+      {aiSettingError && <p role="alert" className="text-center text-xs text-[#a04c3b]">{aiSettingError}</p>}
+      <DialogFooter>
+        <button type="button" onClick={() => setAiPinDialogOpen(false)} className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#557268]">Cancel</button>
+        <button type="button" onClick={activateAI} disabled={updateAISetting.isPending || aiPin.length < 4} data-testid="button-confirm-ai-pin" className="rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{updateAISetting.isPending ? "Checking…" : "Turn AI on"}</button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+  </>;
 }
 
 function InvoiceListPage() {
@@ -346,7 +448,6 @@ function CapturePage() {
   const [error, setError] = useState('');
   const [extractError, setExtractError] = useState('');
   const [documentError, setDocumentError] = useState('');
-  const [sieSettingError, setSieSettingError] = useState('');
   const [documentFile, setDocumentFile] = useState<File | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioTranscript, setAudioTranscript] = useState('');
@@ -360,26 +461,8 @@ function CapturePage() {
   const sieSetting = useGetInvoiceFollowupSIESetting({
     query: { queryKey: sieSettingQueryKey },
   });
-  const updateSIESetting = useUpdateInvoiceFollowupSIESetting();
   const qc = useQueryClient();
   const sieEnabled = sieSetting.data?.enabled ?? false;
-  const extractionBusy = extractAudio.isPending || extractDocument.isPending || extract.isPending;
-  const sieToggleDisabled =
-    sieSetting.isLoading || sieSetting.isError || updateSIESetting.isPending || extractionBusy;
-  const toggleSIE = () => {
-    if (sieToggleDisabled || !sieSetting.data) return;
-    setSieSettingError('');
-    updateSIESetting.mutate(
-      { data: { enabled: !sieEnabled } },
-      {
-        onSuccess: setting => {
-          qc.setQueryData(sieSettingQueryKey, setting);
-        },
-        onError: error =>
-          setSieSettingError(apiErrorMessage(error) || 'Could not save the SIE setting. Try again.'),
-      },
-    );
-  };
   const sourceText = form.watch('sourceText');
   const sourceChannel = form.watch('sourceChannel');
   const startValues = (fields: InvoiceExtractResult['fields']) => {
@@ -396,7 +479,7 @@ function CapturePage() {
   };
   const handleExtract = () => {
     setExtractError('');
-    if (!sieEnabled) { setExtractError('SIE is off. Turn it on to use suggestions; manual entry is still available.'); return; }
+    if (!sieEnabled) { setExtractError('Business AI is off. Turn it on from the Owner dashboard to use suggestions; manual entry is still available.'); return; }
     if (!sourceText?.trim()) { setExtractError('Paste a note first, or enter the invoice manually below.'); return; }
     extract.mutate({ data: { sourceText, sourceChannel } }, {
       onSuccess: result => { startValues(result.fields); },
@@ -405,7 +488,7 @@ function CapturePage() {
   };
   const handleDocumentExtract = async () => {
     setDocumentError('');
-    if (!sieEnabled) { setDocumentError('SIE is off. Turn it on to read this file; manual entry is still available.'); return; }
+    if (!sieEnabled) { setDocumentError('Business AI is off. Turn it on from the Owner dashboard to read this file; manual entry is still available.'); return; }
     if (!documentFile) { setDocumentError('Choose an invoice image or PDF first.'); return; }
     if (documentFile.size > 5 * 1024 * 1024) { setDocumentError('Keep invoice files under 5 MB.'); return; }
     const supportedTypes: InvoiceDocumentUpload['contentType'][] = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -435,7 +518,7 @@ function CapturePage() {
   const handleAudioExtract = async () => {
     setAudioError('');
     setAudioTranscript('');
-    if (!sieEnabled) { setAudioError('SIE is off. Turn it on to transcribe audio; manual entry is still available.'); return; }
+    if (!sieEnabled) { setAudioError('Business AI is off. Turn it on from the Owner dashboard to transcribe audio; manual entry is still available.'); return; }
     if (!audioFile) { setAudioError('Choose a voice recording first.'); return; }
     if (audioFile.size > 5 * 1024 * 1024) { setAudioError('Keep audio recordings under 5 MB.'); return; }
     const supportedFormats = ['wav', 'mp3', 'ogg', 'flac', 'm4a', 'mp4', 'webm'] as const;
@@ -491,16 +574,15 @@ function CapturePage() {
     <PageHeading eyebrow="Capture, then review" title="A new invoice"><span className="rounded-full bg-[#e7eee5] px-3 py-1.5 text-[10px] font-bold text-[#4b725f]">Saved as a draft</span></PageHeading>
     {error && <ErrorNotice message={error} />}
     <div className="grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
-      <section className="order-2 rounded-2xl border border-[#e3ddd0] bg-[#fbfaf5] p-5 lg:order-2"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e7dc] text-[#b36549]"><Sparkles size={17} /></div><div><h2 className="font-display text-sm font-bold">Let SIE read the invoice</h2><p className="mt-1 text-xs leading-5 text-[#7b887e]">{sieEnabled ? 'Upload a photo or PDF, or paste a WhatsApp or phone note. SIE suggests fields for you to check.' : 'SIE is off. Manual invoice entry is still available.'}</p></div></div><div className="flex shrink-0 flex-col items-center gap-1"><button type="button" role="switch" aria-checked={sieEnabled} aria-label={sieEnabled ? 'Turn SIE off' : 'Turn SIE on'} onClick={toggleSIE} disabled={sieToggleDisabled} data-testid="toggle-sie" className={`relative h-7 w-12 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${sieEnabled ? 'bg-[#286252]' : 'bg-[#a5aaa1]'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${sieEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></button><span className="text-[9px] font-bold uppercase tracking-wide text-[#65776c]">{sieSetting.isLoading ? 'Loading' : sieSetting.isError ? 'Unavailable' : sieEnabled ? 'SIE on' : 'SIE off'}</span></div></div>
-        {sieSetting.isError && <p className="mt-3 text-[10px] text-[#a04c3b]" role="alert" data-testid="status-sie-setting">Could not load the SIE setting. Manual entry is still available.</p>}
-        {sieSettingError && <p className="mt-3 text-[10px] text-[#a04c3b]" role="alert" data-testid="status-sie-setting">{sieSettingError}</p>}
+      <section className="order-2 rounded-2xl border border-[#e3ddd0] bg-[#fbfaf5] p-5 lg:order-2"><div className="flex items-start justify-between gap-3"><div className="flex items-start gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e7dc] text-[#b36549]"><Sparkles size={17} /></div><div><h2 className="font-display text-sm font-bold">Business-wide AI</h2><p className="mt-1 text-xs leading-5 text-[#7b887e]">{sieEnabled ? 'AI is active. Each module still needs its own opt-in; SIE suggestions require owner review.' : 'AI is off. Manual invoice entry remains available.'}</p></div></div><span className={`flex shrink-0 items-center gap-1.5 text-[9px] font-bold uppercase ${sieEnabled ? 'text-[#347a4b]' : 'text-[#b54139]'}`}><span className={`h-2 w-2 rounded-full ${sieEnabled ? 'bg-[#39a858] shadow-[0_0_9px_rgba(57,168,88,.8)]' : 'bg-[#cf4a40]'}`} />{sieSetting.isLoading ? 'Loading' : sieSetting.isError ? 'Unavailable' : sieEnabled ? 'AI on' : 'AI off'}</span></div><Link href="/dashboard" data-testid="link-manage-ai-from-invoice" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#b15e43] underline underline-offset-2">Manage AI in Owner hub · PIN required to turn on <ArrowRight size={13} /></Link>
+        {sieSetting.isError && <p className="mt-3 text-[10px] text-[#a04c3b]" role="alert" data-testid="status-sie-setting">Could not load the business AI setting. Manual entry is still available.</p>}
         <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
           <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-document">Invoice photo or PDF</label>
           <Input id="invoice-document" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => { setDocumentFile(e.target.files?.[0] || null); setDocumentError(''); }} data-testid="input-invoice-document" className="h-auto min-h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#e8eee6] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#426d5d]" />
           {documentFile && <p className="mt-2 truncate text-[10px] text-[#68786f]" data-testid="text-selected-invoice-file">{documentFile.name}</p>}
           {documentError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-document-extraction">{documentError}</p>}
-          <button type="button" onClick={handleDocumentExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractDocument.isPending || !documentFile} data-testid="button-read-invoice" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractDocument.isPending ? 'Reading with SIE…' : sieEnabled ? 'Read invoice with SIE' : 'SIE is off'}</button>
-          <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The file is sent to SIE Serverless for reading and may use SIE credits. The original file is not saved here. Review every suggestion before saving.' : 'Turn SIE on to read this file. You can enter invoice details manually while it is off.'}</p>
+          <button type="button" onClick={handleDocumentExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractDocument.isPending || !documentFile} data-testid="button-read-invoice" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractDocument.isPending ? 'Reading with SIE…' : sieEnabled ? 'Read invoice with SIE' : 'Business AI is off'}</button>
+          <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The file is sent to SIE Serverless for reading and may use SIE credits. The original file is not saved here. Review every suggestion before saving.' : 'Turn business AI on from the Owner dashboard to read this file. Manual invoice entry stays available.'}</p>
         </div>
         <div className="mt-5 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3">
           <label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="invoice-audio">Phone recording or voice note</label>
@@ -508,15 +590,15 @@ function CapturePage() {
           {audioFile && <p className="mt-2 truncate text-[10px] text-[#68786f]" data-testid="text-selected-audio-file">{audioFile.name}</p>}
           {audioError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-audio-extraction">{audioError}</p>}
           {audioTranscript && <div className="mt-3 rounded-lg border border-[#dce5da] bg-[#fbfaf5] p-3" data-testid="panel-audio-transcript"><p className="text-[10px] font-bold uppercase tracking-wide text-[#567360]">Transcript · review before saving</p><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-[#52675a]" data-testid="text-audio-transcript">{audioTranscript}</p></div>}
-          <button type="button" onClick={handleAudioExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractAudio.isPending || !audioFile} data-testid="button-transcribe-invoice-audio" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractAudio.isPending ? 'Transcribing and suggesting…' : sieEnabled ? 'Transcribe and suggest fields' : 'SIE is off'}</button>
-          <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The recording is sent to SIE for transcription and field suggestions and is not saved. Only the transcript may be saved with your reviewed draft. This never places a call.' : 'Turn SIE on to transcribe this recording. The audio is not saved, and manual entry remains available.'}</p>
+          <button type="button" onClick={handleAudioExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extractAudio.isPending || !audioFile} data-testid="button-transcribe-invoice-audio" className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144] disabled:opacity-50"><FileText size={14} />{extractAudio.isPending ? 'Transcribing and suggesting…' : sieEnabled ? 'Transcribe and suggest fields' : 'Business AI is off'}</button>
+          <p className="mt-3 text-[10px] leading-4 text-[#849087]">{sieEnabled ? 'The recording is sent to SIE for transcription and field suggestions and is not saved. Only the transcript may be saved with your reviewed draft. This never places a call.' : 'Turn business AI on from the Owner dashboard to transcribe this recording. The audio is not saved, and manual entry remains available.'}</p>
         </div>
         {audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Transcript and invoice note</label><Textarea id="source-note" value={sourceText} onChange={e => form.setValue('sourceText', e.target.value)} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
         {!audioTranscript && <div className="mt-5"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-note">Invoice note or message</label><Textarea id="source-note" value={sourceText} onChange={e => form.setValue('sourceText', e.target.value)} data-testid="input-source-note" placeholder={'Example: Mira Electricals, INV-2411, due 30 Jun, total ₹18,950'} className="min-h-36 resize-y rounded-xl border-[#e0dbcf] bg-[#fffdf8] text-sm leading-6 placeholder:text-[#a1a89e]" /></div>}
         <div className="mt-4"><label className="mb-2 block text-xs font-semibold text-[#50685d]" htmlFor="source-channel">Where did it arrive?</label><select id="source-channel" value={sourceChannel} onChange={e => form.setValue('sourceChannel', e.target.value as InvoiceFormValues['sourceChannel'])} data-testid="select-source-channel" className="h-11 w-full rounded-xl border border-[#e0dbcf] bg-[#fffdf8] px-3 text-sm text-[#355a4f]"><option value="manual">Manual entry</option><option value="paper">Paper invoice</option><option value="whatsapp">WhatsApp</option><option value="phone">Phone call</option></select></div>
         {extractError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert">{extractError}</p>}
-        <button type="button" onClick={handleExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extract.isPending} data-testid="button-suggest-fields" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d7d0c3] px-4 py-2.5 text-xs font-bold text-[#426d5d] hover:bg-[#f2f0e8] disabled:opacity-50"><Sparkles size={14} />{extract.isPending ? 'Reading your note…' : sieEnabled ? 'Suggest fields from note' : 'SIE is off'}</button>
-        <p className="mt-3 text-[10px] leading-4 text-[#92988f]">{sieEnabled ? 'Pasted notes are also sent to SIE for extraction and may use credits. Suggestions can be incomplete or wrong; review and edit every field before saving.' : 'Turn SIE on to extract suggestions from this note. Manual entry remains available.'}</p>
+        <button type="button" onClick={handleExtract} disabled={!sieEnabled || sieSetting.isLoading || sieSetting.isError || extract.isPending} data-testid="button-suggest-fields" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d7d0c3] px-4 py-2.5 text-xs font-bold text-[#426d5d] hover:bg-[#f2f0e8] disabled:opacity-50"><Sparkles size={14} />{extract.isPending ? 'Reading your note…' : sieEnabled ? 'Suggest fields from note' : 'Business AI is off'}</button>
+        <p className="mt-3 text-[10px] leading-4 text-[#92988f]">{sieEnabled ? 'Pasted notes are sent to SIE for extraction and may use credits. Suggestions can be incomplete or wrong; review and edit every field before saving.' : 'Turn business AI on from the Owner dashboard to extract suggestions. Manual entry remains available.'}</p>
       </section>
       <section className="order-1 rounded-2xl border border-[#e3ddd0] bg-[#fbfaf5] p-5 md:p-6 lg:order-1">
         <div className="mb-5"><h2 className="font-display text-base font-bold">Invoice details</h2><p className="mt-1 text-xs text-[#7b887e]">Start with the essentials. Everything can be corrected before approval.</p></div>
@@ -737,7 +819,7 @@ const telegramConnectSchema = z.object({
 });
 type TelegramConnectValues = z.infer<typeof telegramConnectSchema>;
 const telegramDisconnectSchema = z.object({
-  botToken: z.string().min(20, 'Enter the connected bot token.').max(512),
+  botToken: z.string().max(512).optional(),
 });
 type TelegramDisconnectValues = z.infer<typeof telegramDisconnectSchema>;
 
@@ -757,6 +839,10 @@ const channelIcon: Record<SocialInquiryChannel, ElementType> = {
 
 function SocialInquiriesPage() {
   const queryClient = useQueryClient();
+  const { user } = useUser();
+  const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
+  const aiSettingQuery = useGetInvoiceFollowupSIESetting({ query: { queryKey: aiSettingKey } });
+  const aiEnabled = aiSettingQuery.data?.enabled ?? false;
   const listQuery = useListSocialInquiries({ query: { queryKey: getListSocialInquiriesQueryKey(), refetchInterval: 15000 } });
   const createInquiry = useCreateSocialInquiry();
   const analyzeInquiry = useAnalyzeSocialInquiry();
@@ -764,8 +850,13 @@ function SocialInquiriesPage() {
   const telegramStatusQuery = useGetTelegramConnectionStatus({
     query: { queryKey: getGetTelegramConnectionStatusQueryKey() },
   });
+  const metaStatusQuery = useGetMetaSocialConnectionStatus({
+    query: { queryKey: getGetMetaSocialConnectionStatusQueryKey() },
+  });
   const connectTelegram = useConnectTelegramBot();
   const disconnectTelegram = useDisconnectTelegramBot();
+  const startMetaAuthorization = useStartMetaSocialAuthorization();
+  const disconnectMetaAccounts = useDisconnectMetaSocialAccounts();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [captureMode, setCaptureMode] = useState<'manual' | 'demo'>('manual');
@@ -774,6 +865,8 @@ function SocialInquiriesPage() {
   const [consentEvidence, setConsentEvidence] = useState('');
   const [actionError, setActionError] = useState('');
   const [telegramError, setTelegramError] = useState('');
+  const [metaError, setMetaError] = useState('');
+  const [metaNotice, setMetaNotice] = useState('');
   const telegramForm = useForm<TelegramConnectValues>({
     resolver: zodResolver(telegramConnectSchema),
     defaultValues: { botToken: '', confirmWebhookReplacement: false },
@@ -783,6 +876,7 @@ function SocialInquiriesPage() {
     defaultValues: { botToken: '' },
   });
   const telegramStatus = telegramStatusQuery.data;
+  const metaStatus = metaStatusQuery.data;
   const form = useForm<SocialCaptureValues>({
     resolver: zodResolver(socialCaptureSchema),
     defaultValues: { channel: 'whatsapp', senderLabel: '', sourceUrl: '', externalEventId: '', messageText: '' },
@@ -798,6 +892,38 @@ function SocialInquiriesPage() {
     }
     queryClient.invalidateQueries({ queryKey: getGetTelegramConnectionStatusQueryKey() });
   };
+  const refreshMetaStatus = (status?: MetaSocialConnectionStatus) => {
+    if (status) {
+      queryClient.setQueryData(getGetMetaSocialConnectionStatusQueryKey(), status);
+    }
+    queryClient.invalidateQueries({ queryKey: getGetMetaSocialConnectionStatusQueryKey() });
+  };
+  const connectMetaAccounts = () => {
+    setMetaError('');
+    startMetaAuthorization.mutate(undefined, {
+      onSuccess: result => window.location.assign(result.authorizationUrl),
+      onError: () => setMetaError('Meta could not start account linking. Check the app setup and try again.'),
+    });
+  };
+  const disconnectMeta = () => {
+    if (!window.confirm('Stop capturing messages from all connected Instagram and WhatsApp business accounts?')) return;
+    setMetaError('');
+    disconnectMetaAccounts.mutate(undefined, {
+      onSuccess: status => refreshMetaStatus(status),
+      onError: () => setMetaError('Meta accounts could not be disconnected. Try again.'),
+    });
+  };
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get('meta');
+    if (result === 'connected') setMetaNotice('Meta business accounts are connected. New messages will appear here for your review.');
+    if (result === 'no-assets') setMetaNotice('No eligible Instagram professional accounts or WhatsApp business numbers were found.');
+    if (result === 'failed') setMetaNotice('Meta account linking did not finish. Check the setup and try again.');
+    if (result) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('meta');
+      window.history.replaceState({}, '', url);
+    }
+  }, []);
   const submitTelegramConnection = (values: TelegramConnectValues) => {
     setTelegramError('');
     connectTelegram.mutate({
@@ -814,9 +940,9 @@ function SocialInquiriesPage() {
       onSettled: () => telegramForm.setValue('botToken', ''),
     });
   };
-  const disconnectTelegramBot = (botToken: string) => {
+  const disconnectTelegramBot = (botToken?: string) => {
     setTelegramError('');
-    disconnectTelegram.mutate({ data: { botToken: botToken.trim() } }, {
+    disconnectTelegram.mutate({ data: botToken?.trim() ? { botToken: botToken.trim() } : {} }, {
       onSuccess: status => {
         refreshTelegramStatus(status);
         telegramDisconnectForm.reset({ botToken: '' });
@@ -894,11 +1020,17 @@ function SocialInquiriesPage() {
 
   return <AppShell active="/social-inquiries">
     <div className="page-enter">
-      <PageHeading eyebrow="Messages, gathered in one place" title="Social inquiries">
-        <button onClick={() => { setCaptureMode('manual'); setCaptureOpen(value => !value); }} data-testid="button-capture-inquiry" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-sm font-bold text-[#fbf7ec] hover:bg-[#1e5144]">
-          <Plus size={16} /> Capture a message
-        </button>
+      <PageHeading eyebrow="Marketing · customer message review" title="Social inquiries">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/welcome-messages" data-testid="link-marketing-welcome-messages" className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d8d2c4] bg-[#fbfaf5] px-4 py-2.5 text-xs font-bold text-[#42675c]">
+            Welcome messages <ArrowRight size={14} />
+          </Link>
+          <button onClick={() => { setCaptureMode('manual'); setCaptureOpen(value => !value); }} data-testid="button-capture-inquiry" className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-sm font-bold text-[#fbf7ec] hover:bg-[#1e5144]">
+            <Plus size={16} /> Capture a message
+          </button>
+        </div>
       </PageHeading>
+      {!aiSettingQuery.isLoading && aiSettingQuery.data?.enabled === false && <div role="status" className="mb-5 rounded-xl border border-[#ead9c6] bg-[#fbf3e8] px-4 py-3 text-xs leading-5 text-[#806d5d]">Business AI is off. Message capture and owner review still work; SIE suggestions are paused. Turn AI on from the Owner dashboard.</div>}
       <div className="mb-6 grid gap-3 md:grid-cols-[1.3fr_.7fr]">
         <section className="flex items-start gap-3 rounded-2xl border border-[#d9e0d5] bg-[#edf2e9] p-4" data-testid="notice-social-connection-status">
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#dce8dc] text-[#477260]"><ShieldCheck size={17} /></span>
@@ -907,7 +1039,7 @@ function SocialInquiriesPage() {
             <p className="mt-1 text-xs leading-5 text-[#66796d]" data-testid="status-telegram-connection">
               {telegramStatusQuery.isLoading ? 'Checking Telegram setup…' :
                 telegramStatusQuery.isError ? 'Telegram setup status could not be loaded.' :
-                  telegramStatus?.connected ? `Connected to @${telegramStatus.botUsername}. New text and caption messages enter this owner’s review queue.` :
+                  telegramStatus?.connected ? `Connected to @${telegramStatus.botUsername}. New private messages enter this owner’s review queue.` :
                     telegramStatus?.cleanupPending ? 'Telegram intake is stopped here; provider webhook removal still needs retry.' :
                       telegramStatus?.setupPending ? 'Telegram setup is pending. Retry with the same bot token or disconnect.' :
                         'No Telegram bot is connected. Connect a bot you own to capture incoming messages.'}
@@ -922,9 +1054,42 @@ function SocialInquiriesPage() {
         </section>
       </div>
 
+      <section className="mb-6 rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="panel-meta-social-connection">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-[240px] flex-1">
+            <p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Instagram and WhatsApp</p>
+            <h2 className="font-display mt-1 text-lg font-bold">Connect business accounts for message review</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-[#7b887e]" data-testid="status-meta-social-connection">
+              {metaStatusQuery.isLoading ? 'Checking Meta setup…' :
+                metaStatusQuery.isError ? 'Meta connection status could not be loaded.' :
+                  !metaStatus?.configured ? 'Meta app details and the signed webhook settings are not configured on the server yet.' :
+                    metaStatus.connected ? `${metaStatus.accounts.length} connected business account${metaStatus.accounts.length === 1 ? '' : 's'} send messages to this review queue.` :
+                      'Connect Instagram professional accounts linked to your Facebook Pages and WhatsApp business numbers that you manage. Only signed Meta events are accepted.'}
+            </p>
+            {!metaStatusQuery.isLoading && !metaStatusQuery.isError && metaStatus?.configured && metaStatus.connected &&
+              <ul className="mt-3 flex flex-wrap gap-2" data-testid="list-meta-social-accounts">
+                {metaStatus.accounts.map(account => <li key={`${account.channel}:${account.providerAccountId}`} className="rounded-full bg-[#edf2e9] px-3 py-1 text-[10px] font-semibold text-[#47695a]">
+                  {account.channel === 'instagram' ? 'Instagram' : 'WhatsApp'} · {account.displayName}
+                </li>)}
+              </ul>}
+            {metaNotice && <p className="mt-3 text-xs text-[#53745f]" role="status" data-testid="status-meta-social-notice">{metaNotice}</p>}
+            {metaError && <p className="mt-3 text-xs text-[#a04c3b]" role="alert" data-testid="status-meta-social-error">{metaError}</p>}
+            {!metaStatusQuery.isLoading && !metaStatusQuery.isError && !metaStatus?.configured &&
+              <p className="mt-3 text-[10px] leading-4 text-[#8c7666]">Required server settings: META_APP_ID, META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN (or WHATSAPP_WEBHOOK_VERIFY_TOKEN), and META_OAUTH_REDIRECT_URI. The callback must be an HTTPS URL ending in /api/integrations/meta/callback.</p>}
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {metaStatusQuery.isError && <button onClick={() => metaStatusQuery.refetch()} data-testid="button-retry-meta-status" className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064]">Retry</button>}
+            {!metaStatus?.connected && <button onClick={connectMetaAccounts} disabled={!metaStatus?.configured || startMetaAuthorization.isPending || metaStatusQuery.isLoading} data-testid="button-connect-meta-accounts" className="rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">{startMetaAuthorization.isPending ? 'Opening Meta…' : 'Connect Meta accounts'}</button>}
+            {metaStatus?.connected && <button onClick={disconnectMeta} disabled={disconnectMetaAccounts.isPending} data-testid="button-disconnect-meta-accounts" className="rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#6e776e] disabled:opacity-50">{disconnectMetaAccounts.isPending ? 'Disconnecting…' : 'Disconnect accounts'}</button>}
+          </div>
+        </div>
+        <p className="mt-4 text-[10px] leading-4 text-[#89938a]">Meta webhook callback: <code className="text-[#426d5d]">/api/webhooks/whatsapp</code>. Subscribe the app to WhatsApp messages and Instagram messages/comments. The app checks Meta’s signature before processing events.</p>
+        <p className="mt-4 border-t border-[#ece8de] pt-3 text-[10px] leading-4 text-[#89938a]">Messages are saved for owner review only. This app does not reply or send messages automatically.</p>
+      </section>
+
       {!telegramStatusQuery.isLoading && !telegramStatusQuery.isError && telegramStatus?.cleanupPending ?
         <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid="panel-telegram-cleanup">
-          <div className="min-w-[240px] flex-1"><h2 className="text-sm font-bold text-[#895b3d]">Telegram webhook cleanup pending</h2><p className="mt-1 text-xs leading-5 text-[#806d5d]">Message intake is disabled in this app. Re-enter the bot token to retry removing the webhook from Telegram.</p>{telegramError && <p role="alert" data-testid="status-telegram-error" className="mt-2 text-xs text-[#a04c3b]">{telegramError}</p>}</div>
+          <div className="min-w-[240px] flex-1"><h2 className="text-sm font-bold text-[#895b3d]">Telegram webhook cleanup pending</h2><p className="mt-1 text-xs leading-5 text-[#806d5d]">Message intake is disabled in this app. Retry removing the webhook; the app uses the encrypted saved token, or you can enter it again.</p>{telegramError && <p role="alert" data-testid="status-telegram-error" className="mt-2 text-xs text-[#a04c3b]">{telegramError}</p>}</div>
           <Form {...telegramDisconnectForm}><form onSubmit={telegramDisconnectForm.handleSubmit(values => disconnectTelegramBot(values.botToken))} className="flex flex-wrap items-start gap-2">
             <FormField control={telegramDisconnectForm.control} name="botToken" render={({ field }) => <FormItem><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-disconnect-token" placeholder="Bot token" className="min-w-[220px] bg-[#fffaf2]" /></FormControl><FormMessage /></FormItem>} />
             <button type="submit" disabled={disconnectTelegram.isPending} data-testid="button-retry-telegram-disconnect" className="rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-4 py-2.5 text-xs font-bold text-[#895b3d] disabled:opacity-60">{disconnectTelegram.isPending ? 'Retrying…' : 'Retry disconnect'}</button>
@@ -935,14 +1100,14 @@ function SocialInquiriesPage() {
           <div className="mb-4">
             <p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">{telegramStatus?.setupPending ? 'Retry setup' : 'Connect your bot'}</p>
             <h2 className="font-display mt-1 text-lg font-bold">Bring Telegram messages into review</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-5 text-[#7b887e]">Enter a bot token created through Telegram’s BotFather. The token is used only to verify and configure the bot, then discarded. Connecting replaces this bot’s current webhook and stops any existing polling process from receiving updates. This app captures text and captions only; it does not reply to customers.</p>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-[#7b887e]">Enter a bot token created through Telegram’s BotFather. After verification it is encrypted in your private API settings so this app can remove the webhook safely later. Connecting replaces this bot’s current webhook and stops any existing polling process from receiving updates. Only private messages are captured; unsupported attachments appear as review notes, and the app does not reply to customers.</p>
           </div>
           <Form {...telegramForm}>
             <form onSubmit={telegramForm.handleSubmit(submitTelegramConnection)} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
               <FormField control={telegramForm.control} name="botToken" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Telegram bot token</FormLabel><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-bot-token" placeholder="Paste your BotFather token" /></FormControl><FormMessage /></FormItem>} />
               <FormField control={telegramForm.control} name="confirmWebhookReplacement" render={({ field }) => <FormItem className="flex items-start gap-3 rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-3 md:col-span-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-telegram-webhook-replacement" /></FormControl><div><FormLabel className="cursor-pointer text-xs font-bold text-[#895b3d]">I understand this replaces the bot’s current webhook</FormLabel><p className="mt-1 text-[10px] leading-4 text-[#806d5d]">If the bot is currently polling or connected to another webhook, that service will stop receiving updates.</p><FormMessage /></div></FormItem>} />
               {telegramError && <p role="alert" data-testid="status-telegram-error" className="text-sm text-[#a04c3b] md:col-span-2">{telegramError}</p>}
-              <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2"><p className="text-[10px] leading-4 text-[#89938a]">Each owner connects a separate bot. Incoming messages stay scoped to this signed-in account. Tokens are used only for setup and disconnect; the app does not store them.</p><div className="flex gap-2">{telegramStatus?.setupPending && <button type="button" onClick={() => {
+              <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2"><p className="text-[10px] leading-4 text-[#89938a]">Each owner connects a separate bot. Incoming messages stay scoped to this signed-in account. The bot token is encrypted at rest and never shown back to the browser.</p><div className="flex gap-2">{telegramStatus?.setupPending && <button type="button" onClick={() => {
                 const token = telegramForm.getValues('botToken').trim();
                 if (token.length < 20) { telegramForm.setError('botToken', { message: 'Enter the bot token to remove the pending setup.' }); return; }
                 disconnectTelegramBot(token);
@@ -951,9 +1116,9 @@ function SocialInquiriesPage() {
           </Form>
         </section>}
       {telegramStatus?.connected && <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#d9e0d5] bg-[#edf2e9] p-4" data-testid="panel-telegram-connected">
-        <div className="min-w-[240px] flex-1"><p className="text-sm font-bold text-[#31594c]">Connected bot: @{telegramStatus.botUsername}</p><p className="mt-1 text-xs leading-5 text-[#66796d]">Incoming text and caption messages will be saved as unreviewed Telegram inquiries. No message is sent automatically. To disconnect, re-enter the token; the app does not store it.</p></div>
+        <div className="min-w-[240px] flex-1"><p className="text-sm font-bold text-[#31594c]">Connected bot: @{telegramStatus.botUsername}</p><p className="mt-1 text-xs leading-5 text-[#66796d]">Incoming private messages will be saved as unreviewed Telegram inquiries. No message is sent automatically. Disconnect uses the encrypted saved token.</p></div>
         <Form {...telegramDisconnectForm}><form onSubmit={telegramDisconnectForm.handleSubmit(values => disconnectTelegramBot(values.botToken))} className="flex flex-wrap items-start gap-2">
-          <FormField control={telegramDisconnectForm.control} name="botToken" render={({ field }) => <FormItem><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-disconnect-token" placeholder="Re-enter bot token" className="min-w-[220px] bg-[#f8faf5]" /></FormControl><FormMessage /></FormItem>} />
+          <FormField control={telegramDisconnectForm.control} name="botToken" render={({ field }) => <FormItem><FormControl><Input {...field} type="password" autoComplete="new-password" data-testid="input-telegram-disconnect-token" placeholder="Optional: re-enter token" className="min-w-[220px] bg-[#f8faf5]" /></FormControl><FormMessage /></FormItem>} />
           <button type="submit" disabled={disconnectTelegram.isPending} data-testid="button-disconnect-telegram" className="rounded-xl border border-[#c7d8c8] bg-[#f8faf5] px-4 py-2.5 text-xs font-bold text-[#3c6958] disabled:opacity-60">{disconnectTelegram.isPending ? 'Disconnecting…' : 'Disconnect bot'}</button>
         </form></Form>
       </section>}
@@ -988,9 +1153,9 @@ function SocialInquiriesPage() {
         <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="panel-social-inquiry-detail">
           {selected ? <><div className="border-b border-[#ece8de] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Inquiry / {selected.id}</p><h2 className="font-display mt-1 text-lg font-bold">{selected.senderLabel || socialChannelLabel[selected.channel]}</h2></div><Pill tone={selected.reviewStatus === 'reviewed' ? 'green' : selected.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'} testId={`status-social-review-${selected.id}`}>{socialStatusLabel[selected.reviewStatus]}</Pill></div></div>
             <div className="space-y-5 p-5">
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#7d8a80]"><span data-testid={`text-social-channel-${selected.id}`}>Channel: <b className="text-[#49675a]">{socialChannelLabel[selected.channel]}</b></span><span>Captured {dateTimeLabel(selected.createdAt)}</span><span>Source: {selected.sourceMode === 'demo' ? 'Development demo' : selected.sourceMode === 'telegram' ? 'Telegram webhook' : 'Manual'}</span></div>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#7d8a80]"><span data-testid={`text-social-channel-${selected.id}`}>Channel: <b className="text-[#49675a]">{socialChannelLabel[selected.channel]}</b></span><span>Captured {dateTimeLabel(selected.createdAt)}</span><span>Source: {selected.sourceMode === 'demo' ? 'Development demo' : selected.sourceMode === 'telegram' ? 'Telegram webhook' : selected.sourceMode === 'meta' ? 'Meta webhook' : 'Manual'}</span></div>
               <div className="rounded-xl border border-[#e7e2d7] bg-[#f7f5ee] p-4"><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#8a958c]">Original message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#39584c]" data-testid={`text-social-message-${selected.id}`}>{selected.messageText}</p>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer" data-testid={`link-social-source-${selected.id}`} className="mt-3 inline-flex text-xs font-bold text-[#397061] underline underline-offset-2">Open source reference</a>}</div>
-              <div className="rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid={`panel-social-suggestion-${selected.id}`}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#a56749]">SIE suggestion</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">AI-generated details are suggestions only. Verify against the original message before deciding.</p></div><button disabled={analyzeInquiry.isPending} onClick={() => analyze(selected)} data-testid={`button-analyze-social-${selected.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-3 py-2 text-xs font-bold text-[#895b3d] disabled:opacity-60"><Sparkles size={14} />{analyzeInquiry.isPending ? 'Preparing…' : selected.analyzedAt ? 'Refresh suggestion' : 'Prepare suggestion'}</button></div>
+              <div className="rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid={`panel-social-suggestion-${selected.id}`}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#a56749]">SIE suggestion</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">AI-generated details are suggestions only. Verify against the original message before deciding.</p>{selected.channel === 'telegram' && selected.reviewStatus !== 'reviewed' && <p className="mt-2 text-xs leading-5 text-[#895b3d]">Review this Telegram message before preparing a suggestion.</p>}</div><button disabled={!aiEnabled || aiSettingQuery.isLoading || aiSettingQuery.isError || analyzeInquiry.isPending || (selected.channel === 'telegram' && selected.reviewStatus !== 'reviewed')} onClick={() => analyze(selected)} data-testid={`button-analyze-social-${selected.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-3 py-2 text-xs font-bold text-[#895b3d] disabled:opacity-60"><Sparkles size={14} />{analyzeInquiry.isPending ? 'Preparing…' : !aiEnabled ? 'AI is off' : selected.analyzedAt ? 'Refresh suggestion' : 'Prepare suggestion'}</button></div>
                 {selected.summary || selected.intent || selected.keyDetails.length ? <div className="mt-4 border-t border-[#eadfce] pt-4" data-testid={`content-social-suggestion-${selected.id}`}>{selected.summary && <p className="text-sm leading-6 text-[#4f6255]" data-testid={`text-social-summary-${selected.id}`}>{selected.summary}</p>}<div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wide text-[#8b8d7c]">Possible intent</span><Pill tone="orange" testId={`text-social-intent-${selected.id}`}>{selected.intent ? socialIntentLabel[selected.intent] || selected.intent : 'Not classified'}</Pill></div>{selected.keyDetails.length > 0 && <ul className="mt-3 space-y-1.5">{selected.keyDetails.map((detail, index) => <li key={`${index}-${detail}`} data-testid={`text-social-detail-${selected.id}-${index}`} className="flex gap-2 text-xs leading-5 text-[#657569]"><span className="text-[#bd795c]">—</span>{detail}</li>)}</ul>}<p className="mt-3 text-[10px] text-[#9a8d7b]">Prepared {dateTimeLabel(selected.analyzedAt)}</p></div> : <p className="mt-4 border-t border-[#eadfce] pt-3 text-xs text-[#8b8273]" data-testid={`text-social-not-analyzed-${selected.id}`}>No suggestion prepared yet.</p>}
               </div>
               {selected.reviewStatus === 'awaiting_review' && <div className="rounded-xl border border-[#e4dfd3] p-4" data-testid={`section-owner-review-${selected.id}`}><div className="flex items-start gap-3"><Checkbox id={`social-opt-in-${selected.id}`} checked={consent} onCheckedChange={value => { setConsent(value === true); setActionError(''); }} data-testid={`checkbox-social-opt-in-${selected.id}`} /><div><label htmlFor={`social-opt-in-${selected.id}`} className="cursor-pointer text-xs font-bold text-[#496357]">Owner recorded WhatsApp opt-in</label><p className="mt-1 text-[10px] leading-4 text-[#879087]">Only select this when the customer has explicitly agreed. This does not send a message.</p></div></div>
@@ -1016,7 +1181,7 @@ function SocialInquiriesPage() {
           </> : <div className="flex min-h-[500px] flex-col items-center justify-center px-6 text-center" data-testid="empty-social-detail"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><MessageSquareText size={20} /></span><h2 className="font-display mt-4 font-bold">Choose a message to review</h2><p className="mt-2 max-w-xs text-xs leading-5 text-[#77857b]">Your original message and any SIE suggestion will appear here, side by side.</p></div>}
         </section>
       </div>}
-      <p className="mt-5 text-[10px] leading-5 text-[#89938a]" data-testid="text-social-provider-note">Telegram imports text and caption messages from each owner’s connected bot. Other social providers, attachments, and automatic replies are not available here.</p>
+      <p className="mt-5 text-[10px] leading-5 text-[#89938a]" data-testid="text-social-provider-note">Telegram imports private messages sent to each owner’s connected bot. Unsupported attachments appear as review notes. Group chats and automatic replies are not supported.</p>
     </div>
   </AppShell>;
 }
@@ -1028,11 +1193,26 @@ function SignedInDashboard() { return <Protected><Dashboard /></Protected>; }
 function SignedInInvoices() { return <Protected><InvoiceListPage /></Protected>; }
 function SignedInCapture() { return <Protected><CapturePage /></Protected>; }
 function SignedInSettings() { return <Protected><SettingsPage /></Protected>; }
+function SignedInOwnerApiSettings() { return <Protected><AppShell active="/owner/api-settings"><OwnerApiSettingsPage /></AppShell></Protected>; }
 function SignedInSocialInquiries() { return <Protected><SocialInquiriesPage /></Protected>; }
 function SignedInCalls() { return <Protected><AppShell active="/calls"><CallSchedulePage /></AppShell></Protected>; }
 function SignedInWelcomeMessages() { return <Protected><AppShell active="/welcome-messages"><WelcomeMessagesPage /></AppShell></Protected>; }
 function SignedInCompanion() { return <Protected><AppShell active="/companion"><CompanionPage /></AppShell></Protected>; }
 function SignedInBusiness() { return <Protected><AppShell active="/business"><BusinessPage /></AppShell></Protected>; }
+function SignedInManagerDepartment({ department }: { department: 'hr' | 'production' | 'sales' }) {
+  return <Protected><AppShell active="/business"><BusinessPage departmentFilter={department} /></AppShell></Protected>;
+}
+function ScrapDepartmentPage() {
+  return <Protected><AppShell active="/business"><div className="page-enter mx-auto max-w-3xl space-y-5" data-testid="page-scrap-coming-soon">
+    <PageHeading eyebrow="Scrap department" title="Scrap tools are planned here." />
+    <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-6 sm:p-8">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#507261]"><Building2 size={22} /></div>
+      <h2 className="font-display mt-4 text-lg font-extrabold">This tab is ready for future work.</h2>
+      <p className="mt-2 text-sm leading-6 text-[#718076]">There is no scrap inventory or valuation tool in the app yet. No records are being created or estimated here.</p>
+      <Link href="/dashboard" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec]">Back to Owner <ArrowRight size={14} /></Link>
+    </section>
+  </div></AppShell></Protected>;
+}
 function InvoiceRoute() {
   const params = (window.location.pathname.split('/').filter(Boolean).pop() || '').trim();
   const id = Number(params);
@@ -1065,6 +1245,10 @@ function ClerkProviderWithRoutes() {
           <Route path="/sign-in/*?" component={() => <ClerkPage mode="in" />} />
           <Route path="/sign-up/*?" component={() => <ClerkPage mode="up" />} />
           <Route path="/dashboard" component={SignedInDashboard} />
+          <Route path="/business/hr" component={() => <SignedInManagerDepartment department="hr" />} />
+          <Route path="/business/production" component={() => <SignedInManagerDepartment department="production" />} />
+          <Route path="/business/sales" component={() => <SignedInManagerDepartment department="sales" />} />
+          <Route path="/department/scrap" component={ScrapDepartmentPage} />
           <Route path="/business" component={SignedInBusiness} />
           <Route path="/invoices" component={SignedInInvoices} />
           <Route path="/invoices/new" component={SignedInCapture} />
@@ -1072,6 +1256,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/calls" component={SignedInCalls} />
           <Route path="/welcome-messages" component={SignedInWelcomeMessages} />
           <Route path="/settings" component={SignedInSettings} />
+          <Route path="/owner/api-settings" component={SignedInOwnerApiSettings} />
           <Route path="/social-inquiries" component={SignedInSocialInquiries} />
           <Route path="/companion" component={SignedInCompanion} />
           <Route component={NotFound} />
@@ -1081,7 +1266,7 @@ function ClerkProviderWithRoutes() {
 }
 
 function App() {
-  return <WouterRouter base={basePath}><ClerkProviderWithRoutes /></WouterRouter>;
+  return <WouterRouter base={basePath}><><ClerkProviderWithRoutes /><PwaInstallButton /></></WouterRouter>;
 }
 
 export default App;

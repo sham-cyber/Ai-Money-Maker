@@ -1,6 +1,7 @@
 import { and, asc, eq, isNotNull, lte } from "drizzle-orm";
 import { db, invoiceFollowupInvoices } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { getOwnerCredential } from "./owner-api-vault";
 
 const REMINDER_POLL_MS = 45_000;
 const REMINDER_BATCH_SIZE = 10;
@@ -13,12 +14,34 @@ type WhatsAppConfig = {
   apiVersion: string;
 };
 
-function readWhatsAppConfig(): {
+async function readWhatsAppConfig(ownerId: string): Promise<{
   config: WhatsAppConfig | null;
   missing: Array<"credentials" | "approved_template">;
-} {
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim() ?? "";
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() ?? "";
+}> {
+  let credentials: { accessToken: string; phoneNumberId: string } | null = null;
+  const saved = await getOwnerCredential(ownerId, "whatsapp");
+  if (saved) {
+    try {
+      const parsed: unknown = JSON.parse(saved);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "accessToken" in parsed &&
+        typeof parsed.accessToken === "string" &&
+        "phoneNumberId" in parsed &&
+        typeof parsed.phoneNumberId === "string"
+      ) {
+        credentials = {
+          accessToken: parsed.accessToken.trim(),
+          phoneNumberId: parsed.phoneNumberId.trim(),
+        };
+      }
+    } catch {
+      credentials = null;
+    }
+  }
+  const accessToken = credentials?.accessToken ?? "";
+  const phoneNumberId = credentials?.phoneNumberId ?? "";
   const templateName = process.env.WHATSAPP_REMINDER_TEMPLATE_NAME?.trim() ?? "";
   const missing: Array<"credentials" | "approved_template"> = [];
 
@@ -51,8 +74,8 @@ function readWhatsAppConfig(): {
   };
 }
 
-export function getWhatsAppSetupStatus() {
-  const { config, missing } = readWhatsAppConfig();
+export async function getWhatsAppSetupStatus(ownerId: string) {
+  const { config, missing } = await readWhatsAppConfig(ownerId);
   const ready = config !== null;
   const webhookMissing: Array<
     "app_secret" | "verify_token" | "phone_number_id"
@@ -89,8 +112,8 @@ export function getWhatsAppSetupStatus() {
   };
 }
 
-export function isWhatsAppReady(): boolean {
-  return readWhatsAppConfig().config !== null;
+export async function isWhatsAppReady(ownerId: string): Promise<boolean> {
+  return (await readWhatsAppConfig(ownerId)).config !== null;
 }
 
 export function normalizeWhatsAppPhoneNumber(value: string): string | null {
@@ -236,11 +259,6 @@ async function claimDueReminders() {
 }
 
 async function dispatchDueReminders(): Promise<void> {
-  const { config } = readWhatsAppConfig();
-  if (!config) {
-    return;
-  }
-
   await db
     .update(invoiceFollowupInvoices)
     .set({ reminderStatus: "scheduled", updatedAt: new Date() })
@@ -249,6 +267,23 @@ async function dispatchDueReminders(): Promise<void> {
   const claimed = await claimDueReminders();
   for (const row of claimed) {
     try {
+      const { config } = await readWhatsAppConfig(row.ownerId);
+      if (!config) {
+        await db
+          .update(invoiceFollowupInvoices)
+          .set({
+            reminderStatus: "awaiting_setup",
+            reminderLastError: "Owner WhatsApp credentials or approved template are missing.",
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(invoiceFollowupInvoices.id, row.id),
+              eq(invoiceFollowupInvoices.reminderStatus, "sending"),
+            ),
+          );
+        continue;
+      }
       const providerId = await sendTemplateReminder(row, config);
       await db
         .update(invoiceFollowupInvoices)

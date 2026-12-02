@@ -108,9 +108,243 @@
 
 html { scroll-behavior: smooth; }
 body { min-width: 320px; }
+.pwa-install-tab {
+  position: fixed;
+  z-index: 60;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  right: max(0px, env(safe-area-inset-right));
+  display: flex;
+  width: 13mm;
+  height: 25mm;
+  transform: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2mm;
+  border: 1px solid rgb(255 255 255 / 50%);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  background: #f28c28;
+  color: #193e35;
+  box-shadow: 0 6px 18px rgb(24 62 53 / 24%);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  -webkit-tap-highlight-color: transparent;
+}
+.pwa-install-tab span {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+.pwa-install-tab:hover { background: #ff9b32; }
+.pwa-install-tab:focus-visible {
+  outline: 3px solid #183e35;
+  outline-offset: 3px;
+}
+.pwa-install-tab:active { transform: scale(.97); }
+.pwa-install-hint {
+  position: fixed;
+  z-index: 61;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  right: calc(env(safe-area-inset-right, 0px) + 13mm + 8px);
+  display: flex;
+  width: min(240px, 62vw);
+  transform: none;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid #e6d1bb;
+  border-radius: 12px;
+  background: #fffaf1;
+  padding: 12px;
+  color: #193e35;
+  box-shadow: 0 8px 24px rgb(24 62 53 / 18%);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pwa-install-hint button {
+  flex: none;
+  padding: 0 3px;
+  color: #6e786f;
+  font-size: 18px;
+  line-height: 1;
+}
 .font-display { font-family: 'Manrope', sans-serif; }
 .font-mono-ui { font-family: 'DM Mono', monospace; }
 .page-enter { animation: page-in .42s cubic-bezier(.2,.75,.3,1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .cl-formFieldInput::placeholder { color: #777f78; opacity: 1; }
 .cl-rootBox { width: 100%; }
+
+.business-hub-card {
+  display: grid;
+  grid-template-columns: 44px minmax(98px, 1fr) minmax(132px, 1.65fr);
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+  border: 1px solid #ded7c8;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 50% 45%, rgb(233 238 229 / 62%), transparent 44%),
+    #fbfaf5;
+  padding: clamp(14px, 3vw, 30px);
+  box-shadow: 0 24px 70px -40px rgb(36 65 54 / 35%);
+}
+.business-hub-business {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #3e6d5e;
+  border-radius: 9px;
+  background: #1e4a3f;
+  color: #fff9ef;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  transition: background-color .18s ease, transform .18s ease;
+}
+.business-hub-business:hover {
+  background: #286252;
+  transform: rotate(180deg) translateX(2px);
+}
+.business-hub-ai {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+.business-hub-orb {
+  display: flex;
+  width: 1in;
+  height: 1in;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 3px solid #c9d8ca;
+  border-radius: 50%;
+  background: #fffdf7;
+  color: #244d42;
+  box-shadow: 0 8px 22px rgb(25 62 53 / 12%);
+  transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+}
+.business-hub-orb.is-on {
+  border-color: #5f9a6d;
+  background: #e8f3e5;
+  color: #286252;
+  box-shadow: 0 0 0 4px rgb(91 164 101 / 10%), 0 0 28px rgb(79 174 95 / 48%);
+}
+.business-hub-orb.is-off {
+  border-color: #d78379;
+  background: #fff0ed;
+  color: #ad4037;
+  box-shadow: 0 0 0 3px rgb(196 66 55 / 8%), 0 8px 22px rgb(160 58 50 / 12%);
+}
+.business-hub-orb:not(:disabled):hover { transform: translateY(-2px); }
+.business-hub-orb:disabled { cursor: wait; opacity: .75; }
+.business-hub-orb:focus-visible,
+.business-hub-department:focus-visible,
+.business-hub-business:focus-visible {
+  outline: 3px solid #e78968;
+  outline-offset: 3px;
+}
+.business-hub-orb-title {
+  font-family: 'Manrope', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+.business-hub-orb-state {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.business-hub-ai-caption {
+  color: #748178;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.business-hub-ai-meta {
+  display: flex;
+  max-width: 180px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #607369;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.business-hub-models {
+  max-width: 180px;
+  color: #839087;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 9px;
+}
+.business-hub-api-link {
+  margin-top: 3px;
+  color: #b15e43;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.business-hub-ai-error {
+  max-width: 150px;
+  color: #a04c3b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.business-hub-departments {
+  display: grid;
+  gap: 7px;
+}
+.business-hub-department {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  border: 1px solid #315f51;
+  border-radius: 8px;
+  background: #214c40;
+  padding: 7px 11px;
+  color: #f8f4ea;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.business-hub-department:hover {
+  transform: translateX(-2px);
+  border-color: #d1785e;
+  background: #2a5d4e;
+}
+.business-hub-department.is-active {
+  border-color: #dc8668;
+  background: #f0e4d4;
+  color: #234b40;
+}
+
+@media (max-width: 420px) {
+  .business-hub-card {
+    grid-template-columns: 36px minmax(94px, 1fr) minmax(122px, 1.55fr);
+    gap: 9px;
+    padding: 12px;
+    border-radius: 22px;
+  }
+  .business-hub-business { min-height: 220px; font-size: 9px; }
+  .business-hub-department { min-height: 36px; gap: 7px; padding-inline: 8px; font-size: 11px; }
+  .business-hub-orb { width: 1in; height: 1in; }
+  .business-hub-disclaimer { padding-right: calc(13mm + 8px); }
+}

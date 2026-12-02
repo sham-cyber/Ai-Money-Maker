@@ -12,7 +12,8 @@ import {
   ReviewSocialInquiryResponse,
 } from "@workspace/api-zod";
 import { db, socialInquiries } from "@workspace/db";
-import { getSIEEnabled } from "../services/invoice-followup-settings";
+import { requireAIMasterEnabled } from "../services/invoice-followup-settings";
+import { getOwnerCredential } from "../services/owner-api-vault";
 import {
   analyzeSocialInquiryWithSIE,
   SocialInquirySIEError,
@@ -172,21 +173,33 @@ router.post(
       res.status(404).json({ error: "Social inquiry not found." });
       return;
     }
+    if (
+      inquiry.channel === "telegram" &&
+      inquiry.reviewStatus !== "reviewed"
+    ) {
+      res.status(409).json({
+        error: "Review this Telegram message before preparing a suggestion.",
+      });
+      return;
+    }
 
+    if (!(await requireAIMasterEnabled(ownerIdFrom(res), res))) return;
+    let apiKey: string | null = null;
     try {
-      if (!(await getSIEEnabled(ownerIdFrom(res)))) {
-        res.status(409).json({
-          error: "SIE is turned off. Turn it on to use suggestions.",
-        });
-        return;
-      }
+      apiKey = await getOwnerCredential(ownerIdFrom(res), "sie");
     } catch {
-      res.status(500).json({ error: "Could not load the SIE setting. Try again." });
+      res.status(500).json({ error: "Could not open your private SIE settings." });
+      return;
+    }
+    if (!apiKey) {
+      res.status(503).json({
+        error: "Save your own SIE API key in Owner → API settings to use AI.",
+      });
       return;
     }
 
     try {
-      const suggestion = await analyzeSocialInquiryWithSIE(inquiry.messageText);
+      const suggestion = await analyzeSocialInquiryWithSIE(inquiry.messageText, apiKey);
       const [updated] = await db
         .update(socialInquiries)
         .set({ ...suggestion, analyzedAt: new Date(), updatedAt: new Date() })
@@ -210,8 +223,8 @@ router.post(
         res.status(503).json({
           error:
             error.kind === "invalid_key"
-              ? "SIE rejected the configured key."
-              : "SIE is not configured. Add SIE_API_KEY in Replit Secrets.",
+              ? "SIE rejected this key. Check Owner → API settings."
+              : "Save your own SIE API key in Owner → API settings.",
         });
         return;
       }

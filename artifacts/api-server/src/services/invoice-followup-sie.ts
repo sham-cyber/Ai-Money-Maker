@@ -33,8 +33,7 @@ export class InvoiceDocumentSIEError extends Error {
 export type InvoiceSIEClient = Pick<SIEClient, "extract" | "close">;
 export type InvoiceSIEClientFactory = () => InvoiceSIEClient;
 
-function createSIEClient(): InvoiceSIEClient {
-  const apiKey = process.env.SIE_API_KEY;
+function createSIEClient(apiKey?: string): InvoiceSIEClient {
   if (!apiKey) {
     throw new InvoiceDocumentSIEError("not_configured");
   }
@@ -46,9 +45,10 @@ function createSIEClient(): InvoiceSIEClient {
 
 async function withSIEClient<T>(
   operation: (client: InvoiceSIEClient) => Promise<T>,
-  clientFactory: InvoiceSIEClientFactory = createSIEClient,
+  clientFactory?: InvoiceSIEClientFactory,
+  apiKey?: string,
 ): Promise<T> {
-  const client = clientFactory();
+  const client = clientFactory ? clientFactory() : createSIEClient(apiKey);
   try {
     return await operation(client);
   } catch (error) {
@@ -322,6 +322,7 @@ async function extractFieldsWithClient(
 export async function extractInvoiceTextWithSIE(
   text: string,
   clientFactory?: InvoiceSIEClientFactory,
+  apiKey?: string,
 ): Promise<InvoiceExtractedFields> {
   const sourceText = text.trim().slice(0, MAX_SOURCE_TEXT_LENGTH);
   if (!sourceText) {
@@ -330,6 +331,7 @@ export async function extractInvoiceTextWithSIE(
   return withSIEClient(
     (client) => extractFieldsWithClient(client, sourceText),
     clientFactory,
+    apiKey,
   );
 }
 
@@ -337,6 +339,7 @@ export async function transcribeInvoiceAudioWithSIE(
   file: Buffer,
   format: string,
   clientFactory?: InvoiceSIEClientFactory,
+  apiKey?: string,
 ): Promise<{ transcript: string; fields: InvoiceExtractedFields }> {
   if (!file.length) {
     throw new InvoiceDocumentSIEError("processing_failed");
@@ -356,7 +359,7 @@ export async function transcribeInvoiceAudioWithSIE(
       transcript: sourceText,
       fields: await extractFieldsWithClient(client, sourceText),
     };
-  }, clientFactory);
+  }, clientFactory, apiKey);
 }
 
 export async function extractInvoiceDocumentWithSIE(
@@ -364,6 +367,7 @@ export async function extractInvoiceDocumentWithSIE(
   contentType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf",
   contextText = "",
   clientFactory?: InvoiceSIEClientFactory,
+  apiKey?: string,
 ): Promise<InvoiceExtractedFields> {
   return withSIEClient(async (client) => {
     const ocrModel = contentType === "application/pdf" ? PDF_OCR_MODEL : IMAGE_OCR_MODEL;
@@ -385,5 +389,5 @@ export async function extractInvoiceDocumentWithSIE(
       client,
       sourceText.slice(0, MAX_SOURCE_TEXT_LENGTH),
     );
-  }, clientFactory);
+  }, clientFactory, apiKey);
 }

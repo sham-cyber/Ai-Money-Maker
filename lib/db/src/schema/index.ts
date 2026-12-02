@@ -19,10 +19,12 @@
 
 export * from "./invoice-followup";
 export * from "./invoice-followup-settings";
+export * from "./owner-api-settings";
 export * from "./invoice-followup-calls";
 export * from "./invoice-followup-welcome-messages";
 export * from "./social-inquiries";
 export * from "./telegram-connections";
+export * from "./meta-social-connections";
 export * from "./ai-companion-settings";
 export * from "./ai-companion-health";
 export * from "./ai-companion-suggestions";

@@ -51,8 +51,8 @@ function parseSuggestion(value: unknown): SocialInquirySuggestion | null {
 
 export async function analyzeSocialInquiryWithSIE(
   messageText: string,
+  apiKey: string,
 ): Promise<SocialInquirySuggestion> {
-  const apiKey = process.env.SIE_API_KEY;
   if (!apiKey) {
     throw new SocialInquirySIEError("not_configured");
   }
@@ -62,7 +62,7 @@ export async function analyzeSocialInquiryWithSIE(
     throw new SocialInquirySIEError("processing_failed");
   }
 
-  const client = new SIEClient(undefined, { apiKey, timeoutMs: 180_000 });
+  const client = new SIEClient(undefined, { apiKey, timeoutMs: 120_000 });
   try {
     const result = await client.chatCompletions({
       model: MODEL,

@@ -57,8 +57,17 @@ import {
   invoiceFollowupInvoices,
   invoiceFollowupWhatsappConnections,
   invoiceFollowupWhatsappPairingCodes,
+  ownerApiCredentials,
+  ownerApiSecuritySettings,
 } from "@workspace/db";
-import { getSIEEnabled, setSIEEnabled } from "../services/invoice-followup-settings";
+import {
+  AIMasterActivationError,
+  AI_MODEL_LABELS,
+  getAIMasterState,
+  getSIEEnabled,
+  setAIMasterEnabled,
+} from "../services/invoice-followup-settings";
+import { getOwnerCredential } from "../services/owner-api-vault";
 import {
   getWhatsAppSetupStatus,
   isWhatsAppReady,
@@ -135,16 +144,32 @@ async function requireSIEEnabled(ownerId: string, res: Response): Promise<boolea
   try {
     enabled = await getSIEEnabled(ownerId);
   } catch {
-    res.status(500).json({ error: "Could not load the SIE setting. Try again." });
+    res.status(500).json({ error: "Could not load the business AI setting. Try again." });
     return false;
   }
   if (!enabled) {
     res.status(409).json({
-      error: "SIE is turned off. Turn it on to use suggestions; manual entry is still available.",
+      error: "Business AI is off. Turn it on from the Owner dashboard to use invoice AI; manual entry is still available.",
     });
     return false;
   }
   return true;
+}
+
+async function ownerSIEKeyOrRespond(
+  ownerId: string,
+  res: Response,
+): Promise<string | null> {
+  try {
+    const key = await getOwnerCredential(ownerId, "sie");
+    if (key) return key;
+    res.status(503).json({
+      error: "Save your own SIE API key in Owner → API settings to use invoice AI.",
+    });
+  } catch {
+    res.status(500).json({ error: "Could not open your private SIE settings." });
+  }
+  return null;
 }
 
 async function findInvoice(ownerId: string, id: number) {
@@ -619,10 +644,11 @@ router.post(
       return;
     }
 
+    const whatsappReady = await isWhatsAppReady(ownerId);
     const [updated] = await db
       .update(invoiceFollowupInvoices)
       .set({
-        reminderStatus: isWhatsAppReady() ? "scheduled" : "awaiting_setup",
+        reminderStatus: whatsappReady ? "scheduled" : "awaiting_setup",
         reminderScheduledAt: scheduledAt,
         reminderLastError: null,
         updatedAt: new Date(),
@@ -892,13 +918,13 @@ function sendSIEError(
 ): void {
   if (error instanceof InvoiceDocumentSIEError && error.kind === "not_configured") {
     res.status(503).json({
-      error: "SIE is not configured. Add SIE_API_KEY in Replit Secrets.",
+      error: "Save your own SIE API key in Owner → API settings.",
     });
     return;
   }
   if (error instanceof InvoiceDocumentSIEError && error.kind === "invalid_key") {
     res.status(503).json({
-      error: "SIE rejected the configured key. Add a valid US-region SIE Serverless key in Replit Secrets.",
+      error: "SIE rejected this key. Check the SIE key saved in Owner → API settings.",
     });
     return;
   }
@@ -915,8 +941,10 @@ router.post("/invoice-followup/extract", async (req, res): Promise<void> => {
   if (!(await requireSIEEnabled(ownerIdFrom(res), res))) {
     return;
   }
+  const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
+  if (!apiKey) return;
   try {
-    const fields = await extractInvoiceTextWithSIE(input.sourceText);
+    const fields = await extractInvoiceTextWithSIE(input.sourceText, undefined, apiKey);
     res.json(
       ExtractInvoiceFollowupFieldsResponse.parse({
         fields,
@@ -948,11 +976,16 @@ router.post("/invoice-followup/extract-document", async (req, res): Promise<void
   if (!(await requireSIEEnabled(ownerIdFrom(res), res))) {
     return;
   }
+  const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
+  if (!apiKey) return;
 
   try {
     const fields = await extractInvoiceDocumentWithSIE(
       upload.file,
       input.contentType,
+      "",
+      undefined,
+      apiKey,
     );
     res.json(
       ExtractInvoiceFollowupFieldsResponse.parse({
@@ -1007,11 +1040,15 @@ router.post("/invoice-followup/extract-audio", async (req, res): Promise<void> =
   if (!(await requireSIEEnabled(ownerIdFrom(res), res))) {
     return;
   }
+  const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
+  if (!apiKey) return;
 
   try {
     const { transcript, fields } = await transcribeInvoiceAudioWithSIE(
       file,
       input.format,
+      undefined,
+      apiKey,
     );
     res.json(
       ExtractInvoiceFollowupAudioResponse.parse({
@@ -1036,13 +1073,36 @@ router.post("/invoice-followup/extract-audio", async (req, res): Promise<void> =
 
 router.get("/invoice-followup/sie-setting", async (_req, res): Promise<void> => {
   try {
+    const ownerId = ownerIdFrom(res);
+    const state = await getAIMasterState(ownerId);
+    const [security] = await db
+      .select({ aiPinHash: ownerApiSecuritySettings.aiPinHash })
+      .from(ownerApiSecuritySettings)
+      .where(eq(ownerApiSecuritySettings.ownerId, ownerId))
+      .limit(1);
+    const [credential] = await db
+      .select({ id: ownerApiCredentials.id })
+      .from(ownerApiCredentials)
+      .where(
+        and(
+          eq(ownerApiCredentials.ownerId, ownerId),
+          eq(ownerApiCredentials.provider, "sie"),
+        ),
+      )
+      .limit(1);
     res.json(
       GetInvoiceFollowupSIESettingResponse.parse({
-        enabled: await getSIEEnabled(ownerIdFrom(res)),
+        enabled: state.enabled,
+        enabledUntil: state.enabledUntil?.toISOString() ?? null,
+        hardStopAt: state.hardStopAt?.toISOString() ?? null,
+        totalUsageSeconds: state.totalUsageSeconds,
+        pinConfigured: Boolean(security?.aiPinHash),
+        apiKeyConfigured: Boolean(credential),
+        models: [...AI_MODEL_LABELS],
       }),
     );
   } catch {
-    res.status(500).json({ error: "Could not load the SIE setting. Try again." });
+    res.status(500).json({ error: "Could not load the business AI setting. Try again." });
   }
 });
 
@@ -1052,13 +1112,44 @@ router.patch("/invoice-followup/sie-setting", async (req, res): Promise<void> =>
     return;
   }
   try {
+    const state = await setAIMasterEnabled(
+      ownerIdFrom(res),
+      input.enabled,
+      input.pin ?? undefined,
+    );
+    const ownerId = ownerIdFrom(res);
+    const [security] = await db
+      .select({ aiPinHash: ownerApiSecuritySettings.aiPinHash })
+      .from(ownerApiSecuritySettings)
+      .where(eq(ownerApiSecuritySettings.ownerId, ownerId))
+      .limit(1);
+    const [credential] = await db
+      .select({ id: ownerApiCredentials.id })
+      .from(ownerApiCredentials)
+      .where(
+        and(
+          eq(ownerApiCredentials.ownerId, ownerId),
+          eq(ownerApiCredentials.provider, "sie"),
+        ),
+      )
+      .limit(1);
     res.json(
       UpdateInvoiceFollowupSIESettingResponse.parse({
-        enabled: await setSIEEnabled(ownerIdFrom(res), input.enabled),
+        enabled: state.enabled,
+        enabledUntil: state.enabledUntil?.toISOString() ?? null,
+        hardStopAt: state.hardStopAt?.toISOString() ?? null,
+        totalUsageSeconds: state.totalUsageSeconds,
+        pinConfigured: Boolean(security?.aiPinHash),
+        apiKeyConfigured: Boolean(credential),
+        models: [...AI_MODEL_LABELS],
       }),
     );
-  } catch {
-    res.status(500).json({ error: "Could not save the SIE setting. Try again." });
+  } catch (error) {
+    if (error instanceof AIMasterActivationError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    res.status(500).json({ error: "Could not save the business AI setting. Try again." });
   }
 });
 
@@ -1138,9 +1229,11 @@ router.delete(
   },
 );
 
-router.get("/invoice-followup/whatsapp-status", (_req, res) => {
+router.get("/invoice-followup/whatsapp-status", async (_req, res) => {
   res.json(
-    GetInvoiceFollowupWhatsAppStatusResponse.parse(getWhatsAppSetupStatus()),
+    GetInvoiceFollowupWhatsAppStatusResponse.parse(
+      await getWhatsAppSetupStatus(ownerIdFrom(res)),
+    ),
   );
 });
 

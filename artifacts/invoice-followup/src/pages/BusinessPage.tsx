@@ -100,12 +100,13 @@ function Readiness({ workspace }: { workspace: BusinessWorkspace }) {
   </section>;
 }
 
-function ManagerForm({ manager, pending, onCancel, onSubmit }: {
+function ManagerForm({ manager, pending, onCancel, onSubmit, defaultRole }: {
   manager?: BusinessManager; pending: boolean; onCancel: () => void;
+  defaultRole?: BusinessManagerRole;
   onSubmit: (values: { name: string; role: BusinessManagerRole; phone: string; consentGrantedAt: string; consentEvidence: string }) => void;
 }) {
   const [name, setName] = useState(manager?.name ?? '');
-  const [role, setRole] = useState<BusinessManagerRole>(manager?.role ?? 'finance');
+  const [role, setRole] = useState<BusinessManagerRole>(manager?.role ?? defaultRole ?? 'finance');
   const [phone, setPhone] = useState(manager?.phone ?? '');
   const [consentAt, setConsentAt] = useState(manager?.consentGrantedAt ? manager.consentGrantedAt.slice(0, 16) : '');
   const [evidence, setEvidence] = useState(manager?.consentEvidence ?? '');
@@ -228,7 +229,7 @@ function VoiceFeatureGrid({ features }: { features: BusinessVoiceFeatures }) {
   return <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{stats.map(([label, value]) => <div key={label} className="rounded-lg bg-[#f6f5ee] px-2.5 py-2"><dt className="text-[9px] font-bold uppercase tracking-[.1em] text-[#839087]">{label}</dt><dd className="mt-1 text-[11px] font-semibold text-[#4d6558]">{value}</dd></div>)}</dl>;
 }
 
-export default function BusinessPage() {
+export default function BusinessPage({ departmentFilter }: { departmentFilter?: BusinessManagerRole }) {
   const queryClient = useQueryClient();
   const query = useGetBusinessWorkspace({ query: { queryKey: getGetBusinessWorkspaceQueryKey() } });
   const updateSettings = useUpdateBusinessSettings();
@@ -263,10 +264,16 @@ export default function BusinessPage() {
   const [voicePhase, setVoicePhase] = useState('');
   const workspace = query.data;
   const pending = updateSettings.isPending || createManager.isPending || updateManager.isPending || deactivateManager.isPending || sendFollowup.isPending || recordCall.isPending || closeReport.isPending;
-  const reports = useMemo(() => (workspace?.reports ?? []).filter((report) => !onlyAttention ||
+  const departmentReports = (workspace?.reports ?? []).filter((report) =>
+    !departmentFilter || report.managerRole === departmentFilter,
+  );
+  const departmentManagers = (workspace?.managers ?? []).filter((manager) =>
+    !departmentFilter || manager.role === departmentFilter,
+  );
+  const reports = useMemo(() => departmentReports.filter((report) => !onlyAttention ||
     report.status === BusinessReportStatus.needs_owner_review || report.status === BusinessReportStatus.call_recommended || report.financialSignal === 'needs_review'
-  ), [workspace?.reports, onlyAttention]);
-  const activeManagers = (workspace?.managers ?? []).filter((manager) => showInactive || manager.active);
+  ), [workspace?.reports, departmentFilter, onlyAttention]);
+  const activeManagers = departmentManagers.filter((manager) => showInactive || manager.active);
   useEffect(() => {
     if (callStartedAt === null) return;
     const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - callStartedAt) / 1000)), 500);
@@ -314,7 +321,7 @@ export default function BusinessPage() {
     const ok = await runMutation(() => closeReport.mutateAsync({ reportId: ownerNoteReport.id, data: ownerNote.trim() ? { ownerNote: ownerNote.trim() } : {} }), 'Report closed.');
     if (ok) { setOwnerNoteReport(null); setOwnerNote(''); }
   };
-  const selectedVoiceReport = workspace.reports.find((report) => String(report.id) === voiceReportId);
+  const selectedVoiceReport = departmentReports.find((report) => String(report.id) === voiceReportId);
   const voiceManagerForUpload = voiceKind === BusinessVoiceRecordingKind.explanation
     ? selectedVoiceReport?.managerId
     : Number(voiceManagerId) || undefined;
@@ -404,8 +411,8 @@ export default function BusinessPage() {
   return <div className="page-enter space-y-6 pb-10" data-testid="page-business">
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="font-mono-ui text-[10px] uppercase tracking-[.2em] text-[#d07156]">Owner-private operations desk</p>
-        <h1 className="font-display mt-2 text-3xl font-extrabold tracking-[-.04em] md:text-[2.45rem]">Business pulse</h1>
-        <p className="mt-2 text-sm text-[#718076]">{todayLabel(workspace.today)} <span className="mx-1.5 text-[#c5c0b4]">/</span>Finance, sales, people, production and marketing—one clear view.</p>
+        <h1 className="font-display mt-2 text-3xl font-extrabold tracking-[-.04em] md:text-[2.45rem]">{departmentFilter ? `${roleNames[departmentFilter]} operations` : 'Business pulse'}</h1>
+        <p className="mt-2 text-sm text-[#718076]">{todayLabel(workspace.today)} <span className="mx-1.5 text-[#c5c0b4]">/</span>{departmentFilter ? `Showing ${roleNames[departmentFilter]} managers and their reports.` : 'Finance, sales, people, production and marketing—one clear view.'}</p>
       </div>
       <div className="flex items-center gap-2 rounded-xl border border-[#e3ded2] bg-[#fbfaf5] px-3 py-2 text-[11px] font-semibold text-[#60756a]"><ShieldCheck size={14} className="text-[#4b7b5d]" />Private to your owner account</div>
     </header>
@@ -415,17 +422,17 @@ export default function BusinessPage() {
 
     <Readiness workspace={workspace} />
     <section className="grid gap-3 sm:grid-cols-3" aria-label="Today's report overview">
-      <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#77847a]">Active managers</p><Users size={16} className="text-[#658171]" /></div><p className="font-display mt-3 text-2xl font-extrabold">{workspace.managers.filter((item) => item.active).length}<span className="ml-1.5 text-xs font-semibold text-[#879187]">of 5 roles</span></p></div>
-      <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#77847a]">Reports received</p><CheckCircle2 size={16} className="text-[#658171]" /></div><p className="font-display mt-3 text-2xl font-extrabold">{workspace.reports.filter((report) => report.reportReceivedAt).length}<span className="ml-1.5 text-xs font-semibold text-[#879187]">today</span></p></div>
-      <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#77847a]">Needs your decision</p><AlertTriangle size={16} className="text-[#b87550]" /></div><p className="font-display mt-3 text-2xl font-extrabold">{workspace.reports.filter((report) => report.status === BusinessReportStatus.needs_owner_review || report.status === BusinessReportStatus.call_recommended || report.financialSignal === 'needs_review').length}<span className="ml-1.5 text-xs font-semibold text-[#879187]">items</span></p></div>
+      <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#77847a]">Active managers</p><Users size={16} className="text-[#658171]" /></div><p className="font-display mt-3 text-2xl font-extrabold">{departmentManagers.filter((item) => item.active).length}<span className="ml-1.5 text-xs font-semibold text-[#879187]">{departmentFilter ? roleNames[departmentFilter] : 'of 5 roles'}</span></p></div>
+      <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#77847a]">Reports received</p><CheckCircle2 size={16} className="text-[#658171]" /></div><p className="font-display mt-3 text-2xl font-extrabold">{departmentReports.filter((report) => report.reportReceivedAt).length}<span className="ml-1.5 text-xs font-semibold text-[#879187]">today</span></p></div>
+      <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between"><p className="text-xs font-semibold text-[#77847a]">Needs your decision</p><AlertTriangle size={16} className="text-[#b87550]" /></div><p className="font-display mt-3 text-2xl font-extrabold">{departmentReports.filter((report) => report.status === BusinessReportStatus.needs_owner_review || report.status === BusinessReportStatus.call_recommended || report.financialSignal === 'needs_review').length}<span className="ml-1.5 text-xs font-semibold text-[#879187]">items</span></p></div>
     </section>
 
     <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="section-business-managers">
       <header className="flex flex-col gap-3 border-b border-[#ece8de] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div><div className="flex items-center gap-2"><h2 className="font-display text-base font-extrabold">Manager roster</h2><span className="rounded-full bg-[#eeece3] px-2 py-0.5 text-[10px] font-bold text-[#707b70]">{workspace.managers.filter((item) => item.active).length} active</span></div><p className="mt-1 text-xs text-[#849087]">Report requests go only to managers with recorded opt-in.</p></div>
+        <div><div className="flex items-center gap-2"><h2 className="font-display text-base font-extrabold">Manager roster</h2><span className="rounded-full bg-[#eeece3] px-2 py-0.5 text-[10px] font-bold text-[#707b70]">{departmentManagers.filter((item) => item.active).length} active</span></div><p className="mt-1 text-xs text-[#849087]">Report requests go only to managers with recorded opt-in.</p></div>
         <div className="flex gap-2"><button onClick={() => setShowInactive((value) => !value)} aria-pressed={showInactive} className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2ded2] px-3 py-2 text-[11px] font-bold text-[#66796e] hover:bg-[#f5f2e9]">{showInactive ? 'Hide inactive' : 'Show inactive'}<ChevronDown size={13} /></button><button onClick={() => { setFormManager(null); setMutationError(''); }} data-testid="button-add-manager" className="inline-flex items-center gap-2 rounded-xl bg-[#286252] px-3 py-2 text-[11px] font-bold text-[#fbf7ec] hover:bg-[#1e5144]"><Plus size={14} />Add manager</button></div>
       </header>
-      {formManager !== undefined && <div className="border-b border-[#ece8de] p-4 sm:p-5"><ManagerForm manager={formManager ?? undefined} pending={createManager.isPending || updateManager.isPending} onCancel={() => setFormManager(undefined)} onSubmit={submitManager} /></div>}
+      {formManager !== undefined && <div className="border-b border-[#ece8de] p-4 sm:p-5"><ManagerForm manager={formManager ?? undefined} defaultRole={departmentFilter} pending={createManager.isPending || updateManager.isPending} onCancel={() => setFormManager(undefined)} onSubmit={submitManager} /></div>}
       {activeManagers.length ? <div className="divide-y divide-[#eeeadf]">{activeManagers.map((manager) => <ManagerRow key={manager.id} manager={manager} busy={deactivateManager.isPending || updateManager.isPending} onEdit={() => setFormManager(manager)} onDeactivate={() => {
         if (window.confirm(`Deactivate ${manager.name}? They will no longer be part of future report requests.`)) void runMutation(() => deactivateManager.mutateAsync({ managerId: manager.id }), `${manager.name} deactivated.`);
       }} />)}</div> : <div className="px-5 py-10 text-center"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf0e7] text-[#5f7e70]"><Users size={19} /></span><h3 className="font-display mt-3 text-sm font-extrabold">Your roster starts here</h3><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#7b877f]">Add a manager and record their WhatsApp opt-in before they can be included in daily reporting.</p><button onClick={() => setFormManager(null)} className="mt-3 text-xs font-bold text-[#397061]">Add first manager</button></div>}
@@ -433,7 +440,7 @@ export default function BusinessPage() {
 
     <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="section-daily-reports">
       <header className="flex flex-col gap-3 border-b border-[#ece8de] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div><div className="flex items-center gap-2"><h2 className="font-display text-base font-extrabold">Today’s reports</h2><span className="font-mono-ui text-[10px] text-[#879187]">{workspace.reports.length} total</span></div><p className="mt-1 text-xs text-[#849087]">Scheduling and reminders are server-run; this page does not trigger them.</p></div>
+        <div><div className="flex items-center gap-2"><h2 className="font-display text-base font-extrabold">Today’s reports</h2><span className="font-mono-ui text-[10px] text-[#879187]">{departmentReports.length} total</span></div><p className="mt-1 text-xs text-[#849087]">Scheduling and reminders are server-run; this page does not trigger them.</p></div>
         <button type="button" aria-pressed={onlyAttention} onClick={() => setOnlyAttention((value) => !value)} className={`rounded-xl border px-3 py-2 text-[11px] font-bold transition-colors ${onlyAttention ? 'border-[#e8d0bc] bg-[#fbf0e5] text-[#9b603e]' : 'border-[#e2ded2] text-[#68796e] hover:bg-[#f5f2e9]'}`}>{onlyAttention ? 'Showing decisions' : 'Show decisions only'}</button>
       </header>
       {reports.length ? reports.map((report) => <ReportCard key={report.id} report={report} busy={pending} onFollowup={() => beginFollowup(report)} onCall={() => {
@@ -452,7 +459,7 @@ export default function BusinessPage() {
       </header>
       <div className="grid gap-5 p-4 sm:p-5 xl:grid-cols-[.9fr_1.1fr]">
         <form onSubmit={submitVoiceUpload} className="space-y-4 rounded-2xl border border-[#e5e1d6] bg-[#f8f7f0] p-4" data-testid="form-business-voice-upload">
-          <div><h3 className="font-display text-sm font-extrabold">Add a voice clip</h3><p className="mt-1 text-[11px] leading-5 text-[#7b877e]">Pitch and pause estimates run locally. When SIE analysis is enabled, the saved audio is also sent to SIE for transcription and may use credits.</p></div>
+          <div><h3 className="font-display text-sm font-extrabold">Add a voice clip</h3><p className="mt-1 text-[11px] leading-5 text-[#7b877e]">Pitch and pause measurements run locally. SIE transcription runs only when both the business-wide AI switch and this module’s analysis opt-in are on, and may use credits.</p></div>
           <label className="block text-xs font-bold text-[#496257]">Recording type
             <select disabled={Boolean(voicePhase)} value={voiceKind} onChange={(event) => { setVoiceKind(event.target.value as 'baseline' | 'explanation'); setVoiceError(''); }} className="mt-1.5 h-10 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] px-3 text-sm font-normal disabled:opacity-60">
               <option value={BusinessVoiceRecordingKind.baseline}>Manager baseline</option>
@@ -462,11 +469,11 @@ export default function BusinessPage() {
           {voiceKind === BusinessVoiceRecordingKind.baseline && <p className="-mt-2 text-[10px] leading-4 text-[#849087]">Use a typical, manager-only clip. This becomes the reference for later comparisons.</p>}
           {voiceKind === BusinessVoiceRecordingKind.baseline ? <label className="block text-xs font-bold text-[#496257]">Manager
             <select required disabled={Boolean(voicePhase)} value={voiceManagerId} onChange={(event) => setVoiceManagerId(event.target.value)} className="mt-1.5 h-10 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] px-3 text-sm font-normal disabled:opacity-60">
-              <option value="">Choose a manager</option>{workspace.managers.filter((manager) => manager.active).map((manager) => <option key={manager.id} value={manager.id}>{manager.name} · {roleNames[manager.role]}</option>)}
+              <option value="">Choose a manager</option>{departmentManagers.filter((manager) => manager.active).map((manager) => <option key={manager.id} value={manager.id}>{manager.name} · {roleNames[manager.role]}</option>)}
             </select>
           </label> : <label className="block text-xs font-bold text-[#496257]">Linked report
             <select required disabled={Boolean(voicePhase)} value={voiceReportId} onChange={(event) => setVoiceReportId(event.target.value)} className="mt-1.5 h-10 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] px-3 text-sm font-normal disabled:opacity-60">
-              <option value="">Choose a manager report</option>{workspace.reports.map((report) => <option key={report.id} value={report.id}>{report.managerName} · {roleNames[report.managerRole]} · {report.reportDate}</option>)}
+              <option value="">Choose a manager report</option>{departmentReports.map((report) => <option key={report.id} value={report.id}>{report.managerName} · {roleNames[report.managerRole]} · {report.reportDate}</option>)}
             </select>
           </label>}
           <label className="block text-xs font-bold text-[#496257]">Audio file<input id="business-voice-file" disabled={Boolean(voicePhase)} type="file" accept="audio/wav,audio/mpeg,audio/mp4,audio/webm,audio/aac,audio/ogg" onChange={(event) => {
@@ -523,8 +530,9 @@ export default function BusinessPage() {
     <section className="rounded-2xl border border-[#d9dfd1] bg-[#edf1e8] p-4 sm:p-5" data-testid="section-business-ai-setting">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dce7d7] text-[#52755c]"><Sparkles size={18} /></span>
-        <div className="flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-sm font-extrabold">SIE report analysis</h2><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${workspace.settings.aiConfigured ? 'bg-[#dce9d8] text-[#477255]' : 'bg-[#f1e4d6] text-[#946644]'}`}>{workspace.settings.aiConfigured ? 'Configured' : 'Not configured'}</span></div>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#6e7b70]">When enabled, SIE can summarize manager reports, flag financial concerns, and suggest a follow-up question. Suggestions and comparisons are unverified; review evidence before deciding.</p>
+        <div className="flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-sm font-extrabold">Manager-report AI opt-in</h2><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${workspace.settings.aiConfigured ? 'bg-[#dce9d8] text-[#477255]' : 'bg-[#f1e4d6] text-[#946644]'}`}>{workspace.settings.aiConfigured ? 'SIE configured' : 'SIE not configured'}</span></div>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#6e7b70]">This module opt-in works only while business-wide AI is on in the Owner hub. SIE can summarize manager reports, flag financial concerns, and suggest a follow-up question. Review evidence before deciding.</p>
+          <p className="mt-1 text-[10px] leading-4 text-[#7b877d]">If business-wide AI is off, manager reports are still saved, but no AI conclusion is generated.</p>
           <p className="mt-2 text-[11px] font-semibold text-[#795f47]">SIE credit usage applies when analysis runs. Enable only if you approve that use.</p>
           {!workspace.settings.aiConfigured && <p className="mt-1 text-[10px] text-[#8a7967]">This setting is unavailable until SIE is configured.</p>}
         </div>

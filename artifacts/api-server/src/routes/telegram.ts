@@ -17,6 +17,11 @@ import {
   TelegramApiError,
   TelegramIntegrationError,
 } from "../services/telegram-integration";
+import {
+  deleteOwnerCredential,
+  getOwnerCredential,
+  saveOwnerCredential,
+} from "../services/owner-api-vault";
 
 const router = Router();
 
@@ -151,6 +156,13 @@ router.put(
       return;
     }
 
+    try {
+      await saveOwnerCredential(ownerId, "telegram", botToken);
+    } catch {
+      res.status(500).json({ error: "The Telegram token could not be stored securely." });
+      return;
+    }
+
     const webhookSecret = createTelegramWebhookSecret();
     const connectionValues = {
       ownerId,
@@ -228,7 +240,18 @@ router.post(
       return;
     }
 
-    const botToken = parsed.data.botToken.trim();
+    let botToken = parsed.data.botToken?.trim() ?? "";
+    if (!botToken) {
+      try {
+        botToken = (await getOwnerCredential(ownerId, "telegram")) ?? "";
+      } catch {
+        botToken = "";
+      }
+    }
+    if (!botToken) {
+      res.status(400).json({ error: "Re-enter this bot token to remove its webhook." });
+      return;
+    }
     let profile: Awaited<ReturnType<typeof getTelegramBotProfile>>;
     try {
       profile = await getTelegramBotProfile(botToken);
@@ -264,6 +287,7 @@ router.post(
       await db
         .delete(telegramConnections)
         .where(eq(telegramConnections.id, connection.id));
+      await deleteOwnerCredential(ownerId, "telegram");
       res.json(statusResponse(undefined));
     } catch (error) {
       req.log.warn(

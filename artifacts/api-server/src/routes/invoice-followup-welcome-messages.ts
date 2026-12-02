@@ -35,10 +35,10 @@ function ownerIdFrom(res: Response): string {
 
 router.get(
   "/invoice-followup/welcome-message-readiness",
-  (_req, res): void => {
+  async (_req, res): Promise<void> => {
     res.json(
       GetInvoiceFollowupWelcomeMessageReadinessResponse.parse(
-        getWhatsAppWelcomeMessageReadiness(),
+        await getWhatsAppWelcomeMessageReadiness(ownerIdFrom(res)),
       ),
     );
   },
@@ -107,18 +107,18 @@ router.post(
       return;
     }
 
+    const ownerId = ownerIdFrom(res);
+    const readiness = await getWhatsAppWelcomeMessageReadiness(ownerId);
     const [created] = await db
       .insert(invoiceFollowupWelcomeMessages)
       .values({
-        ownerId: ownerIdFrom(res),
+        ownerId,
         recipientName,
         recipientPhone,
         consentGrantedAt: input.consentGrantedAt,
         consentEvidence,
         scheduledAt: input.scheduledAt,
-        status: getWhatsAppWelcomeMessageReadiness().ready
-          ? "scheduled"
-          : "awaiting_setup",
+        status: readiness.ready ? "scheduled" : "awaiting_setup",
       })
       .returning();
 
