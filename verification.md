@@ -1,0 +1,47 @@
+# Verification record
+
+This document separates automated mock coverage from live provider checks. Update the dated evidence when new checks actually run.
+
+## Stored test report
+
+Source: [`TEST_REPORT.md`](TEST_REPORT.md), generated December 2, 2026.
+
+- Page routes: 19/19 returned a successful SPA shell response.
+- Mock scenarios: 19 simulated.
+- SIE calls during mock scenarios: 0.
+- External side effects during mock scenarios: 0.
+- Business records changed during mock scenarios: 0.
+- API test cases reported: 47.
+- Build/typecheck commands recorded as passed: 5/5.
+- API health check: HTTP 200.
+
+The report states that protected authenticated interactions were not run in the mock browser session and that live SIE connectivity was not tested.
+
+## What this evidence supports
+
+- The listed routes served the application's SPA shell during the route smoke check.
+- The mock runner followed its no-provider/no-side-effect contract.
+- The recorded test, typecheck, and build commands passed at the time recorded.
+
+## What it does not support
+
+- It does not prove SIE extraction quality, multilingual OCR accuracy, or a live SIE model response.
+- It does not prove live WhatsApp, Telegram, Instagram, YouTube, phone, or payment activity.
+- It does not prove every protected page's authenticated interactions.
+- Mock fixture values are examples, not customer outcomes or production analytics.
+
+## Separate production check
+
+The project README records a December 3, 2026 availability check: the published homepage returned HTTP 200. It explicitly does not claim that this confirms live SIE extraction, WhatsApp delivery, or every workflow.
+
+## Re-run checks
+
+```sh
+pnpm test:report
+pnpm run typecheck
+pnpm --filter @workspace/api-server test
+pnpm --filter @workspace/invoice-followup run build
+pnpm --filter @workspace/api-server run build
+```
+
+For a live SIE check, use an authenticated owner account, that owner's saved SIE key, the owner-controlled AI switch and PIN, and an explicit owner action. Use a non-sensitive sample and record the result separately from mock evidence. Never include provider credentials or private source data in the report.
