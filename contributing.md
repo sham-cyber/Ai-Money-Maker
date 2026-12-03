@@ -5,7 +5,6 @@ Thanks for helping improve Ai Money Maker, an AI-assisted business hub for India
 ## Scope
 
 - Changes in this repository should belong to Ai Money Maker.
-- Keep the separate WhatsApp AI calling SDK and Flower Baby project out of this repository.
 - Prefer small changes with a clear user-facing outcome.
 - Do not add claims about live AI, messaging, call recording, payment verification, or GST filing unless the behavior has been implemented and verified.
 

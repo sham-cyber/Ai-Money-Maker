@@ -4,7 +4,7 @@ Use this checklist before publishing a new Ai Money Maker release. A successful 
 
 ## Before release
 
-- [ ] Confirm the change belongs to Ai Money Maker and does not include the private calling SDK or Flower Baby.
+- [ ] Confirm the change belongs to Ai Money Maker.
 - [ ] Review the intended Git repository and branch before pushing.
 - [ ] Confirm no credentials, private business data, or unapproved personal images are included.
 - [ ] Run the relevant automated tests, typecheck, and production builds.

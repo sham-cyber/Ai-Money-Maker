@@ -13,4 +13,4 @@ This index collects the hackathon and project guides for Ai Money Maker. The doc
 
 ## Project boundaries
 
-These documents describe the Ai Money Maker app only. The separate WhatsApp AI calling SDK and Flower Baby project are outside this repository's scope.
+These documents describe the Ai Money Maker app only.
