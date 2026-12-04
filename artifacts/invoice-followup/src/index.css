@@ -111,7 +111,7 @@ body { min-width: 320px; }
 .pwa-install-tab {
   position: fixed;
   z-index: 60;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 54px);
   right: max(0px, env(safe-area-inset-right));
   display: flex;
   width: 13mm;
@@ -145,7 +145,7 @@ body { min-width: 320px; }
 .pwa-install-hint {
   position: fixed;
   z-index: 61;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 54px);
   right: calc(env(safe-area-inset-right, 0px) + 13mm + 8px);
   display: flex;
   width: min(240px, 62vw);

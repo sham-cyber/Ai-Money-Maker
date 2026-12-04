@@ -17,6 +17,7 @@
     "@superlinked/sie-sdk": "^0.11.3",
     "@workspace/api-zod": "workspace:*",
     "@workspace/db": "workspace:*",
+    "@workspace/fraudguard-sdk": "workspace:*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "drizzle-orm": "catalog:",

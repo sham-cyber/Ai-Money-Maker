@@ -16,7 +16,9 @@ Generated: 2026-12-02T18:45:22.442Z
 
 The 19 sample scenarios below validate the per-page workflow/input/action/proof format and verify that the mock runner makes no SIE calls, sends no messages or calls, and changes no records. The mock outputs are fixtures, not live AI results or proof of model accuracy.
 
-### Live SIE connectivity check — not run
+### Live Superlinked SIE connectivity check — not run
+
+Documentation note: the implemented model paths use `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, default speech model `nvidia/parakeet-tdt-0.6b-v3`, and `Qwen/Qwen3-4B-Instruct-2507`. [SIE_MODELS.md](SIE_MODELS.md) maps each to its Superlinked SIE method, source file, and workflow. This note does not change the recorded test results or mean any model was executed during the mock run.
 
 No live SIE request was made. It requires an authenticated owner, that owner's saved SIE key, the owner-controlled AI switch enabled with the PIN, and an explicit owner action. This report does not use a workspace-wide SIE key or claim a live model response.
 

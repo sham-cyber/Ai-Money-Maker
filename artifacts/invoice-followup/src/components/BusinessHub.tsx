@@ -41,6 +41,8 @@ export function BusinessHub({
   aiEnabled = false,
   aiEnabledUntil,
   aiTotalUsageSeconds = 0,
+  aiCallsRemainingThisHour,
+  aiCallsPerHourLimit,
   aiModels = [],
   aiPending = false,
   aiError,
@@ -51,6 +53,8 @@ export function BusinessHub({
   aiEnabled?: boolean;
   aiEnabledUntil?: string | null;
   aiTotalUsageSeconds?: number;
+  aiCallsRemainingThisHour?: number;
+  aiCallsPerHourLimit?: number;
   aiModels?: string[];
   aiPending?: boolean;
   aiError?: string;
@@ -117,6 +121,12 @@ export function BusinessHub({
           <div className="business-hub-ai-meta" data-testid="global-ai-timer">
             <span>{displayEnabled ? `Time left ${countdown}` : "AI window off"}</span>
             <span>Total used {totalHours}h {String(totalMinutes).padStart(2, "0")}m</span>
+            {typeof aiCallsRemainingThisHour === "number" &&
+              typeof aiCallsPerHourLimit === "number" && (
+                <span data-testid="global-ai-hourly-quota">
+                  SIE calls {aiCallsRemainingThisHour}/{aiCallsPerHourLimit} left this hour
+                </span>
+              )}
             {aiModels.length > 0 && <span className="business-hub-models" title={aiModels.join(" · ")}>{aiModels.join(" · ")}</span>}
             <Link href="/owner/api-settings" className="business-hub-api-link" data-testid="link-owner-api-settings">API settings & PIN</Link>
           </div>

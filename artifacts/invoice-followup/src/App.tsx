@@ -233,10 +233,53 @@ function ClerkPage({ mode }: { mode: 'in' | 'up' }) {
 function LoadingState() { return <div className="space-y-4" aria-label="Loading"><div className="h-10 w-56 animate-pulse rounded-xl bg-[#e8e4d9]" /><div className="grid gap-4 md:grid-cols-3"><div className="h-32 animate-pulse rounded-2xl bg-[#ece8dd]" /><div className="h-32 animate-pulse rounded-2xl bg-[#ece8dd]" /><div className="h-32 animate-pulse rounded-2xl bg-[#ece8dd]" /></div><div className="h-64 animate-pulse rounded-2xl bg-[#ece8dd]" /></div>; }
 function QueryError({ retry }: { retry: () => void }) { return <div className="rounded-2xl border border-[#e5c9ba] bg-[#fcf3eb] p-8 text-center" data-testid="status-load-error"><CircleAlert className="mx-auto text-[#b65f48]" /><h2 className="mt-3 font-display text-lg font-bold">We couldn't load your desk</h2><p className="mt-1 text-sm text-[#7c766c]">Your records are safe. Try again in a moment.</p><button onClick={retry} data-testid="button-retry-load" className="mt-4 rounded-xl bg-[#286252] px-4 py-2 text-sm font-semibold text-[#fbf7ec]">Try again</button></div>; }
 
+function useSafeSignOut() {
+  const { signOut } = useClerk();
+  const { user } = useUser();
+  const queryClient = useQueryClient();
+  const updateAISetting = useUpdateInvoiceFollowupSIESetting();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  const run = async () => {
+    if (pending) return;
+    setPending(true);
+    setError('');
+    try {
+      const setting = await updateAISetting.mutateAsync({ data: { enabled: false } });
+      queryClient.setQueryData(
+        [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'],
+        setting,
+      );
+    } catch (cause) {
+      setError(apiErrorMessage(cause) ?? 'Business AI could not be confirmed off. You remain signed in; try again.');
+      setPending(false);
+      return;
+    }
+
+    try {
+      await signOut({ redirectUrl: basePath || '/' });
+    } catch {
+      setError('Business AI is off, but sign-out could not finish. Please try again.');
+      setPending(false);
+    }
+  };
+
+  return { run, pending, error };
+}
+
 function AppShell({ children, active }: { children: ReactNode; active: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const safeSignOut = useSafeSignOut();
+  const [location] = useLocation();
+  const backTarget = location === '/dashboard'
+    ? null
+    : location.startsWith('/invoices/')
+      ? { href: '/invoices', label: 'Invoices' }
+      : location.startsWith('/business/') || location === '/department/scrap'
+        ? { href: '/business', label: 'Business' }
+        : { href: '/dashboard', label: 'Overview' };
   const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
   const aiSettingQuery = useGetInvoiceFollowupSIESetting({ query: { queryKey: aiSettingKey, refetchInterval: 1000 } });
   const nav = [
@@ -256,11 +299,12 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
       <p className="mt-9 px-3 font-mono-ui text-[9px] uppercase tracking-[.2em] text-[#8ba69b]">Your workspace</p>
       <nav className="mt-3 space-y-1">{nav.map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} data-testid={`nav-${item.label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${active === item.href ? 'bg-[#2b594c] text-[#fff8eb]' : 'text-[#b9c9c0] hover:bg-[#234b40] hover:text-white'}`}><Icon size={17} />{item.label}{active === item.href && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#ed8d70]" />}</Link>; })}</nav>
       <div className="mt-auto rounded-2xl border border-[#34594e] bg-[#21483e] p-4"><div className="flex items-center gap-2 text-[#ed987b]"><MessageCircle size={15} /><span className="text-xs font-bold">WhatsApp, when ready</span></div><p className="mt-2 text-xs leading-5 text-[#b5c5bc]">Reminders wait for your schedule and approved setup.</p><Link href="/settings" data-testid="link-sidebar-whatsapp-settings" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#f5d6bf]">View readiness <ArrowRight size={13} /></Link></div>
-      <div className="mt-5 flex items-center gap-3 border-t border-[#34594e] pt-5"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed8d70] font-display text-xs font-extrabold text-[#193e35]">{user?.firstName?.slice(0, 1) || 'O'}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{user?.fullName || 'Your account'}</p><p className="truncate text-[10px] text-[#9ab0a5]">{user?.primaryEmailAddress?.emailAddress || 'Owner workspace'}</p></div><button onClick={() => signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out-sidebar" aria-label="Sign out" className="rounded-lg p-2 text-[#b9c9c0] hover:bg-[#34594e]"><LogOut size={15} /></button></div>
+      <div className="mt-5 flex items-center gap-3 border-t border-[#34594e] pt-5"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed8d70] font-display text-xs font-extrabold text-[#193e35]">{user?.firstName?.slice(0, 1) || 'O'}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{user?.fullName || 'Your account'}</p><p className="truncate text-[10px] text-[#9ab0a5]">{user?.primaryEmailAddress?.emailAddress || 'Owner workspace'}</p></div><button onClick={() => void safeSignOut.run()} disabled={safeSignOut.pending} data-testid="button-sign-out-sidebar" aria-label="Turn off AI and sign out" title={safeSignOut.pending ? 'Turning AI off…' : 'Turn off AI and sign out'} className="rounded-lg p-2 text-[#b9c9c0] hover:bg-[#34594e] disabled:opacity-50"><LogOut size={15} /></button></div>
+      {safeSignOut.error && <p role="alert" data-testid="status-sign-out-error-sidebar" className="mt-2 text-[10px] leading-4 text-[#ffd2c3]">{safeSignOut.error}</p>}
     </aside>
-    <div className="min-w-0 flex-1">
+    <div className="relative min-w-0 flex-1">
       <header className="sticky top-0 z-20 flex h-[66px] items-center justify-between border-b border-[#e4dfd3] bg-[#f7f5ee]/95 px-4 backdrop-blur md:px-9">
-        <div className="flex items-center gap-3 md:hidden"><button onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu" className="rounded-lg p-2 text-[#315b4f]"><Menu size={19} /></button><Brand /></div>
+        <div className="flex items-center gap-3 md:hidden"><button onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu" aria-label={menuOpen ? 'Close workspace menu' : 'Open workspace menu'} aria-expanded={menuOpen} aria-controls="mobile-workspace-menu" className="rounded-lg p-2 text-[#315b4f]"><Menu size={19} /></button><Brand /></div>
         <div className="hidden text-xs text-[#839087] md:block">Owner desk <span className="mx-2 text-[#c7c2b6]">/</span><span className="font-semibold text-[#49655c]">{nav.find(n => n.href === active)?.label || 'Invoices'}</span></div>
         <div className="ml-auto flex items-center gap-3">
           <Link href="/dashboard" data-testid="link-global-ai-status" aria-label="Open Owner dashboard to manage business AI" className={`inline-flex items-center gap-1 rounded-full border bg-[#fbfaf5] px-2.5 py-2 text-[9px] font-bold sm:gap-1.5 sm:px-3 sm:text-[10px] ${aiSettingQuery.data?.enabled ? "border-[#8ab592] text-[#33784a] shadow-[0_0_12px_rgba(68,150,87,.28)]" : "border-[#df9a90] text-[#ae4036]"}`}>
@@ -271,8 +315,8 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
           <Link href="/invoices/new" data-testid="button-header-add-invoice" className="flex items-center gap-2 rounded-xl bg-[#286252] px-3.5 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]"><Plus size={15} /><span className="hidden sm:inline">Add invoice</span><span className="sm:hidden">Add</span></Link>
         </div>
       </header>
-      {menuOpen && <nav className="absolute z-30 w-full border-b border-[#ded8cb] bg-[#fbfaf5] p-3 shadow-lg md:hidden">{nav.map(i => <Link href={i.href} key={i.href} data-testid={`mobile-nav-${i.label.toLowerCase()}`} onClick={() => setMenuOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold">{i.label}</Link>)}</nav>}
-      <main className="mx-auto max-w-[1440px] px-4 py-7 md:px-9 md:py-9">{children}</main>
+      {menuOpen && <div id="mobile-workspace-menu" className="absolute left-0 right-0 top-[66px] z-30 border-b border-[#ded8cb] bg-[#fbfaf5] p-3 shadow-lg md:hidden"><nav aria-label="Workspace navigation">{nav.map(i => <Link href={i.href} key={i.href} data-testid={`mobile-nav-${i.label.toLowerCase()}`} onClick={() => setMenuOpen(false)} className="block rounded-lg px-4 py-3 text-sm font-semibold">{i.label}</Link>)}</nav><div className="mt-2 border-t border-[#e7e1d5] pt-3">{safeSignOut.error && <p role="alert" data-testid="status-sign-out-error-mobile" className="mb-2 px-3 text-xs leading-5 text-[#a04c3b]">{safeSignOut.error}</p>}<button type="button" onClick={() => void safeSignOut.run()} disabled={safeSignOut.pending} data-testid="button-sign-out-mobile" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-4 py-3 text-left text-sm font-bold text-[#8d443b] disabled:opacity-50"><LogOut size={16} />{safeSignOut.pending ? 'Turning AI off…' : 'Turn off AI and sign out'}</button></div></div>}
+      <main className="mx-auto max-w-[1440px] px-4 py-7 md:px-9 md:py-9">{backTarget && <Link href={backTarget.href} data-testid="link-app-back" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-xs font-semibold text-[#6f8076] hover:text-[#286252]"><ArrowLeft size={15} />Back to {backTarget.label}</Link>}{children}</main>
     </div>
   </div>;
 }
@@ -643,7 +687,6 @@ function CapturePage() {
   };
   const Field = ({ name, label, type = 'text', placeholder, required = false }: { name: keyof InvoiceFormValues; label: string; type?: string; placeholder?: string; required?: boolean }) => <FormField control={form.control} name={name as never} render={({ field }) => <FormItem><FormLabel className="text-xs font-semibold text-[#50685d]">{label}{required && <span className="ml-1 text-[#ca7356]">*</span>}</FormLabel><FormControl><Input {...field} type={type} placeholder={placeholder} value={String(field.value ?? '')} data-testid={`input-${name}`} className="h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] placeholder:text-[#a1a89e]" /></FormControl><FormMessage /></FormItem>} />;
   return <AppShell active="/invoices"><div className="page-enter mx-auto max-w-4xl">
-    <Link href="/invoices" data-testid="link-back-invoices" className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#6f8076]"><ArrowLeft size={14} /> Back to invoices</Link>
     <PageHeading eyebrow="Capture, then review" title="A new invoice"><span className="rounded-full bg-[#e7eee5] px-3 py-1.5 text-[10px] font-bold text-[#4b725f]">Saved as a draft</span></PageHeading>
     {error && <ErrorNotice message={error} />}
     <div className="grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
@@ -787,7 +830,6 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
     ['WhatsApp opt-in', invoice.whatsappOptIn ? `Yes${invoice.whatsappOptInAt ? ` · ${dateLabel(invoice.whatsappOptInAt)}` : ''}` : 'Not recorded'],
   ];
   return <AppShell active="/invoices"><div className="page-enter mx-auto max-w-5xl">
-    <Link href="/invoices" data-testid="link-detail-back" className="mb-5 inline-flex items-center gap-2 text-xs font-semibold text-[#6f8076]"><ArrowLeft size={14} /> All invoices</Link>
     {error && <ErrorNotice message={error} />}{success && <div data-testid="status-invoice-action-success" className="mb-5 flex items-center gap-2 rounded-xl border border-[#c9dbca] bg-[#edf5eb] px-4 py-3 text-sm text-[#416e53]"><CheckCircle2 size={16} />{success}</div>}
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start"><div><div className="flex flex-wrap items-center gap-2"><Pill tone={invoice.status === 'reported_paid' ? 'green' : 'neutral'}>{statusLabel(invoice.status)}</Pill>{invoice.reminderStatus !== 'not_scheduled' && <Pill tone={invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? 'orange' : 'neutral'}>{invoice.reminderStatus.replaceAll('_',' ')}</Pill>}{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus) && <Pill tone={invoice.reminderDeliveryStatus === 'read' || invoice.reminderDeliveryStatus === 'delivered' ? 'green' : invoice.reminderDeliveryStatus === 'failed' ? 'red' : 'orange'} testId="status-whatsapp-delivery">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus)}</Pill>}</div><h1 className="font-display mt-3 text-3xl font-extrabold tracking-[-.04em]" data-testid={`text-invoice-customer-${invoice.id}`}>{invoice.customerName}</h1><p className="mt-1 font-mono-ui text-xs text-[#859087]">{invoice.invoiceNumber || `Invoice ${invoice.id}`} <span className="mx-1">·</span>Added {dateLabel(invoice.createdAt)}</p></div><div className="sm:text-right"><p className="font-mono-ui text-2xl font-medium tracking-tight" data-testid={`text-invoice-total-${invoice.id}`}>{money(invoice.totalAmount)}</p><p className="mt-1 text-xs text-[#819087]">Invoice total</p></div></div>
     <div className="grid gap-5 lg:grid-cols-[1.25fr_.75fr]">
@@ -853,7 +895,7 @@ function SettingsPage() {
     if (intake.data?.connected) setPairingCode(null);
   }, [intake.data?.connected]);
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const safeSignOut = useSafeSignOut();
   return <AppShell active="/settings"><div className="page-enter mx-auto max-w-4xl">
     <PageHeading eyebrow="Your workspace, your rules" title="Settings" />
     {query.isLoading ? <LoadingState /> : query.isError ? <QueryError retry={() => query.refetch()} /> : <div className="space-y-5">
@@ -897,7 +939,7 @@ function SettingsPage() {
           </>}
         </div>
       </section>
-      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5"><h2 className="font-display font-bold">Account</h2><div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee5] font-display font-bold text-[#547464]">{user?.firstName?.slice(0,1) || 'O'}</div><div><p className="text-sm font-semibold">{user?.fullName || 'Workspace owner'}</p><p className="mt-1 text-xs text-[#849087]">{user?.primaryEmailAddress?.emailAddress || 'Signed-in account'}</p></div></div><button onClick={() => signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out-settings" className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064] hover:bg-[#f3f0e7]"><LogOut size={14} />Sign out</button></div></section>
+      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5"><h2 className="font-display font-bold">Account</h2><div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e9eee5] font-display font-bold text-[#547464]">{user?.firstName?.slice(0,1) || 'O'}</div><div><p className="text-sm font-semibold">{user?.fullName || 'Workspace owner'}</p><p className="mt-1 text-xs text-[#849087]">{user?.primaryEmailAddress?.emailAddress || 'Signed-in account'}</p></div></div><button onClick={() => void safeSignOut.run()} disabled={safeSignOut.pending} data-testid="button-sign-out-settings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#ded8cc] px-4 py-2.5 text-xs font-bold text-[#597064] hover:bg-[#f3f0e7] disabled:opacity-50"><LogOut size={14} />{safeSignOut.pending ? 'Turning AI off…' : 'Turn off AI and sign out'}</button></div>{safeSignOut.error && <p role="alert" data-testid="status-sign-out-error-settings" className="mt-3 text-xs leading-5 text-[#a04c3b]">{safeSignOut.error}</p>}</section>
       <section className="rounded-2xl border border-[#e4dfd3] bg-[#f0eee5] p-5"><h2 className="font-display text-sm font-bold">Keep your existing books</h2><p className="mt-2 max-w-2xl text-xs leading-5 text-[#748078]">Export invoice records as CSV and bring them into your current GST or accounting software. This workspace does not file GST, verify payments, detect payment fraud, or place phone calls.</p><Link href="/invoices" data-testid="link-settings-export" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#397061]">Go to invoices <ArrowRight size={13} /></Link></section>
     </div>}
   </div></AppShell>;
@@ -1445,7 +1487,6 @@ function ScrapDepartmentPage() {
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#507261]"><Building2 size={22} /></div>
       <h2 className="font-display mt-4 text-lg font-extrabold">This tab is ready for future work.</h2>
       <p className="mt-2 text-sm leading-6 text-[#718076]">There is no scrap inventory or valuation tool in the app yet. No records are being created or estimated here.</p>
-      <Link href="/dashboard" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-[#fbf7ec]">Back to Owner <ArrowRight size={14} /></Link>
     </section>
   </div></AppShell></Protected>;
 }

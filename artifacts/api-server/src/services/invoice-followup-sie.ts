@@ -3,6 +3,7 @@ import type {
   InvoiceExtractedFields,
   InvoiceLanguageCode,
 } from "@workspace/api-zod";
+import { withFraudGuardModelCall } from "./fraudguard-telemetry";
 import { invoiceLanguageName } from "./invoice-followup-language";
 
 const IMAGE_OCR_MODEL = "zai-org/GLM-OCR";
@@ -217,14 +218,20 @@ async function extractFieldsWithClient(
   client: InvoiceSIEClient,
   sourceText: string,
   languageHint?: InvoiceLanguageCode,
+  ownerId?: string,
 ): Promise<InvoiceExtractedFields> {
   const extractionText = languageHint
     ? `${sourceText}\n\n[Owner-selected language hint: ${invoiceLanguageName(languageHint)}. Preserve the source wording and script. Extract only values present in the source; do not translate or invent missing values.]`
     : sourceText;
-  const fieldResult = await client.extract(
+  const fieldResult = await withFraudGuardModelCall(
+    ownerId,
     FIELD_EXTRACTION_MODEL,
-    { text: extractionText },
-    { labels: FIELD_LABELS, threshold: 0.25 },
+    () =>
+      client.extract(
+        FIELD_EXTRACTION_MODEL,
+        { text: extractionText },
+        { labels: FIELD_LABELS, threshold: 0.25 },
+      ),
   );
   if (fieldResult.error) {
     throw new InvoiceDocumentSIEError("processing_failed");
@@ -332,13 +339,14 @@ export async function extractInvoiceTextWithSIE(
   clientFactory?: InvoiceSIEClientFactory,
   apiKey?: string,
   languageHint?: InvoiceLanguageCode,
+  ownerId?: string,
 ): Promise<InvoiceExtractedFields> {
   const sourceText = text.trim().slice(0, MAX_SOURCE_TEXT_LENGTH);
   if (!sourceText) {
     throw new InvoiceDocumentSIEError("processing_failed");
   }
   return withSIEClient(
-    (client) => extractFieldsWithClient(client, sourceText, languageHint),
+    (client) => extractFieldsWithClient(client, sourceText, languageHint, ownerId),
     clientFactory,
     apiKey,
   );
@@ -350,15 +358,21 @@ export async function transcribeInvoiceAudioWithSIE(
   clientFactory?: InvoiceSIEClientFactory,
   apiKey?: string,
   languageHint?: InvoiceLanguageCode,
+  ownerId?: string,
 ): Promise<{ transcript: string; fields: InvoiceExtractedFields }> {
   if (!file.length) {
     throw new InvoiceDocumentSIEError("processing_failed");
   }
 
   return withSIEClient(async (client) => {
-    const transcription = await client.extract(AUDIO_TRANSCRIPTION_MODEL, {
-      audio: { data: file, format },
-    });
+    const transcription = await withFraudGuardModelCall(
+      ownerId,
+      AUDIO_TRANSCRIPTION_MODEL,
+      () =>
+        client.extract(AUDIO_TRANSCRIPTION_MODEL, {
+          audio: { data: file, format },
+        }),
+    );
     const transcript = transcription.data?.text;
     if (transcription.error || typeof transcript !== "string" || !transcript.trim()) {
       throw new InvoiceDocumentSIEError("processing_failed");
@@ -367,7 +381,7 @@ export async function transcribeInvoiceAudioWithSIE(
     const sourceText = transcript.trim().slice(0, MAX_SOURCE_TEXT_LENGTH);
     return {
       transcript: sourceText,
-      fields: await extractFieldsWithClient(client, sourceText, languageHint),
+      fields: await extractFieldsWithClient(client, sourceText, languageHint, ownerId),
     };
   }, clientFactory, apiKey);
 }
@@ -379,17 +393,22 @@ export async function extractInvoiceDocumentWithSIE(
   clientFactory?: InvoiceSIEClientFactory,
   apiKey?: string,
   languageHint?: InvoiceLanguageCode,
+  ownerId?: string,
 ): Promise<InvoiceExtractedFields> {
   return withSIEClient(async (client) => {
     const ocrModel = contentType === "application/pdf" ? PDF_OCR_MODEL : IMAGE_OCR_MODEL;
-    const ocrResult =
-      contentType === "application/pdf"
-        ? await client.extract(
+    const ocrResult = await withFraudGuardModelCall(
+      ownerId,
+      ocrModel,
+      () =>
+        contentType === "application/pdf"
+          ? client.extract(
             ocrModel,
             { document: { data: file, format: "pdf" } },
             { labels: [], adapterOptions: { profile: "ocr" } },
           )
-        : await client.extract(ocrModel, { images: [file] }, { labels: [] });
+          : client.extract(ocrModel, { images: [file] }, { labels: [] }),
+    );
 
     const recognizedText = readOcrText(ocrModel, ocrResult);
     const sourceText = [contextText.trim(), recognizedText].filter(Boolean).join("\n\n");
@@ -400,6 +419,7 @@ export async function extractInvoiceDocumentWithSIE(
       client,
       sourceText.slice(0, MAX_SOURCE_TEXT_LENGTH),
       languageHint,
+      ownerId,
     );
   }, clientFactory, apiKey);
 }

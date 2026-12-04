@@ -20,7 +20,11 @@ import {
 } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { normalizeWhatsAppPhoneNumber } from "./invoice-followup-reminders";
-import { getAIMasterEnabled } from "./invoice-followup-settings";
+import {
+  getAIMasterEnabled,
+  reserveSIECall,
+  SIE_CALLS_PER_OWNER_PER_HOUR,
+} from "./invoice-followup-settings";
 import { getOwnerCredential } from "./owner-api-vault";
 import {
   AiCompanionSIEError,
@@ -29,6 +33,7 @@ import {
   analyzeBusinessManagerReport,
   assessBusinessManagerReply,
 } from "./business-report-sie";
+import { SIEMessageLimitError } from "./sie-ai-guardrails";
 
 const POLL_MS = 10_000;
 const CLAIM_LIMIT = 10;
@@ -690,7 +695,21 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
         if (!row.ownerQuestion || !row.followupReplyText.trim()) {
           throw new AiCompanionSIEError("processing_failed");
         }
+        const quota = await reserveSIECall(row.ownerId);
+        if (!quota.allowed) {
+          await db
+            .update(businessDailyReports)
+            .set({
+              status: "analysis_unavailable",
+              analysisStage: null,
+              lastError: `The per-owner SIE limit of ${SIE_CALLS_PER_OWNER_PER_HOUR} calls per hour was reached. The reply remains available for manual review.`,
+              updatedAt: new Date(),
+            })
+            .where(eq(businessDailyReports.id, row.id));
+          continue;
+        }
         const result = await assessBusinessManagerReply({
+          ownerId: row.ownerId,
           role: manager.role,
           question: row.ownerQuestion,
           reply: row.followupReplyText,
@@ -714,7 +733,21 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
       }
 
       const facts = await financialFacts(row.ownerId, todayInIndia(now));
+      const quota = await reserveSIECall(row.ownerId);
+      if (!quota.allowed) {
+        await db
+          .update(businessDailyReports)
+          .set({
+            status: "analysis_unavailable",
+            analysisStage: null,
+            lastError: `The per-owner SIE limit of ${SIE_CALLS_PER_OWNER_PER_HOUR} calls per hour was reached. The original report remains available for manual review.`,
+            updatedAt: new Date(),
+          })
+          .where(eq(businessDailyReports.id, row.id));
+        continue;
+      }
       const result = await analyzeBusinessManagerReport({
+        ownerId: row.ownerId,
         role: manager.role,
         reportText: row.reportText,
         financialFacts: facts,
@@ -754,7 +787,9 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
           status: "analysis_unavailable",
           analysisStage: null,
           lastError:
-            "SIE could not produce a reliable result. The original manager report is still available for review.",
+            error instanceof SIEMessageLimitError
+              ? "The incoming or generated message exceeded the 1,000-word hard limit. The original report remains available for manual review."
+              : "SIE could not produce a reliable result. The original manager report is still available for review.",
           updatedAt: new Date(),
         })
         .where(eq(businessDailyReports.id, row.id));

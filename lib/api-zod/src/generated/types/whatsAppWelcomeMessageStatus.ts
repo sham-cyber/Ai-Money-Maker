@@ -14,6 +14,8 @@ export const WhatsAppWelcomeMessageStatus = {
   scheduled: 'scheduled',
   sending: 'sending',
   sent: 'sent',
+  delivered: 'delivered',
+  read: 'read',
   failed: 'failed',
   cancelled: 'cancelled',
 } as const;

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
+import { logger } from "../lib/logger";
 import {
   db,
   invoiceFollowupInvoices,
@@ -20,7 +21,11 @@ import {
   ReceiveWhatsAppWebhookResponse,
   type InvoiceExtractedFields,
 } from "@workspace/api-zod";
-import { getSIEEnabled } from "../services/invoice-followup-settings";
+import {
+  getSIEEnabled,
+  reserveSIECall,
+} from "../services/invoice-followup-settings";
+import { prepareInboundSIEMessage } from "../services/sie-ai-guardrails";
 import { getOwnerCredential } from "../services/owner-api-vault";
 import { processWhatsAppStatusPayload } from "../services/invoice-followup-webhooks";
 import { handleBusinessManagerWhatsAppMessage } from "../services/business-report-automation";
@@ -272,7 +277,21 @@ async function createDraft(
   const document = message.type === "document" ? message.document : undefined;
   const media = image ?? document;
   let fields: InvoiceExtractedFields;
-  if (!sieEnabled || !apiKey) {
+  let sieInputText = messageText || media?.caption || "";
+  let canUseSIE = sieEnabled && Boolean(apiKey);
+  if (canUseSIE) {
+    try {
+      sieInputText = prepareInboundSIEMessage(sieInputText);
+      canUseSIE = (await reserveSIECall(ownerId, media?.id ? 2 : 1)).allowed;
+    } catch {
+      logger.warn(
+        { ownerId },
+        "WhatsApp invoice intake skipped SIE due to message size or quota; preserving a manual-review draft",
+      );
+      canUseSIE = false;
+    }
+  }
+  if (!canUseSIE || !apiKey) {
     fields = {
       customerName: null,
       customerPhone: null,
@@ -293,12 +312,21 @@ async function createDraft(
     fields = await extractInvoiceDocumentWithSIE(
       file,
       contentType,
-      media.caption ?? messageText,
+      sieInputText,
       undefined,
       apiKey ?? undefined,
+      undefined,
+      ownerId,
     );
   } else if (message.type === "text" && messageText.trim()) {
-    fields = await extractInvoiceTextWithSIE(messageText, undefined, apiKey ?? undefined);
+    fields = await extractInvoiceTextWithSIE(
+      sieInputText,
+      undefined,
+      apiKey ?? undefined,
+      undefined,
+      ownerId,
+    );
+    fields.sourceText = messageText.slice(0, 12_000);
   } else {
     return;
   }

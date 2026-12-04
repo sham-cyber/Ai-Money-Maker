@@ -193,6 +193,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../lib/db
+      '@workspace/fraudguard-sdk':
+        specifier: workspace:*
+        version: link:../../lib/fraudguard-sdk
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -489,6 +492,24 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+
+  lib/fraudguard-sdk:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.9
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
+  scripts:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.9
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.15
 
 packages:
 

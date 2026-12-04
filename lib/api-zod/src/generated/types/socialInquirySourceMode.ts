@@ -14,4 +14,5 @@ export const SocialInquirySourceMode = {
   demo: 'demo',
   telegram: 'telegram',
   meta: 'meta',
+  youtube: 'youtube',
 } as const;

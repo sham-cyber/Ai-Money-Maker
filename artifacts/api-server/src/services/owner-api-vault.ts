@@ -13,7 +13,13 @@ import {
   ownerApiSecuritySettings,
 } from "@workspace/db";
 
-const CREDENTIAL_PROVIDERS = ["sie", "whatsapp", "telegram"] as const;
+const CREDENTIAL_PROVIDERS = [
+  "sie",
+  "whatsapp",
+  "telegram",
+  "youtube",
+  "fraudguard",
+] as const;
 export type OwnerCredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 
 export function isOwnerCredentialProvider(

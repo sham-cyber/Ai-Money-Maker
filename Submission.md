@@ -20,7 +20,17 @@
 
 Ai-Money Maker is an owner-controlled AI business hub for Indian small businesses. It is designed to turn mixed business inputs—invoice images and PDFs, pasted notes, opted-in messages, manager reports, and consented audio uploads—into reviewable drafts and follow-up suggestions.
 
-SIE is used for server-side extraction and analysis when an authenticated owner has supplied their own SIE key and enabled AI. Results remain reviewable; external messages and important actions require configured provider access, consent, and owner approval.
+Superlinked SIE is used for server-side extraction and analysis when an authenticated owner has supplied their own SIE key and enabled AI. Results remain reviewable; external messages and important actions require configured provider access, consent, and owner approval.
+
+## Superlinked SIE models implemented
+
+- `zai-org/GLM-OCR`: invoice/receipt image OCR through `extract`.
+- `docling`: invoice PDF OCR through `extract`.
+- `urchade/gliner_multi-v2.1`: invoice entity extraction through `extract`.
+- `nvidia/parakeet-tdt-0.6b-v3`: default audio transcription through `extract`.
+- `Qwen/Qwen3-4B-Instruct-2507`: Marketing, Business, and Companion analysis through `chatCompletions`.
+
+See [source-level model mapping](SIE_MODELS.md). This backend does not call SIE `encode` or `score`. Implemented integration is distinct from live verification: existing mock runs did not invoke these models.
 
 ## Evidence
 

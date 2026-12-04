@@ -12,7 +12,14 @@ import {
   ReviewSocialInquiryResponse,
 } from "@workspace/api-zod";
 import { db, socialInquiries } from "@workspace/db";
-import { requireAIMasterEnabled } from "../services/invoice-followup-settings";
+import {
+  requireAIMasterEnabled,
+  requireSIECallAllowance,
+} from "../services/invoice-followup-settings";
+import {
+  prepareInboundSIEMessage,
+  SIEMessageLimitError,
+} from "../services/sie-ai-guardrails";
 import { getOwnerCredential } from "../services/owner-api-vault";
 import {
   analyzeSocialInquiryWithSIE,
@@ -183,6 +190,18 @@ router.post(
       return;
     }
 
+    let analysisText: string;
+    try {
+      analysisText = prepareInboundSIEMessage(inquiry.messageText);
+    } catch (error) {
+      if (error instanceof SIEMessageLimitError) {
+        res.status(413).json({
+          error: "This message exceeds the 1,000-word AI limit. The original is saved for manual review.",
+        });
+        return;
+      }
+      throw error;
+    }
     if (!(await requireAIMasterEnabled(ownerIdFrom(res), res))) return;
     let apiKey: string | null = null;
     try {
@@ -197,9 +216,14 @@ router.post(
       });
       return;
     }
+    if (!(await requireSIECallAllowance(ownerIdFrom(res), res))) return;
 
     try {
-      const suggestion = await analyzeSocialInquiryWithSIE(inquiry.messageText, apiKey);
+      const suggestion = await analyzeSocialInquiryWithSIE(
+        analysisText,
+        apiKey,
+        ownerIdFrom(res),
+      );
       const [updated] = await db
         .update(socialInquiries)
         .set({ ...suggestion, analyzedAt: new Date(), updatedAt: new Date() })
@@ -225,6 +249,12 @@ router.post(
             error.kind === "invalid_key"
               ? "SIE rejected this key. Check Owner → API settings."
               : "Save your own SIE API key in Owner → API settings.",
+        });
+        return;
+      }
+      if (error instanceof SIEMessageLimitError) {
+        res.status(502).json({
+          error: "SIE returned text outside the allowed message length.",
         });
         return;
       }

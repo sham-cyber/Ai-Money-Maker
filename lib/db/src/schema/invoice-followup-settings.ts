@@ -1,5 +1,5 @@
 import { createInsertSchema } from "drizzle-zod";
-import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
 
 export const invoiceFollowupSettings = pgTable("invoice_followup_settings", {
@@ -9,6 +9,10 @@ export const invoiceFollowupSettings = pgTable("invoice_followup_settings", {
   aiHardStopAt: timestamp("ai_hard_stop_at", { withTimezone: true }),
   aiSessionStartedAt: timestamp("ai_session_started_at", { withTimezone: true }),
   aiTotalUsageSeconds: integer("ai_total_usage_seconds").notNull().default(0),
+  sieCallTimestamps: jsonb("sie_call_timestamps")
+    .$type<number[]>()
+    .notNull()
+    .default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()
@@ -17,7 +21,7 @@ export const invoiceFollowupSettings = pgTable("invoice_followup_settings", {
 
 export const insertInvoiceFollowupSettingsSchema = createInsertSchema(
   invoiceFollowupSettings,
-).omit({ updatedAt: true });
+).omit({ sieCallTimestamps: true, updatedAt: true });
 
 export type InsertInvoiceFollowupSettings = z.infer<
   typeof insertInvoiceFollowupSettingsSchema

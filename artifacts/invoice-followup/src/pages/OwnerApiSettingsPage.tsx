@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   MessageCircle,
   Plane,
+  Power,
   Send,
   ShieldCheck,
   WalletCards,
@@ -19,6 +20,17 @@ type OwnerApiSettings = {
   pinConfigured: boolean;
   unlocked: boolean;
   credentials: { sie: boolean; whatsapp: boolean; telegram: boolean };
+  fraudGuard: {
+    sdkInstalled: boolean;
+    enabled: boolean;
+    masterSwitchEnabled: boolean;
+    anomalyOnly: boolean;
+    remoteDeliveryStatus: "paused_contract";
+    senderKeyStatus: "missing" | "configured_unverified" | "rejected";
+    missingSettings: string[];
+    invalidSettings: string[];
+    ownerEventsStopped: boolean;
+  } | null;
 };
 
 type TelegramStatus = {
@@ -147,10 +159,15 @@ export function OwnerApiSettingsPage() {
   }, "Your SIE key was encrypted and saved for this account.");
 
   const removeCredential = (provider: "sie" | "whatsapp") => {
-    if (!window.confirm(`Remove the saved ${provider === "sie" ? "SIE" : "WhatsApp"} credentials from this account?`)) return;
+    const prompt = provider === "sie"
+      ? "Emergency shutdown: permanently delete this account's saved SIE key and turn Business AI off now? The app cannot recover the key; you must enter it again and use your AI PIN to turn AI back on."
+      : "Remove the saved WhatsApp credentials from this account? Scheduled sends will remain paused until you save credentials again.";
+    if (!window.confirm(prompt)) return;
     void run(async () => {
       await requestJson(`/api/owner/api-settings/credentials/${provider}`, "DELETE");
-    }, `${provider === "sie" ? "SIE" : "WhatsApp"} credentials removed.`);
+    }, provider === "sie"
+      ? "Emergency shutdown complete. The SIE key was deleted and Business AI is off."
+      : "WhatsApp credentials removed.");
   };
 
   const saveWhatsApp = () => void run(async () => {
@@ -174,9 +191,23 @@ export function OwnerApiSettingsPage() {
     await requestJson("/api/owner/api-settings/lock", "POST", {});
   }, "Private API settings locked.");
 
+  const setFraudGuardStopped = (stopped: boolean) => {
+    void run(async () => {
+      await requestJson("/api/owner/api-settings/fraudguard-stop", "PUT", { stopped });
+    }, stopped
+      ? "Local anomaly monitoring was stopped for this account. SIE AI remains available."
+      : "Local anomaly monitoring was resumed for this account.");
+  };
+
   if (loading) {
     return <div className="mx-auto max-w-4xl p-6 text-sm text-[#718077]">Loading private API settings…</div>;
   }
+
+  const fraudGuardAvailable = settings?.fraudGuard?.enabled === true;
+  const fraudGuardOn =
+    fraudGuardAvailable &&
+    settings?.fraudGuard?.masterSwitchEnabled === true &&
+    settings?.fraudGuard?.ownerEventsStopped !== true;
 
   return (
     <div className="page-enter mx-auto max-w-4xl">
@@ -236,8 +267,9 @@ export function OwnerApiSettingsPage() {
           <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5">
             <div className="flex items-start gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8eee5] text-[#527667]"><Bot size={17} /></div><div><h2 className="font-display font-bold">Your SIE AI key</h2><p className="mt-1 text-xs leading-5 text-[#839087]">This account uses its own SIE key; the workspace-wide key is not used for your model requests.</p></div></div>
             <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#4b6358]">{settings.credentials.sie ? <><BadgeCheck size={15} className="text-[#4f7b5a]" /> Key saved privately</> : "No SIE key saved"}</p>
+            <p className="mt-2 text-[11px] leading-5 text-[#7b887e]">Business AI can run only while this account has its SIE key. If the key is missing, the server shuts AI off and blocks AI requests.</p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input aria-label="SIE API key" type="password" autoComplete="new-password" value={sieKey} onChange={(event) => setSieKey(event.target.value)} placeholder="Enter your SIE API key" className="min-w-0 flex-1 rounded-xl border border-[#ded8cc] bg-white px-3 py-2.5 text-sm" /><button onClick={saveSIE} disabled={busy || sieKey.length < 8} className="rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">Save SIE key</button></div>
-            {settings.credentials.sie && <button onClick={() => removeCredential("sie")} disabled={busy} className="mt-3 text-xs font-bold text-[#ae4036] underline underline-offset-2">Remove SIE key and turn AI off</button>}
+            {settings.credentials.sie && <div className="mt-4 rounded-xl border border-[#e4c5b8] bg-[#fbede5] p-4"><div className="flex items-start gap-2"><Power size={16} className="mt-0.5 shrink-0 text-[#a04c3b]" /><p className="text-xs leading-5 text-[#845446]"><strong>Emergency AI shutdown:</strong> delete the SIE key to immediately turn off this account’s AI. The key cannot be recovered from the app; add it again to restore AI access.</p></div><button onClick={() => removeCredential("sie")} disabled={busy} data-testid="button-emergency-delete-sie-key" className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#a84339] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#8f352e] disabled:opacity-50">{busy ? "Working…" : "Delete SIE key and shut AI off"}</button></div>}
           </section>
 
           <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5">
@@ -253,6 +285,117 @@ export function OwnerApiSettingsPage() {
             <p className="mt-3 text-xs font-semibold text-[#4b6358]">{telegram?.connected ? `Connected${telegram.botUsername ? ` · @${telegram.botUsername}` : ""}` : telegram?.setupPending ? "Setup pending" : telegram?.cleanupPending ? "Removal needs retry" : "Not connected"}</p>
             {!telegram?.connected && <><input aria-label="Telegram bot token" type="password" autoComplete="new-password" value={telegramToken} onChange={(event) => setTelegramToken(event.target.value)} placeholder="Paste Telegram bot token" className="mt-3 w-full rounded-xl border border-[#ded8cc] bg-white px-3 py-2.5 text-sm" /><label className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#66776c]"><input type="checkbox" checked={confirmTelegramWebhook} onChange={(event) => setConfirmTelegramWebhook(event.target.checked)} className="mt-1" />I understand this replaces the bot’s current webhook.</label><button onClick={connectTelegram} disabled={busy || telegramToken.length < 20 || !confirmTelegramWebhook} className="mt-3 rounded-xl bg-[#286252] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">Verify and connect bot</button></>}
             {telegram?.connected && <p className="mt-3 text-xs text-[#839087]">Disconnect from Marketing → Social inquiries. The bot token is encrypted for owner-approved webhook cleanup.</p>}
+          </section>
+
+          <section data-testid="bifrost-setup-panel" className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f5e7dc] text-[#b36549]"><KeyRound size={17} /></div>
+                <div>
+                  <h2 className="font-display font-bold">Bifrost model gateway</h2>
+                  <p className="mt-1 text-xs leading-5 text-[#839087]">The uploaded package is the FraudGuard telemetry SDK, not a Bifrost model-provider SDK. Bifrost is still separate and not connected to this app.</p>
+                </div>
+              </div>
+              <span className="rounded-full bg-[#f4e3d8] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#a45d42]">Separate setup needed</span>
+            </div>
+            <div className="mt-4 rounded-xl border border-[#e4dfd3] bg-white p-4">
+              <h3 className="text-xs font-bold text-[#53695e]">Safe setup path</h3>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-5 text-[#75837a]">
+                <li>Use Bifrost’s own SDK/package and official configuration names; do not reuse the FraudGuard event SDK for model calls.</li>
+                <li>Install and call the SDK only from the API server, never from browser code.</li>
+                <li>Enter any shared Bifrost credential directly in Replit Secrets once. This page should show readiness only, never store or reveal the saved value.</li>
+              </ol>
+              <p className="mt-3 text-[11px] leading-5 text-[#845446]">The app’s existing owner-key vault is for each business’s own credentials. A shared server key belongs in Replit Secrets, not in that per-owner vault. Do not paste keys into chat or send them to me.</p>
+            </div>
+          </section>
+
+          <section data-testid="fraudguard-setup-panel" className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8eee5] text-[#527667]"><ShieldCheck size={17} /></div>
+                <div>
+                  <h2 className="font-display font-bold">FraudGuard anomaly monitoring</h2>
+                  <p className="mt-1 text-xs leading-5 text-[#839087]">When both switches are on, the app stores per-owner five-minute call and provider-reported token totals. It does not store prompts, responses, or individual call payloads.</p>
+                </div>
+              </div>
+              <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide ${settings.fraudGuard?.enabled ? "bg-[#e2efe2] text-[#4f7255]" : "bg-[#f4e3d8] text-[#a45d42]"}`}>
+                {settings.fraudGuard?.enabled ? "Local only · key unverified" : "Disconnected"}
+              </span>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#e4c5b8] bg-[#fbede5] p-4">
+              <p className="text-xs font-bold text-[#845446]">Server configuration status</p>
+              {!settings.fraudGuard?.masterSwitchEnabled && (
+                <p className="mt-1 text-xs leading-5 text-[#845446]">The global switch is off. SIE runs directly with no FraudGuard database lookup, event construction, SDK import, rate-limit check, or HTTP request. Keep it off until the receiver supports anomaly summaries and its multi-business setup is confirmed.</p>
+              )}
+              {settings.fraudGuard?.senderKeyStatus === "rejected" && (
+                <p className="mt-1 text-xs leading-5 text-[#845446]">The receiver rejected the sender authorization with HTTP 401/403. FraudGuard has been paused for this server process. Correct the sender key before restarting; this page does not send a test event.</p>
+              )}
+              {settings.fraudGuard?.enabled && (
+                <p className="mt-1 text-xs leading-5 text-[#845446]">The required settings are present; the sender key is configured but unverified. The current pushed receiver accepts the Ai Money Maker source label, but its event handler has no aggregate-anomaly fields. Therefore remote delivery is paused and this app sends no FraudGuard event.</p>
+              )}
+              {settings.fraudGuard?.invalidSettings.length ? (
+                <p className="mt-1 text-xs leading-5 text-[#845446]">Check these server settings in Replit Secrets: {settings.fraudGuard.invalidSettings.join(", ")}. Values are never shown here.</p>
+              ) : settings.fraudGuard?.missingSettings.length ? (
+                <p className="mt-1 text-xs leading-5 text-[#845446]">Add the missing settings in Replit Secrets: {settings.fraudGuard.missingSettings.join(", ")}. Values are never shown here.</p>
+              ) : null}
+            </div>
+
+            <div className={`mt-4 rounded-xl border p-4 ${fraudGuardOn ? "border-[#cddfce] bg-[#edf4eb]" : "border-[#e4c5b8] bg-[#fbede5]"}`}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-bold text-[#53695e]">
+                    {fraudGuardOn ? "Local anomaly monitoring is on" : "Local anomaly monitoring is off"}
+                  </p>
+                  <p className="mt-1 max-w-xl text-[11px] leading-5 text-[#75837a]">
+                    SIE always runs directly. When monitoring is enabled, aggregation happens asynchronously after the SIE result; owner-stop changes, database errors, and monitoring failures cannot change or delay that result. No remote event is sent while the receiver contract is missing anomaly-summary fields.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  onClick={() => setFraudGuardStopped(fraudGuardOn)}
+                  disabled={busy || !fraudGuardAvailable}
+                  aria-checked={fraudGuardOn}
+                  aria-label="Local anomaly monitoring for this account"
+                  data-testid="button-fraudguard-owner-hard-stop"
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 ${fraudGuardOn ? "bg-[#286252] hover:bg-[#1f4e43]" : "bg-[#a84339] hover:bg-[#8f352e]"}`}
+                >
+                  <span className={`h-2.5 w-2.5 rounded-full ${fraudGuardOn ? "bg-[#a8e2ae]" : "bg-[#ffd0c7]"}`} />
+                  {busy ? "Working…" : fraudGuardOn ? "On · turn off" : "Off"}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[#e5e0d4] bg-white p-4">
+                <h3 className="text-xs font-bold text-[#53695e]">What is already in the app</h3>
+                <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-5 text-[#75837a]">
+                  <li>Only five-minute owner-level aggregates are stored: call count and SIE-reported input/output token totals. No prompts, responses, or per-call rows are stored.</li>
+                  <li>A call-volume signal needs at least 5 calls in 5 minutes and at least 3× the median of the owner’s prior active windows from the last 7 days.</li>
+                  <li>A token-volume signal needs at least 10,000 reported tokens in 5 minutes and at least 3× that owner’s prior active-window median. Missing usage is not estimated.</li>
+                  <li>Only anomaly windows are marked as alerts, with repeat alerts suppressed for 15 minutes. The baseline window data expires after 30 days.</li>
+                  <li>The global gate, required secrets, owner stop, and sender rejection are checked before aggregation. When the global gate is off, SIE bypasses the monitor entirely.</li>
+                  <li>The telemetry SDK remains installed but is not loaded or called by the SIE path. No remote anomaly event is sent until the receiver accepts an explicit aggregate-summary contract.</li>
+                  <li>This app has no Tavily call path; the SDK's optional Tavily hook is not active.</li>
+                  <li>The future sender still needs the existing 2-second guard, 3-second timeout, 10-event IST-day cap, and 15-attempt hard stop. Those delivery limits are currently dormant because no events are sent.</li>
+                </ol>
+              </div>
+              <div className="rounded-xl border border-[#e5e0d4] bg-white p-4">
+                <h3 className="text-xs font-bold text-[#53695e]">Replit Secrets needed</h3>
+                <ul className="mt-2 space-y-1 text-[11px] leading-5 text-[#75837a]">
+                  <li><code className="break-all rounded bg-[#f3f1e8] px-1">FRAUDGUARD_ENABLED</code> — must be exactly <code>true</code> to permit local anomaly aggregation; unset or any other value bypasses monitoring entirely. It does not enable remote delivery.</li>
+                  <li><code className="break-all rounded bg-[#f3f1e8] px-1">FRAUDGUARD_RECEIVER_URL</code> — HTTPS receiver URL; origin or <code>/api/v2/events</code> or <code>/api/events</code>.</li>
+                  <li><code className="break-all rounded bg-[#f3f1e8] px-1">FRAUDGUARD_CLIENT_KEY</code> — sender key from FraudGuard Sender setup, not its admin token; presence does not prove validity.</li>
+                  <li><code className="break-all rounded bg-[#f3f1e8] px-1">FRAUDGUARD_PROFILE_HMAC_KEY</code> — separate random secret of at least 32 bytes.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#e4dfd3] bg-[#f3f1e8] p-4">
+              <p className="text-xs font-bold text-[#53695e]">Multi-business safety check</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#75837a]">The supplied setup guide says the receiver currently issues one trial sender key and is not set up for multiple companies. Confirm this receiver is permitted to analyze metadata across your app's business accounts before setting the shared sender key. Add the three shared FraudGuard settings through Replit Secrets, not these owner-specific fields. Keep each owner's SIE key in its field above; never send provider keys to FraudGuard.</p>
+            </div>
           </section>
 
           <section className="rounded-2xl border border-dashed border-[#d9d3c6] bg-[#f3f1e8] p-5"><h2 className="font-display font-bold">Other provider APIs</h2><p className="mt-1 text-xs leading-5 text-[#839087]">These connections are not active yet, so no keys are collected or stored.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{comingSoon.map(({ title, icon: Icon, note }) => <div key={title} className="rounded-xl border border-[#e5e0d4] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-bold text-[#53695e]"><Icon size={15} />{title}</span><span className="rounded-full bg-[#f4e3d8] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#a45d42]">Coming soon</span></div><p className="mt-2 text-[10px] leading-4 text-[#849087]">{note}</p></div>)}</div></section>

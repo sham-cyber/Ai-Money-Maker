@@ -18,6 +18,8 @@ These are planning dimensions, not existing paid features.
 
 ## Cost and pricing checks
 
+Superlinked SIE is the implemented inference service. Cost accounting should distinguish OCR (`zai-org/GLM-OCR`, `docling`), invoice entity extraction (`urchade/gliner_multi-v2.1`), default speech transcription (`nvidia/parakeet-tdt-0.6b-v3`), and text analysis (`Qwen/Qwen3-4B-Instruct-2507`). See [execution mapping](SIE_MODELS.md). A document or audio workflow may use multiple provider requests. No pricing or live usage measurement is implied by this list.
+
 Before setting prices, measure:
 
 - SIE provider costs per completed workflow and per owner

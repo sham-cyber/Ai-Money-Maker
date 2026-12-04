@@ -952,6 +952,7 @@ router.post("/invoice-followup/extract", async (req, res): Promise<void> => {
       undefined,
       apiKey,
       input.languageHint,
+      ownerIdFrom(res),
     );
     res.json(
       ExtractInvoiceFollowupFieldsResponse.parse({
@@ -1000,6 +1001,7 @@ router.post("/invoice-followup/extract-document", async (req, res): Promise<void
       undefined,
       apiKey,
       input.languageHint,
+      ownerIdFrom(res),
     );
     res.json(
       ExtractInvoiceFollowupFieldsResponse.parse({
@@ -1069,6 +1071,7 @@ router.post("/invoice-followup/extract-audio", async (req, res): Promise<void> =
       undefined,
       apiKey,
       input.languageHint,
+      ownerIdFrom(res),
     );
     res.json(
       ExtractInvoiceFollowupAudioResponse.parse({

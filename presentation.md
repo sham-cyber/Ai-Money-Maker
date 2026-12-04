@@ -16,6 +16,8 @@ The editable nine-slide deck is the **Ai Money Maker Pitch** slides artifact in 
 
 ## Presenter guidance
 
+Name the inference service **Superlinked SIE**. The implemented models are `zai-org/GLM-OCR` for images, `docling` for PDFs, `urchade/gliner_multi-v2.1` for invoice fields, `nvidia/parakeet-tdt-0.6b-v3` for speech by default, and `Qwen/Qwen3-4B-Instruct-2507` for text analysis. Refer to [execution methods and source locations](SIE_MODELS.md). Do not describe this source inspection or existing mock runs as live execution proof.
+
 - Lead with the business workflow, not a list of AI features.
 - Make the owner-review step visible in the invoice and messaging examples.
 - Distinguish implemented workflows from integrations that remain paused.

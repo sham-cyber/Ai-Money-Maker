@@ -21,11 +21,15 @@
 
 **Input:** Invoice photos, PDFs, pasted notes, opted-in messages, manager reports, and consented audio uploads.
 
-**Action:** When the signed-in owner's AI controls are enabled, SIE extracts or summarizes submitted material and prepares reviewable drafts or suggestions.
+**Action:** When the signed-in owner's AI controls are enabled, Superlinked SIE extracts or summarizes submitted material and prepares reviewable drafts or suggestions.
 
 **Proof:** Owners can compare results with their source and decide before approval. The test report labels mock evidence clearly and does not claim live model accuracy.
 
 ## Demo path
+
+### Superlinked SIE execution
+
+Finance uses `zai-org/GLM-OCR`, `docling`, and `urchade/gliner_multi-v2.1` through SIE `extract`. Speech uses `nvidia/parakeet-tdt-0.6b-v3` by default. `Qwen/Qwen3-4B-Instruct-2507` runs through SIE `chatCompletions` for Business, Marketing, and Companion analysis. These are implemented call paths, not a claim that a live demo passed. See [model-to-workflow source mapping](SIE_MODELS.md).
 
 1. Provide a sample invoice image or PDF.
 2. Show the language candidates and extracted draft.

@@ -37,28 +37,46 @@ function toError(value: unknown): Error {
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
-      <div className="max-w-lg w-full text-center">
-        <h1 className="text-xl font-semibold text-gray-900">
-          Something went wrong
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#f7f5ee] p-4 text-[#193e35]">
+      <div className="w-full max-w-lg rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-6 text-center shadow-sm sm:p-8">
+        <p className="font-mono-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#c2694f]">Temporary page error</p>
+        <h1 className="mt-2 text-xl font-semibold text-[#193e35]">
+          This page couldn’t load
         </h1>
-        <p className="mt-2 text-sm text-gray-600">
-          This part of the app hit an error. The rest of the app is still
-          running.
+        <p className="mt-2 text-sm leading-6 text-[#64766c]">
+          This is an unexpected loading error, not a “Coming soon” notice. Retry, go back, or return to the overview. If an action was in progress, check its status before repeating it.
         </p>
         {/* Dev only: messages can carry API responses and other internals. */}
         {import.meta.env.DEV ? (
-          <pre className="mt-4 overflow-x-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
+          <pre className="mt-4 overflow-x-auto rounded-xl bg-[#f1eee5] p-3 text-left text-xs text-[#53675c]">
             {error.message || String(error)}
           </pre>
         ) : null}
-        <button
-          type="button"
-          onClick={resetError}
-          className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
-        >
-          Try again
-        </button>
+        <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={resetError}
+            data-testid="button-error-retry"
+            className="min-h-11 rounded-xl bg-[#286252] px-4 py-2 text-sm font-semibold text-[#fbf7ec] hover:bg-[#1e5144]"
+          >
+            Try again
+          </button>
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            data-testid="button-error-back"
+            className="min-h-11 rounded-xl border border-[#d8d2c4] px-4 py-2 text-sm font-semibold text-[#42675c] hover:bg-[#f0eee5]"
+          >
+            Go back
+          </button>
+          <a
+            href={import.meta.env.BASE_URL}
+            data-testid="link-error-home"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#d8d2c4] px-4 py-2 text-sm font-semibold text-[#42675c] hover:bg-[#f0eee5]"
+          >
+            Overview
+          </a>
+        </div>
       </div>
     </div>
   );

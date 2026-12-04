@@ -1,5 +1,7 @@
 # Release checklist
 
+Current source-update status: [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md). Bifrost/FraudGuard delivery remains disabled and is not end-to-end verified; a source push is not approval to deploy or enable it.
+
 Use this checklist before publishing a new Ai Money Maker release. A successful deployment does not by itself prove every protected workflow or provider integration works.
 
 ## Before release
@@ -10,6 +12,7 @@ Use this checklist before publishing a new Ai Money Maker release. A successful 
 - [ ] Run the relevant automated tests, typecheck, and production builds.
 - [ ] Update [Verification.md](verification.md) only with checks that actually ran.
 - [ ] Confirm mock examples are labeled and are not described as live AI output.
+- [ ] Check the **Superlinked SIE** model names and workflow mapping in [SIE_MODELS.md](SIE_MODELS.md) against the execution code; distinguish implemented calls from live verification.
 - [ ] Check AI-off, owner approval, consent, and provider-paused behavior.
 - [ ] Review database changes for backward compatibility and data loss before applying them.
 

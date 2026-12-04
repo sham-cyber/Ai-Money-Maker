@@ -2,6 +2,8 @@
 
 ## Requirements
 
+Inference uses **Superlinked SIE** via `@superlinked/sie-sdk`: `zai-org/GLM-OCR` for image OCR, `docling` for PDF OCR, `urchade/gliner_multi-v2.1` for invoice fields, `nvidia/parakeet-tdt-0.6b-v3` for default transcription, and `Qwen/Qwen3-4B-Instruct-2507` for text analysis. See [model execution and configuration details](SIE_MODELS.md). Source inspection does not verify a live provider request. Keep AI and FraudGuard disabled during unapproved checks.
+
 - Node.js 24
 - pnpm
 - PostgreSQL configured through `DATABASE_URL`

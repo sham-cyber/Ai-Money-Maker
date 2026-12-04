@@ -31,7 +31,11 @@ import {
 } from "../services/business-voice-analysis";
 import { businessVoiceRecordingResponse } from "../services/business-voice-recordings";
 import { transcribeBusinessVoiceWithSIE } from "../services/business-report-sie";
-import { getAIMasterEnabled } from "../services/invoice-followup-settings";
+import {
+  getAIMasterEnabled,
+  reserveSIECall,
+  SIE_CALLS_PER_OWNER_PER_HOUR,
+} from "../services/invoice-followup-settings";
 import { getOwnerCredential } from "../services/owner-api-vault";
 
 const router = Router();
@@ -365,13 +369,46 @@ router.post(
         req.log.warn("Business AI setting could not be checked; skipping transcription");
       }
     }
+    let sieQuotaAvailable = false;
     if (settings?.aiAnalysisEnabled && aiMasterEnabled && apiKey) {
+      try {
+        sieQuotaAvailable = (await reserveSIECall(ownerId)).allowed;
+      } catch {
+        req.log.warn("SIE usage limit could not be checked; skipping transcription");
+      }
+    }
+    if (
+      settings?.aiAnalysisEnabled &&
+      aiMasterEnabled &&
+      apiKey &&
+      !sieQuotaAvailable
+    ) {
+      await db
+        .update(businessVoiceRecordings)
+        .set({
+          analysisStatus: "analysis_unavailable",
+          lastError: `The per-owner SIE limit of ${SIE_CALLS_PER_OWNER_PER_HOUR} calls per hour was reached or could not be checked. The private recording remains available for review.`,
+        })
+        .where(
+          and(
+            eq(businessVoiceRecordings.ownerId, ownerId),
+            eq(businessVoiceRecordings.id, recording.id),
+          ),
+        );
+    }
+    if (
+      settings?.aiAnalysisEnabled &&
+      aiMasterEnabled &&
+      apiKey &&
+      sieQuotaAvailable
+    ) {
       try {
         const [audio] = await objectFile.download();
         const transcription = await transcribeBusinessVoiceWithSIE({
           audio,
           format: audioFormat(input.contentType),
           apiKey,
+          ownerId,
         });
         const actualDurationSeconds =
           transcription.durationMs === null

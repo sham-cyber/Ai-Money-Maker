@@ -64,8 +64,11 @@ import type {
   CallReadiness,
   CallScheduleInput,
   CompleteMetaSocialAuthorizationParams,
+  CompleteYouTubeAuthorizationParams,
   ConflictResponse,
   ExportInvoiceFollowupInvoicesCsvParams,
+  FraudGuardEventsStopState,
+  FraudGuardEventsStopUpdate,
   HealthStatus,
   Invoice,
   InvoiceAudioExtractResult,
@@ -106,7 +109,14 @@ import type {
   WhatsAppWelcomeMessage,
   WhatsAppWelcomeMessageInput,
   WhatsAppWelcomeMessageList,
-  WhatsAppWelcomeMessageReadiness
+  WhatsAppWelcomeMessageReadiness,
+  YouTubeAuthorization,
+  YouTubeChannelList,
+  YouTubeChannelSelection,
+  YouTubeConnectionStatus,
+  YouTubeDisconnectResult,
+  YouTubeImportResult,
+  YouTubeSelectedChannel
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -237,6 +247,94 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+
+export const getUpdateOwnerFraudGuardStopUrl = () => {
+
+
+
+
+  return `/api/owner/api-settings/fraudguard-stop`
+}
+
+/**
+ * @summary Stop or resume FraudGuard metadata events for the signed-in owner
+ */
+export const updateOwnerFraudGuardStop = async (fraudGuardEventsStopUpdate: FraudGuardEventsStopUpdate, options?: Parameters<typeof customFetch>[1]): Promise<FraudGuardEventsStopState> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FraudGuardEventsStopState>(getUpdateOwnerFraudGuardStopUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(fraudGuardEventsStopUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateOwnerFraudGuardStopMutationKey = () => ['updateOwnerFraudGuardStop'] as const;
+
+export const getUpdateOwnerFraudGuardStopMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOwnerFraudGuardStop>>, TError,UpdateOwnerFraudGuardStopMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOwnerFraudGuardStop>>, TError,UpdateOwnerFraudGuardStopMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOwnerFraudGuardStopMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOwnerFraudGuardStop>>, UpdateOwnerFraudGuardStopMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateOwnerFraudGuardStop(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOwnerFraudGuardStopMutationResult = NonNullable<Awaited<ReturnType<typeof updateOwnerFraudGuardStop>>>
+    export type UpdateOwnerFraudGuardStopMutationBody = BodyType<FraudGuardEventsStopUpdate>
+    export type UpdateOwnerFraudGuardStopMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>
+    export type UpdateOwnerFraudGuardStopMutationVariables = {data: BodyType<FraudGuardEventsStopUpdate>}
+
+    /**
+ * @summary Stop or resume FraudGuard metadata events for the signed-in owner
+ */
+export const useUpdateOwnerFraudGuardStop = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOwnerFraudGuardStop>>, TError,UpdateOwnerFraudGuardStopMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOwnerFraudGuardStop>>,
+        TError,
+        UpdateOwnerFraudGuardStopMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOwnerFraudGuardStopMutationOptions(options), queryClient);
+    }
 
 export const getGetInvoiceFollowupWhatsAppIntakeUrl = () => {
 
@@ -3893,6 +3991,626 @@ export const useStartMetaSocialAuthorization = <TError = ErrorType<UnauthorizedR
       > => {
       return useMutation(getStartMetaSocialAuthorizationMutationOptions(options), queryClient);
     }
+
+export const getGetYouTubeConnectionStatusUrl = () => {
+
+
+
+
+  return `/api/invoice-followup/youtube/connection`
+}
+
+/**
+ * @summary Get the signed-in owner's YouTube import setup
+ */
+export const getYouTubeConnectionStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<YouTubeConnectionStatus> => {
+
+  return customFetch<YouTubeConnectionStatus>(getGetYouTubeConnectionStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetYouTubeConnectionStatusQueryKey = () => {
+    return [
+    `/api/invoice-followup/youtube/connection`
+    ] as const;
+    }
+
+
+export const getGetYouTubeConnectionStatusQueryOptions = <TData = Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetYouTubeConnectionStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>> = ({ signal }) => getYouTubeConnectionStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetYouTubeConnectionStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>>
+export type GetYouTubeConnectionStatusQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useGetYouTubeConnectionStatus<TData = Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYouTubeConnectionStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getYouTubeConnectionStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetYouTubeConnectionStatus<TData = Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getYouTubeConnectionStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getYouTubeConnectionStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetYouTubeConnectionStatus<TData = Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the signed-in owner's YouTube import setup
+ */
+
+export function useGetYouTubeConnectionStatus<TData = Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getYouTubeConnectionStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetYouTubeConnectionStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDisconnectYouTubeUrl = () => {
+
+
+
+
+  return `/api/invoice-followup/youtube/connection`
+}
+
+/**
+ * @summary Remove the signed-in owner's YouTube authorization
+ */
+export const disconnectYouTube = async ( options?: Parameters<typeof customFetch>[1]): Promise<YouTubeDisconnectResult> => {
+
+  return customFetch<YouTubeDisconnectResult>(getDisconnectYouTubeUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDisconnectYouTubeMutationKey = () => ['disconnectYouTube'] as const;
+
+export const getDisconnectYouTubeMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectYouTube>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectYouTube>>, TError,void, TContext> => {
+
+const mutationKey = getDisconnectYouTubeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectYouTube>>, void> = () => {
+
+
+          return  disconnectYouTube(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectYouTubeMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectYouTube>>>
+
+    export type DisconnectYouTubeMutationError = ErrorType<UnauthorizedResponse>
+
+
+    /**
+ * @summary Remove the signed-in owner's YouTube authorization
+ */
+export const useDisconnectYouTube = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectYouTube>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectYouTube>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDisconnectYouTubeMutationOptions(options), queryClient);
+    }
+
+export const getStartYouTubeAuthorizationUrl = () => {
+
+
+
+
+  return `/api/invoice-followup/youtube/authorization`
+}
+
+/**
+ * @summary Start read-only YouTube account authorization
+ */
+export const startYouTubeAuthorization = async ( options?: Parameters<typeof customFetch>[1]): Promise<YouTubeAuthorization> => {
+
+  return customFetch<YouTubeAuthorization>(getStartYouTubeAuthorizationUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartYouTubeAuthorizationMutationKey = () => ['startYouTubeAuthorization'] as const;
+
+export const getStartYouTubeAuthorizationMutationOptions = <TError = ErrorType<UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startYouTubeAuthorization>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startYouTubeAuthorization>>, TError,void, TContext> => {
+
+const mutationKey = getStartYouTubeAuthorizationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startYouTubeAuthorization>>, void> = () => {
+
+
+          return  startYouTubeAuthorization(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartYouTubeAuthorizationMutationResult = NonNullable<Awaited<ReturnType<typeof startYouTubeAuthorization>>>
+
+    export type StartYouTubeAuthorizationMutationError = ErrorType<UnauthorizedResponse | void>
+
+
+    /**
+ * @summary Start read-only YouTube account authorization
+ */
+export const useStartYouTubeAuthorization = <TError = ErrorType<UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startYouTubeAuthorization>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startYouTubeAuthorization>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartYouTubeAuthorizationMutationOptions(options), queryClient);
+    }
+
+export const getListYouTubeChannelsUrl = () => {
+
+
+
+
+  return `/api/invoice-followup/youtube/channels`
+}
+
+/**
+ * @summary List channels available to the signed-in owner
+ */
+export const listYouTubeChannels = async ( options?: Parameters<typeof customFetch>[1]): Promise<YouTubeChannelList> => {
+
+  return customFetch<YouTubeChannelList>(getListYouTubeChannelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListYouTubeChannelsQueryKey = () => {
+    return [
+    `/api/invoice-followup/youtube/channels`
+    ] as const;
+    }
+
+
+export const getListYouTubeChannelsQueryOptions = <TData = Awaited<ReturnType<typeof listYouTubeChannels>>, TError = ErrorType<UnauthorizedResponse | void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYouTubeChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListYouTubeChannelsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listYouTubeChannels>>> = ({ signal }) => listYouTubeChannels({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listYouTubeChannels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListYouTubeChannelsQueryResult = NonNullable<Awaited<ReturnType<typeof listYouTubeChannels>>>
+export type ListYouTubeChannelsQueryError = ErrorType<UnauthorizedResponse | void>
+
+
+export function useListYouTubeChannels<TData = Awaited<ReturnType<typeof listYouTubeChannels>>, TError = ErrorType<UnauthorizedResponse | void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYouTubeChannels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listYouTubeChannels>>,
+          TError,
+          Awaited<ReturnType<typeof listYouTubeChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListYouTubeChannels<TData = Awaited<ReturnType<typeof listYouTubeChannels>>, TError = ErrorType<UnauthorizedResponse | void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYouTubeChannels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listYouTubeChannels>>,
+          TError,
+          Awaited<ReturnType<typeof listYouTubeChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListYouTubeChannels<TData = Awaited<ReturnType<typeof listYouTubeChannels>>, TError = ErrorType<UnauthorizedResponse | void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYouTubeChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List channels available to the signed-in owner
+ */
+
+export function useListYouTubeChannels<TData = Awaited<ReturnType<typeof listYouTubeChannels>>, TError = ErrorType<UnauthorizedResponse | void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listYouTubeChannels>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListYouTubeChannelsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSelectYouTubeChannelUrl = () => {
+
+
+
+
+  return `/api/invoice-followup/youtube/channel`
+}
+
+/**
+ * @summary Select an authorized YouTube channel for imports
+ */
+export const selectYouTubeChannel = async (youTubeChannelSelection: YouTubeChannelSelection, options?: Parameters<typeof customFetch>[1]): Promise<YouTubeSelectedChannel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<YouTubeSelectedChannel>(getSelectYouTubeChannelUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(youTubeChannelSelection)
+  }
+);}
+
+
+
+
+
+export const getSelectYouTubeChannelMutationKey = () => ['selectYouTubeChannel'] as const;
+
+export const getSelectYouTubeChannelMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof selectYouTubeChannel>>, TError,SelectYouTubeChannelMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof selectYouTubeChannel>>, TError,SelectYouTubeChannelMutationVariables, TContext> => {
+
+const mutationKey = getSelectYouTubeChannelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof selectYouTubeChannel>>, SelectYouTubeChannelMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  selectYouTubeChannel(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SelectYouTubeChannelMutationResult = NonNullable<Awaited<ReturnType<typeof selectYouTubeChannel>>>
+    export type SelectYouTubeChannelMutationBody = BodyType<YouTubeChannelSelection>
+    export type SelectYouTubeChannelMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void>
+    export type SelectYouTubeChannelMutationVariables = {data: BodyType<YouTubeChannelSelection>}
+
+    /**
+ * @summary Select an authorized YouTube channel for imports
+ */
+export const useSelectYouTubeChannel = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof selectYouTubeChannel>>, TError,SelectYouTubeChannelMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof selectYouTubeChannel>>,
+        TError,
+        SelectYouTubeChannelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSelectYouTubeChannelMutationOptions(options), queryClient);
+    }
+
+export const getImportYouTubeCommentsUrl = () => {
+
+
+
+
+  return `/api/invoice-followup/youtube/import`
+}
+
+/**
+ * @summary Import comments from the selected channel into owner review
+ */
+export const importYouTubeComments = async ( options?: Parameters<typeof customFetch>[1]): Promise<YouTubeImportResult> => {
+
+  return customFetch<YouTubeImportResult>(getImportYouTubeCommentsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getImportYouTubeCommentsMutationKey = () => ['importYouTubeComments'] as const;
+
+export const getImportYouTubeCommentsMutationOptions = <TError = ErrorType<UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importYouTubeComments>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importYouTubeComments>>, TError,void, TContext> => {
+
+const mutationKey = getImportYouTubeCommentsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importYouTubeComments>>, void> = () => {
+
+
+          return  importYouTubeComments(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportYouTubeCommentsMutationResult = NonNullable<Awaited<ReturnType<typeof importYouTubeComments>>>
+
+    export type ImportYouTubeCommentsMutationError = ErrorType<UnauthorizedResponse | void>
+
+
+    /**
+ * @summary Import comments from the selected channel into owner review
+ */
+export const useImportYouTubeComments = <TError = ErrorType<UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importYouTubeComments>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importYouTubeComments>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getImportYouTubeCommentsMutationOptions(options), queryClient);
+    }
+
+export const getCompleteYouTubeAuthorizationUrl = (params?: CompleteYouTubeAuthorizationParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/integrations/youtube/callback?${stringifiedParams}` : `/api/integrations/youtube/callback`
+}
+
+/**
+ * @summary Complete Google authorization for YouTube comment imports
+ */
+export const completeYouTubeAuthorization = async (params?: CompleteYouTubeAuthorizationParams, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getCompleteYouTubeAuthorizationUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteYouTubeAuthorizationQueryKey = (params?: CompleteYouTubeAuthorizationParams,) => {
+    return [
+    `/api/integrations/youtube/callback`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCompleteYouTubeAuthorizationQueryOptions = <TData = Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError = ErrorType<void>>(params?: CompleteYouTubeAuthorizationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCompleteYouTubeAuthorizationQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof completeYouTubeAuthorization>>> = ({ signal }) => completeYouTubeAuthorization(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CompleteYouTubeAuthorizationQueryResult = NonNullable<Awaited<ReturnType<typeof completeYouTubeAuthorization>>>
+export type CompleteYouTubeAuthorizationQueryError = ErrorType<void>
+
+
+export function useCompleteYouTubeAuthorization<TData = Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError = ErrorType<void>>(
+ params: undefined |  CompleteYouTubeAuthorizationParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof completeYouTubeAuthorization>>,
+          TError,
+          Awaited<ReturnType<typeof completeYouTubeAuthorization>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCompleteYouTubeAuthorization<TData = Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError = ErrorType<void>>(
+ params?: CompleteYouTubeAuthorizationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof completeYouTubeAuthorization>>,
+          TError,
+          Awaited<ReturnType<typeof completeYouTubeAuthorization>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCompleteYouTubeAuthorization<TData = Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError = ErrorType<void>>(
+ params?: CompleteYouTubeAuthorizationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Complete Google authorization for YouTube comment imports
+ */
+
+export function useCompleteYouTubeAuthorization<TData = Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError = ErrorType<void>>(
+ params?: CompleteYouTubeAuthorizationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeYouTubeAuthorization>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCompleteYouTubeAuthorizationQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getCompleteMetaSocialAuthorizationUrl = (params?: CompleteMetaSocialAuthorizationParams,) => {
   const normalizedParams = new URLSearchParams();

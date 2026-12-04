@@ -2,6 +2,11 @@ import {
   AiCompanionSIEError,
   withAiCompanionSIEClient,
 } from "./ai-companion-sie";
+import {
+  prepareInboundSIEMessage,
+  prepareOutboundSIEMessage,
+} from "./sie-ai-guardrails";
+import { withFraudGuardModelCall } from "./fraudguard-telemetry";
 
 type BusinessFinancialSignal = "clear" | "needs_review" | "insufficient_data";
 type BusinessFollowupAssessment =
@@ -45,7 +50,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function cleanText(value: unknown, maxLength: number): string | null {
   if (typeof value !== "string") return null;
-  const cleaned = value.replace(/\s+/g, " ").trim().slice(0, maxLength);
+  const cleaned = prepareOutboundSIEMessage(
+    value.replace(/\s+/g, " ").trim().slice(0, maxLength),
+  );
   return cleaned || null;
 }
 
@@ -94,12 +101,16 @@ function parseReportAnalysis(
 }
 
 export async function analyzeBusinessManagerReport(input: {
+  ownerId: string;
   role: string;
   reportText: string;
   financialFacts: BusinessFinancialFact[];
   apiKey: string;
 }): Promise<BusinessReportAnalysis> {
-  const reportText = input.reportText.trim().slice(0, MAX_REPORT_LENGTH);
+  const reportText = prepareInboundSIEMessage(input.reportText).slice(
+    0,
+    MAX_REPORT_LENGTH,
+  );
   if (!reportText) {
     throw new AiCompanionSIEError("processing_failed");
   }
@@ -107,9 +118,10 @@ export async function analyzeBusinessManagerReport(input: {
   const evidenceIds = new Set(financialFacts.map((fact) => fact.id));
 
   return withAiCompanionSIEClient(async (client) => {
-    const response = await client.chatCompletions({
-      model: MODEL,
-      messages: [
+    const response = await withFraudGuardModelCall(input.ownerId, MODEL, () =>
+      client.chatCompletions({
+        model: MODEL,
+        messages: [
         {
           role: "system",
           content:
@@ -123,10 +135,10 @@ export async function analyzeBusinessManagerReport(input: {
             ownerReviewedFinanceFacts: financialFacts,
           }),
         },
-      ],
-      max_completion_tokens: 650,
-      temperature: 0,
-      response_format: {
+        ],
+        max_completion_tokens: 650,
+        temperature: 0,
+        response_format: {
         type: "json_schema",
         json_schema: {
           name: "business_manager_report_review",
@@ -156,8 +168,9 @@ export async function analyzeBusinessManagerReport(input: {
             ],
           },
         },
-      },
-    });
+        },
+      }),
+    );
     const content = response.choices[0]?.message.content;
     if (typeof content !== "string") {
       throw new AiCompanionSIEError("processing_failed");
@@ -177,21 +190,23 @@ export async function analyzeBusinessManagerReport(input: {
 }
 
 export async function assessBusinessManagerReply(input: {
+  ownerId: string;
   role: string;
   question: string;
   reply: string;
   apiKey: string;
 }): Promise<BusinessFollowupReview> {
-  const question = input.question.trim().slice(0, 600);
-  const reply = input.reply.trim().slice(0, MAX_REPORT_LENGTH);
+  const question = prepareOutboundSIEMessage(input.question).slice(0, 600);
+  const reply = prepareInboundSIEMessage(input.reply).slice(0, MAX_REPORT_LENGTH);
   if (!question || !reply) {
     throw new AiCompanionSIEError("processing_failed");
   }
 
   return withAiCompanionSIEClient(async (client) => {
-    const response = await client.chatCompletions({
-      model: MODEL,
-      messages: [
+    const response = await withFraudGuardModelCall(input.ownerId, MODEL, () =>
+      client.chatCompletions({
+        model: MODEL,
+        messages: [
         {
           role: "system",
           content:
@@ -205,10 +220,10 @@ export async function assessBusinessManagerReply(input: {
             managerReply: reply,
           }),
         },
-      ],
-      max_completion_tokens: 250,
-      temperature: 0,
-      response_format: {
+        ],
+        max_completion_tokens: 250,
+        temperature: 0,
+        response_format: {
         type: "json_schema",
         json_schema: {
           name: "business_manager_followup_assessment",
@@ -226,8 +241,9 @@ export async function assessBusinessManagerReply(input: {
             required: ["assessment", "note"],
           },
         },
-      },
-    });
+        },
+      }),
+    );
     const content = response.choices[0]?.message.content;
     if (typeof content !== "string") {
       throw new AiCompanionSIEError("processing_failed");
@@ -261,15 +277,21 @@ export async function transcribeBusinessVoiceWithSIE(input: {
   audio: Uint8Array;
   format: string;
   apiKey: string;
+  ownerId: string;
 }): Promise<BusinessVoiceTranscription> {
   if (input.audio.byteLength === 0) {
     throw new AiCompanionSIEError("processing_failed");
   }
   return withAiCompanionSIEClient(
     async (client) => {
-      const result = await client.extract(VOICE_TRANSCRIPTION_MODEL, {
-        audio: { data: input.audio, format: input.format },
-      });
+      const result = await withFraudGuardModelCall(
+        input.ownerId,
+        VOICE_TRANSCRIPTION_MODEL,
+        () =>
+          client.extract(VOICE_TRANSCRIPTION_MODEL, {
+            audio: { data: input.audio, format: input.format },
+          }),
+      );
       const transcript =
         typeof result.data?.text === "string" ? result.data.text.trim() : "";
       if (!transcript || transcript.length > MAX_VOICE_TRANSCRIPT_LENGTH) {

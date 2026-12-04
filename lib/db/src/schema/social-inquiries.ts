@@ -30,6 +30,7 @@ export const socialInquirySourceMode = pgEnum("social_inquiry_source_mode", [
   "demo",
   "telegram",
   "meta",
+  "youtube",
 ]);
 
 export const socialInquiryReviewStatus = pgEnum(

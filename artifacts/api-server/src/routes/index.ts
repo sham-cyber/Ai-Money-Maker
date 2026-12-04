@@ -6,6 +6,7 @@ import invoiceFollowupWelcomeMessagesRouter from "./invoice-followup-welcome-mes
 import socialInquiriesRouter from "./social-inquiries";
 import telegramRouter from "./telegram";
 import metaSocialRouter from "./meta-social";
+import youtubeRouter from "./youtube";
 import aiCompanionRouter from "./ai-companion";
 import businessReportsRouter from "./business-reports";
 import businessVoiceRouter from "./business-voice";
@@ -17,6 +18,7 @@ router.use(healthRouter);
 router.use(socialInquiriesRouter);
 router.use(telegramRouter);
 router.use(metaSocialRouter);
+router.use(youtubeRouter);
 router.use(invoiceFollowupWelcomeMessagesRouter);
 router.use(invoiceFollowupRouter);
 router.use(invoiceFollowupCallsRouter);

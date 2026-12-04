@@ -1,4 +1,5 @@
 import {
+  boolean,
   integer,
   pgTable,
   serial,
@@ -19,6 +20,9 @@ export const ownerApiSecuritySettings = pgTable("owner_api_security_settings", {
   aiPinLockedUntil: timestamp("ai_pin_locked_until", {
     withTimezone: true,
   }),
+  fraudGuardEventsStopped: boolean("fraudguard_events_stopped")
+    .notNull()
+    .default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

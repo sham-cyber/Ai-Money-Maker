@@ -1,5 +1,9 @@
 import { eq } from "drizzle-orm";
-import { db, invoiceFollowupInvoices } from "@workspace/db";
+import {
+  db,
+  invoiceFollowupInvoices,
+  invoiceFollowupWelcomeMessages,
+} from "@workspace/db";
 
 type WhatsAppDeliveryStatus = "sent" | "delivered" | "read" | "failed";
 
@@ -8,6 +12,13 @@ type StatusEvent = {
   status: WhatsAppDeliveryStatus;
   timestamp: Date;
 };
+
+type WelcomeDeliveryStatus = Extract<
+  WhatsAppDeliveryStatus,
+  "sent" | "delivered" | "read" | "failed"
+>;
+
+type WelcomeMessageStatus = typeof invoiceFollowupWelcomeMessages.$inferSelect.status;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -91,6 +102,42 @@ const statusRank: Record<"unknown" | WhatsAppDeliveryStatus, number> = {
   read: 4,
 };
 
+export function getWelcomeStatusUpdate(
+  current: {
+    status: WelcomeMessageStatus;
+    deliveredAt: Date | null;
+    readAt: Date | null;
+  },
+  event: StatusEvent,
+): Partial<typeof invoiceFollowupWelcomeMessages.$inferInsert> | null {
+  const currentRank =
+    current.status === "sent" ||
+    current.status === "delivered" ||
+    current.status === "read" ||
+    current.status === "failed"
+      ? statusRank[current.status]
+      : null;
+  if (currentRank === null || statusRank[event.status] <= currentRank) {
+    return null;
+  }
+
+  const update: Partial<typeof invoiceFollowupWelcomeMessages.$inferInsert> = {
+    status: event.status as WelcomeDeliveryStatus,
+    updatedAt: new Date(),
+  };
+  if (event.status === "delivered" || event.status === "read") {
+    update.deliveredAt = current.deliveredAt ?? event.timestamp;
+  }
+  if (event.status === "read") {
+    update.readAt = current.readAt ?? event.timestamp;
+  }
+  update.lastError =
+    event.status === "failed"
+      ? "WhatsApp reported that this welcome message could not be delivered."
+      : null;
+  return update;
+}
+
 export async function processWhatsAppStatusPayload(
   payload: unknown,
   expectedPhoneNumberId: string,
@@ -114,35 +161,72 @@ export async function processWhatsAppStatusPayload(
       .limit(1);
 
     if (
-      !invoice ||
-      statusRank[event.status] <= statusRank[invoice.reminderDeliveryStatus]
+      invoice &&
+      statusRank[event.status] > statusRank[invoice.reminderDeliveryStatus]
     ) {
+      const update: Partial<typeof invoiceFollowupInvoices.$inferInsert> = {
+        reminderDeliveryStatus: event.status,
+        reminderDeliveryMock: false,
+        updatedAt: new Date(),
+      };
+      if (event.status === "delivered" || event.status === "read") {
+        update.reminderDeliveredAt = invoice.reminderDeliveredAt ?? event.timestamp;
+      }
+      if (event.status === "read") {
+        update.reminderReadAt = event.timestamp;
+      }
+      if (event.status === "failed") {
+        update.reminderLastError =
+          "WhatsApp reported that this reminder could not be delivered.";
+      } else {
+        update.reminderLastError = null;
+      }
+
+      await db
+        .update(invoiceFollowupInvoices)
+        .set(update)
+        .where(eq(invoiceFollowupInvoices.id, invoice.id));
+      processed += 1;
       continue;
     }
 
-    const update: Partial<typeof invoiceFollowupInvoices.$inferInsert> = {
-      reminderDeliveryStatus: event.status,
-      reminderDeliveryMock: false,
-      updatedAt: new Date(),
-    };
-    if (event.status === "delivered" || event.status === "read") {
-      update.reminderDeliveredAt = invoice.reminderDeliveredAt ?? event.timestamp;
-    }
-    if (event.status === "read") {
-      update.reminderReadAt = event.timestamp;
-    }
-    if (event.status === "failed") {
-      update.reminderLastError =
-        "WhatsApp reported that this reminder could not be delivered.";
-    } else {
-      update.reminderLastError = null;
+    if (invoice) {
+      continue;
     }
 
-    await db
-      .update(invoiceFollowupInvoices)
-      .set(update)
-      .where(eq(invoiceFollowupInvoices.id, invoice.id));
-    processed += 1;
+    const changed = await db.transaction(async (tx) => {
+      const matches = await tx
+        .select({
+          id: invoiceFollowupWelcomeMessages.id,
+          status: invoiceFollowupWelcomeMessages.status,
+          deliveredAt: invoiceFollowupWelcomeMessages.deliveredAt,
+          readAt: invoiceFollowupWelcomeMessages.readAt,
+        })
+        .from(invoiceFollowupWelcomeMessages)
+        .where(
+          eq(invoiceFollowupWelcomeMessages.providerMessageId, event.messageId),
+        )
+        .limit(2)
+        .for("update");
+      if (matches.length !== 1) {
+        return false;
+      }
+
+      const [welcomeMessage] = matches;
+      const update = getWelcomeStatusUpdate(welcomeMessage, event);
+      if (!update) {
+        return false;
+      }
+
+      await tx
+        .update(invoiceFollowupWelcomeMessages)
+        .set(update)
+        .where(eq(invoiceFollowupWelcomeMessages.id, welcomeMessage.id));
+      return true;
+    });
+    if (changed) {
+      processed += 1;
+    }
   }
 
   return processed;

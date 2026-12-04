@@ -10,7 +10,16 @@ import {
 
 export const invoiceFollowupWelcomeMessageStatus = pgEnum(
   "invoice_followup_welcome_status",
-  ["awaiting_setup", "scheduled", "sending", "sent", "failed", "cancelled"],
+  [
+    "awaiting_setup",
+    "scheduled",
+    "sending",
+    "sent",
+    "delivered",
+    "read",
+    "failed",
+    "cancelled",
+  ],
 );
 
 export const invoiceFollowupWelcomeMessages = pgTable(
@@ -29,6 +38,8 @@ export const invoiceFollowupWelcomeMessages = pgTable(
       .notNull()
       .default("awaiting_setup"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
     providerMessageId: text("provider_message_id"),
     lastError: text("last_error"),
     attempts: integer("attempts").notNull().default(0),
@@ -47,6 +58,9 @@ export const invoiceFollowupWelcomeMessages = pgTable(
     index("invoice_followup_welcome_dispatch_idx").on(
       table.status,
       table.scheduledAt,
+    ),
+    index("invoice_followup_welcome_provider_message_idx").on(
+      table.providerMessageId,
     ),
   ],
 );

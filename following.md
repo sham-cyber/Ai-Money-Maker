@@ -10,6 +10,7 @@ This index collects the hackathon and project guides for Ai Money Maker. The doc
 - [Runbook](Runbook.md) — local operations and safe integration setup
 - [Submission](Submission.md) — event, team, project, and evidence summary
 - [Verification](verification.md) — recorded test evidence and its limits
+- [Superlinked SIE models](SIE_MODELS.md) — exact implemented model identifiers, execution methods, workflow locations, and evidence limits
 
 ## Project boundaries
 

@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod/v4";
 import { db, ownerApiSecuritySettings } from "@workspace/db";
-import { setAIMasterEnabled } from "../services/invoice-followup-settings";
+import { deleteSIECredentialAndDisableAI } from "../services/invoice-followup-settings";
+import { getFraudGuardStatus } from "../services/fraudguard-telemetry";
 import {
   deleteOwnerCredential,
   hashOwnerSecret,
@@ -165,7 +166,15 @@ router.get("/owner/api-settings", async (req, res): Promise<void> => {
       sie: configured.has("sie"),
       whatsapp: configured.has("whatsapp"),
       telegram: configured.has("telegram"),
+      fraudguard: configured.has("fraudguard"),
     },
+    fraudGuard: unlocked
+      ? getFraudGuardStatus({
+          ownerId,
+          ownerKeyConfigured: configured.has("fraudguard"),
+          ownerEventsStopped: settings.fraudGuardEventsStopped,
+        })
+      : null,
   });
 });
 
@@ -239,6 +248,27 @@ router.post("/owner/api-settings/lock", (_req, res): void => {
   res.json({ unlocked: false });
 });
 
+router.put("/owner/api-settings/fraudguard-stop", async (req, res): Promise<void> => {
+  if (!requireVaultSession(req, res)) return;
+  const parsed = z.object({ stopped: z.boolean() }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Choose whether to stop this account’s event telemetry." });
+    return;
+  }
+
+  const ownerId = ownerIdFrom(res);
+  await getOrCreateSecurity(ownerId);
+  await db
+    .update(ownerApiSecuritySettings)
+    .set({
+      fraudGuardEventsStopped: parsed.data.stopped,
+      updatedAt: new Date(),
+    })
+    .where(eq(ownerApiSecuritySettings.ownerId, ownerId));
+
+  res.json({ stopped: parsed.data.stopped });
+});
+
 router.put("/owner/api-settings/ai-pin", async (req, res): Promise<void> => {
   if (!requireVaultSession(req, res)) return;
   const ownerId = ownerIdFrom(res);
@@ -301,6 +331,38 @@ router.put("/owner/api-settings/credentials/:provider", async (req, res): Promis
       return;
     }
   }
+  if (provider === "fraudguard") {
+    try {
+      const value: unknown = JSON.parse(parsed.data);
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        !("clientKey" in value) ||
+        typeof value.clientKey !== "string" ||
+        value.clientKey.trim().length < 8 ||
+        value.clientKey.trim().length > 4096 ||
+        !("profileHmacKey" in value) ||
+        typeof value.profileHmacKey !== "string" ||
+        Buffer.byteLength(value.profileHmacKey.trim(), "utf8") < 32 ||
+        Buffer.byteLength(value.profileHmacKey.trim(), "utf8") > 4096 ||
+        Object.keys(value).some(
+          (key) => key !== "clientKey" && key !== "profileHmacKey",
+        )
+      ) {
+        res.status(400).json({
+          error: "FraudGuard needs this business’s sender key and an HMAC key of at least 32 bytes.",
+        });
+        return;
+      }
+      secret = JSON.stringify({
+        clientKey: value.clientKey.trim(),
+        profileHmacKey: value.profileHmacKey.trim(),
+      });
+    } catch {
+      res.status(400).json({ error: "FraudGuard connection data is invalid." });
+      return;
+    }
+  }
   await saveOwnerCredential(ownerId, provider, secret);
   res.json({ provider, configured: true });
 });
@@ -321,8 +383,11 @@ router.delete("/owner/api-settings/credentials/:provider", async (req, res): Pro
     });
     return;
   }
-  if (provider === "sie") await setAIMasterEnabled(ownerId, false);
-  await deleteOwnerCredential(ownerId, provider);
+  if (provider === "sie") {
+    await deleteSIECredentialAndDisableAI(ownerId);
+  } else {
+    await deleteOwnerCredential(ownerId, provider);
+  }
   res.json({ provider, configured: false });
 });
 

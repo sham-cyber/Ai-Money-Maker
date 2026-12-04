@@ -49,8 +49,15 @@ import {
   analyzeCallRecordingWithSIE,
   generateCompanionSuggestion,
 } from "../services/ai-companion-sie";
-import { requireAIMasterEnabled } from "../services/invoice-followup-settings";
+import {
+  requireAIMasterEnabled,
+  requireSIECallAllowance,
+} from "../services/invoice-followup-settings";
 import { getOwnerCredential } from "../services/owner-api-vault";
+import {
+  prepareInboundSIEMessage,
+  SIEMessageLimitError,
+} from "../services/sie-ai-guardrails";
 
 const router = Router();
 const MAX_CALL_AUDIO_BYTES = 20 * 1024 * 1024;
@@ -63,9 +70,6 @@ const SUPPORTED_CALL_AUDIO_FORMATS = new Set([
   "webm",
   "aac",
 ]);
-const CALL_REVIEW_RATE_WINDOW_MS = 60 * 60 * 1000;
-const CALL_REVIEW_RATE_LIMIT = 5;
-const callReviewAttemptsByOwner = new Map<string, number[]>();
 const inFlightCallReviewOwners = new Set<string>();
 const MAX_HEALTH_VALUE: Record<string, { unit: string; min: number; max: number }> = {
   weight_kg: { unit: "kg", min: 1, max: 1_000 },
@@ -420,11 +424,13 @@ router.post(
       });
       return;
     }
+    if (!(await requireSIECallAllowance(ownerId, res))) return;
 
     try {
       const draft = await generateCompanionSuggestion({
         ...parsed.data,
         apiKey,
+        ownerId,
         preferences: {
           mealPreferences: settings.mealPreferences,
           allergyNotes: settings.allergyNotes,
@@ -505,11 +511,25 @@ router.post(
       });
       return;
     }
+    let boundedSourceText: string;
+    try {
+      boundedSourceText = prepareInboundSIEMessage(parsed.data.sourceText);
+    } catch (error) {
+      if (error instanceof SIEMessageLimitError) {
+        res.status(413).json({
+          error: "This message exceeds the 1,000-word AI limit. Shorten it before analysis.",
+        });
+        return;
+      }
+      throw error;
+    }
+    if (!(await requireSIECallAllowance(ownerId, res))) return;
 
     try {
       const extraction = await extractBankMessageWithSIE(
-        parsed.data.sourceText,
+        boundedSourceText,
         apiKey,
+        ownerId,
       );
       const note =
         extraction.amount === null || extraction.direction === "unknown"
@@ -732,25 +752,13 @@ router.post(
     if (!(await requireAIMasterEnabled(ownerId, res))) return;
     const apiKey = await ownerSIEKey(ownerId, res);
     if (!apiKey) return;
-    const now = Date.now();
-    const recentAttempts = (callReviewAttemptsByOwner.get(ownerId) ?? []).filter(
-      (attempt) => now - attempt < CALL_REVIEW_RATE_WINDOW_MS,
-    );
     if (inFlightCallReviewOwners.has(ownerId)) {
       res.status(429).json({
         error: "A call review is already processing for this account.",
       });
       return;
     }
-    if (recentAttempts.length >= CALL_REVIEW_RATE_LIMIT) {
-      callReviewAttemptsByOwner.set(ownerId, recentAttempts);
-      res.status(429).json({
-        error: "This account has reached its call-review limit for this hour.",
-      });
-      return;
-    }
-    recentAttempts.push(now);
-    callReviewAttemptsByOwner.set(ownerId, recentAttempts);
+    if (!(await requireSIECallAllowance(ownerId, res, 2))) return;
     inFlightCallReviewOwners.add(ownerId);
 
     try {
@@ -758,6 +766,7 @@ router.post(
         audio,
         format,
         apiKey,
+        ownerId,
       });
       const [saved] = await db
         .insert(aiCompanionCallReviews)

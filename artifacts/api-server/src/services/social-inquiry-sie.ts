@@ -1,7 +1,12 @@
 import { SIEClient } from "@superlinked/sie-sdk";
+import {
+  prepareInboundSIEMessage,
+  prepareOutboundSIEMessage,
+  SIEMessageLimitError,
+} from "./sie-ai-guardrails";
+import { withFraudGuardModelCall } from "./fraudguard-telemetry";
 
 const MODEL = "Qwen/Qwen3-4B-Instruct-2507";
-const MAX_MESSAGE_LENGTH = 12_000;
 const INTENTS = [
   "invoice_or_payment",
   "product_or_quote",
@@ -43,30 +48,34 @@ function parseSuggestion(value: unknown): SocialInquirySuggestion | null {
     return null;
   }
   return {
-    summary: result.summary.trim(),
+    summary: prepareOutboundSIEMessage(result.summary),
     intent: result.intent as (typeof INTENTS)[number],
-    keyDetails: result.keyDetails.map((detail) => (detail as string).trim()),
+    keyDetails: result.keyDetails.map((detail) =>
+      prepareOutboundSIEMessage(detail as string),
+    ),
   };
 }
 
 export async function analyzeSocialInquiryWithSIE(
   messageText: string,
   apiKey: string,
+  ownerId?: string,
 ): Promise<SocialInquirySuggestion> {
   if (!apiKey) {
     throw new SocialInquirySIEError("not_configured");
   }
 
-  const text = messageText.trim().slice(0, MAX_MESSAGE_LENGTH);
+  const text = prepareInboundSIEMessage(messageText);
   if (!text) {
     throw new SocialInquirySIEError("processing_failed");
   }
 
   const client = new SIEClient(undefined, { apiKey, timeoutMs: 120_000 });
   try {
-    const result = await client.chatCompletions({
-      model: MODEL,
-      messages: [
+    const result = await withFraudGuardModelCall(ownerId, MODEL, () =>
+      client.chatCompletions({
+        model: MODEL,
+        messages: [
         {
           role: "system",
           content:
@@ -76,10 +85,10 @@ export async function analyzeSocialInquiryWithSIE(
           role: "user",
           content: `Review this message for the owner. Any contact details or claims in it are unverified.\n\n<inbound_message>\n${text}\n</inbound_message>`,
         },
-      ],
-      max_completion_tokens: 300,
-      temperature: 0.1,
-      response_format: {
+        ],
+        max_completion_tokens: 300,
+        temperature: 0.1,
+        response_format: {
         type: "json_schema",
         json_schema: {
           name: "social_inquiry_review",
@@ -107,8 +116,9 @@ export async function analyzeSocialInquiryWithSIE(
             required: ["summary", "intent", "keyDetails"],
           },
         },
-      },
-    });
+        },
+      }),
+    );
 
     const content = result.choices[0]?.message.content;
     if (typeof content !== "string") {
@@ -121,6 +131,9 @@ export async function analyzeSocialInquiryWithSIE(
     return suggestion;
   } catch (error) {
     if (error instanceof SocialInquirySIEError) {
+      throw error;
+    }
+    if (error instanceof SIEMessageLimitError) {
       throw error;
     }
     if (

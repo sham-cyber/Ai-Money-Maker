@@ -1,6 +1,12 @@
 # Verification record
 
+Current source-update and Bifrost limitations are recorded in [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md). The one-minute contract builder is prepared, not proof of receiver acceptance. No new live provider test is included.
+
 This document separates automated mock coverage from live provider checks. Update the dated evidence when new checks actually run.
+
+## Superlinked SIE implementation evidence
+
+Source inspection identifies actual `@superlinked/sie-sdk` calls to `extract` using `zai-org/GLM-OCR`, `docling`, `urchade/gliner_multi-v2.1`, and default speech model `nvidia/parakeet-tdt-0.6b-v3`; `chatCompletions` uses `Qwen/Qwen3-4B-Instruct-2507`. See [model and workflow mapping](SIE_MODELS.md). There are no SIE `encode` or `score` calls in the app backend. This is implementation evidence only, not a new live run, accuracy result, or proof of availability.
 
 ## Stored test report
 

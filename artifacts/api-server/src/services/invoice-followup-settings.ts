@@ -1,10 +1,19 @@
-import { eq } from "drizzle-orm";
-import { db, invoiceFollowupSettings } from "@workspace/db";
+import { and, eq } from "drizzle-orm";
+import {
+  db,
+  invoiceFollowupSettings,
+  ownerApiCredentials,
+} from "@workspace/db";
 import type { Response } from "express";
 import {
   getOwnerCredential,
   verifyOwnerAIPin,
 } from "./owner-api-vault";
+import {
+  evaluateSIECallQuota,
+  SIE_CALLS_PER_OWNER_PER_HOUR,
+  SIE_CALL_RATE_WINDOW_MS,
+} from "./sie-ai-guardrails";
 
 export const AI_MASTER_OFF_MESSAGE =
   "Business AI is off. Turn it on from the Owner dashboard to use AI features.";
@@ -17,6 +26,7 @@ export const AI_MODEL_LABELS = [
   "urchade/gliner_multi-v2.1 · field extraction",
   "nvidia/parakeet-tdt-0.6b-v3 · speech",
 ] as const;
+export { SIE_CALLS_PER_OWNER_PER_HOUR };
 
 export class AIMasterActivationError extends Error {
   constructor(
@@ -34,7 +44,24 @@ export type AIMasterSettingState = {
   enabledUntil: Date | null;
   hardStopAt: Date | null;
   totalUsageSeconds: number;
+  callsRemainingThisHour: number;
+  callsPerHourLimit: number;
 };
+
+export type SIECallQuotaState = {
+  allowed: boolean;
+  retryAfterSeconds: number;
+  callsRemainingThisHour: number;
+  callsPerHourLimit: number;
+};
+
+export function shouldForceAIMasterOff(
+  currentlyEnabled: boolean,
+  hasSIECredential: boolean,
+  timedOut: boolean,
+): boolean {
+  return currentlyEnabled && (!hasSIECredential || timedOut);
+}
 
 async function getOrCreateSetting(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
@@ -84,12 +111,30 @@ export async function getAIMasterState(
   return db.transaction(async (tx) => {
     const row = await getOrCreateSetting(tx, ownerId);
     const now = new Date();
+    const recentCalls = (row.sieCallTimestamps ?? []).filter(
+      (timestamp) => Number.isFinite(timestamp) && timestamp > now.getTime() - SIE_CALL_RATE_WINDOW_MS,
+    ).length;
+    const callsRemainingThisHour = Math.max(
+      0,
+      SIE_CALLS_PER_OWNER_PER_HOUR - recentCalls,
+    );
+    const [sieCredential] = await tx
+      .select({ id: ownerApiCredentials.id })
+      .from(ownerApiCredentials)
+      .where(
+        and(
+          eq(ownerApiCredentials.ownerId, ownerId),
+          eq(ownerApiCredentials.provider, "sie"),
+        ),
+      )
+      .limit(1);
+    const hasSIECredential = Boolean(sieCredential);
     const timedOut =
       !row.aiEnabledUntil ||
       !row.aiHardStopAt ||
       row.aiEnabledUntil <= now ||
       row.aiHardStopAt <= now;
-    if (row.sieEnabled && timedOut) {
+    if (shouldForceAIMasterOff(row.sieEnabled, hasSIECredential, timedOut)) {
       const usedSeconds = activeElapsedSeconds(
         row.aiSessionStartedAt,
         now,
@@ -113,13 +158,17 @@ export async function getAIMasterState(
         enabledUntil: null,
         hardStopAt: null,
         totalUsageSeconds: stopped?.aiTotalUsageSeconds ?? row.aiTotalUsageSeconds,
+        callsRemainingThisHour,
+        callsPerHourLimit: SIE_CALLS_PER_OWNER_PER_HOUR,
       };
     }
     return {
-      enabled: row.sieEnabled,
-      enabledUntil: row.sieEnabled ? row.aiEnabledUntil : null,
-      hardStopAt: row.sieEnabled ? row.aiHardStopAt : null,
+      enabled: row.sieEnabled && hasSIECredential,
+      enabledUntil: row.sieEnabled && hasSIECredential ? row.aiEnabledUntil : null,
+      hardStopAt: row.sieEnabled && hasSIECredential ? row.aiHardStopAt : null,
       totalUsageSeconds: row.aiTotalUsageSeconds,
+      callsRemainingThisHour,
+      callsPerHourLimit: SIE_CALLS_PER_OWNER_PER_HOUR,
     };
   });
 }
@@ -129,6 +178,60 @@ export async function getAIMasterEnabled(ownerId: string): Promise<boolean> {
 }
 
 export const getSIEEnabled = getAIMasterEnabled;
+
+export async function reserveSIECall(
+  ownerId: string,
+  requestedCalls = 1,
+  nowMs = Date.now(),
+): Promise<SIECallQuotaState> {
+  return db.transaction(async (tx) => {
+    const row = await getOrCreateSetting(tx, ownerId);
+    const quota = evaluateSIECallQuota(
+      row.sieCallTimestamps ?? [],
+      nowMs,
+      requestedCalls,
+    );
+    await tx
+      .update(invoiceFollowupSettings)
+      .set({
+        sieCallTimestamps: quota.recentCallTimestamps,
+        updatedAt: new Date(nowMs),
+      })
+      .where(eq(invoiceFollowupSettings.ownerId, ownerId));
+    return {
+      allowed: quota.allowed,
+      retryAfterSeconds: quota.retryAfterSeconds,
+      callsRemainingThisHour: Math.max(
+        0,
+        SIE_CALLS_PER_OWNER_PER_HOUR - quota.recentCallTimestamps.length,
+      ),
+      callsPerHourLimit: SIE_CALLS_PER_OWNER_PER_HOUR,
+    };
+  });
+}
+
+export async function requireSIECallAllowance(
+  ownerId: string,
+  res: Response,
+  requestedCalls = 1,
+): Promise<boolean> {
+  let quota: SIECallQuotaState;
+  try {
+    quota = await reserveSIECall(ownerId, requestedCalls);
+  } catch {
+    res.status(500).json({
+      error: "Could not check the SIE usage limit. No AI request was sent.",
+    });
+    return false;
+  }
+  if (quota.allowed) return true;
+  res.setHeader("Retry-After", String(quota.retryAfterSeconds));
+  res.status(429).json({
+    error: `This account has reached its SIE limit of ${quota.callsPerHourLimit} calls per hour. Try again later.`,
+    retryAfterSeconds: quota.retryAfterSeconds,
+  });
+  return false;
+}
 
 export async function setAIMasterEnabled(
   ownerId: string,
@@ -196,6 +299,40 @@ export async function setAIMasterEnabled(
       .where(eq(invoiceFollowupSettings.ownerId, ownerId));
   });
   return getAIMasterState(ownerId);
+}
+
+export async function deleteSIECredentialAndDisableAI(
+  ownerId: string,
+): Promise<void> {
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    const row = await getOrCreateSetting(tx, ownerId);
+    const usedSeconds = activeElapsedSeconds(
+      row.aiSessionStartedAt,
+      now,
+      row.aiEnabledUntil,
+      row.aiHardStopAt,
+    );
+    await tx
+      .update(invoiceFollowupSettings)
+      .set({
+        sieEnabled: false,
+        aiEnabledUntil: null,
+        aiHardStopAt: null,
+        aiSessionStartedAt: null,
+        aiTotalUsageSeconds: row.aiTotalUsageSeconds + usedSeconds,
+        updatedAt: now,
+      })
+      .where(eq(invoiceFollowupSettings.ownerId, ownerId));
+    await tx
+      .delete(ownerApiCredentials)
+      .where(
+        and(
+          eq(ownerApiCredentials.ownerId, ownerId),
+          eq(ownerApiCredentials.provider, "sie"),
+        ),
+      );
+  });
 }
 
 export const setSIEEnabled = setAIMasterEnabled;

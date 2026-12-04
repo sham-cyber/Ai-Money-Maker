@@ -18,6 +18,10 @@ export interface WhatsAppWelcomeMessage {
   /** @nullable */
   sentAt: Date | null;
   /** @nullable */
+  deliveredAt: Date | null;
+  /** @nullable */
+  readAt: Date | null;
+  /** @nullable */
   lastError: string | null;
   createdAt: Date;
   updatedAt: Date;

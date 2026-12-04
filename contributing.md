@@ -22,6 +22,9 @@ See [Runbook.md](Runbook.md) for test commands and integration setup.
 
 ## Contribution rules
 
+- Use **Superlinked SIE** in prose for the inference service; preserve exact package, API, environment-variable, and model identifiers.
+- Keep [SIE_MODELS.md](SIE_MODELS.md) and the README aligned with actual `extract` and `chatCompletions` call sites. Do not claim `encode`, `score`, or successful live execution unless implemented and evidenced.
+
 - Never commit API keys, tokens, passwords, session cookies, private customer information, or real invoice data.
 - Keep provider credentials in Replit Secrets or the owner's encrypted API settings; never expose them to browser code.
 - Use clearly labeled synthetic data in tests and screenshots.

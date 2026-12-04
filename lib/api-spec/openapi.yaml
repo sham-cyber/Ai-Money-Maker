@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: owner-api-settings
+    description: Owner-private API and telemetry controls
   - name: invoice-followup
     description: Owner-private invoice intake and scheduled follow-up
   - name: social-inquiries
@@ -20,8 +22,6 @@ tags:
     description: Owner-authorized read-only YouTube comment imports
   - name: whatsapp-webhook
     description: Signed Meta WhatsApp callbacks for intake and delivery receipts
-  - name: flower-baby
-    description: Owner-private Flower Baby contacts and call scheduling
   - name: ai-companion
     description: Owner-private AI business companion insights and preferences
   - name: business-reports
@@ -40,6 +40,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /owner/api-settings/fraudguard-stop:
+    put:
+      operationId: updateOwnerFraudGuardStop
+      tags: [owner-api-settings]
+      summary: Stop or resume FraudGuard metadata events for the signed-in owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FraudGuardEventsStopUpdate"
+      responses:
+        "200":
+          description: The owner's telemetry stop state was updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FraudGuardEventsStopState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "423":
+          description: Owner API settings must be unlocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /invoice-followup/whatsapp-intake:
     get:
       operationId: getInvoiceFollowupWhatsAppIntake
@@ -1156,230 +1184,6 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "503":
           description: Webhook signature verification is not configured
-  /flower-baby/dashboard:
-    get:
-      operationId: getFlowerBabyDashboard
-      tags: [flower-baby]
-      summary: Get the signed-in owner's Flower Baby overview
-      responses:
-        "200":
-          description: Owner-private contact and call summary
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyDashboard"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-  /flower-baby/call-readiness:
-    get:
-      operationId: getFlowerBabyCallReadiness
-      tags: [flower-baby]
-      summary: Check manual logging and live AI-call readiness
-      responses:
-        "200":
-          description: Readiness without exposing provider credentials
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyCallReadiness"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-  /flower-baby/contacts:
-    get:
-      operationId: listFlowerBabyContacts
-      tags: [flower-baby]
-      summary: List the signed-in owner's contacts
-      parameters:
-        - in: query
-          name: search
-          required: false
-          schema:
-            type: string
-            maxLength: 120
-      responses:
-        "200":
-          description: Owner-private contacts
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyContactList"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-    post:
-      operationId: createFlowerBabyContact
-      tags: [flower-baby]
-      summary: Add a contact to the signed-in owner's workspace
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FlowerBabyContactInput"
-      responses:
-        "201":
-          description: Contact added
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyContact"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-  /flower-baby/contacts/{contactId}:
-    parameters:
-      - $ref: "#/components/parameters/FlowerBabyContactId"
-    patch:
-      operationId: updateFlowerBabyContact
-      tags: [flower-baby]
-      summary: Update one owner-private contact
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FlowerBabyContactUpdate"
-      responses:
-        "200":
-          description: Updated contact
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyContact"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-    delete:
-      operationId: archiveFlowerBabyContact
-      tags: [flower-baby]
-      summary: Archive a contact without deleting call history
-      responses:
-        "204":
-          description: Contact archived
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-  /flower-baby/calls:
-    get:
-      operationId: listFlowerBabyCalls
-      tags: [flower-baby]
-      summary: List the signed-in owner's call schedule and history
-      parameters:
-        - in: query
-          name: status
-          required: false
-          schema:
-            $ref: "#/components/schemas/FlowerBabyCallStatus"
-      responses:
-        "200":
-          description: Owner-private call tasks
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyCallList"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-    post:
-      operationId: createFlowerBabyCall
-      tags: [flower-baby]
-      summary: Schedule a call with recorded consent evidence
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FlowerBabyCallInput"
-      responses:
-        "201":
-          description: Call task scheduled for owner review
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyCall"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-  /flower-baby/calls/{callId}/approve:
-    parameters:
-      - $ref: "#/components/parameters/FlowerBabyCallId"
-    post:
-      operationId: approveFlowerBabyCall
-      tags: [flower-baby]
-      summary: Record approval for an AI call without placing it
-      responses:
-        "200":
-          description: Approval recorded; live calling remains paused if unconfigured
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyCall"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-  /flower-baby/calls/{callId}/cancel:
-    parameters:
-      - $ref: "#/components/parameters/FlowerBabyCallId"
-    post:
-      operationId: cancelFlowerBabyCall
-      tags: [flower-baby]
-      summary: Cancel a call task that has not been completed
-      responses:
-        "200":
-          description: Call task cancelled
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyCall"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-  /flower-baby/calls/{callId}/complete:
-    parameters:
-      - $ref: "#/components/parameters/FlowerBabyCallId"
-    post:
-      operationId: completeFlowerBabyManualCall
-      tags: [flower-baby]
-      summary: Record the owner's outcome after a manual call
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FlowerBabyCallOutcomeInput"
-      responses:
-        "200":
-          description: Manual call outcome recorded
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FlowerBabyCall"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
   /ai-companion/settings:
     get:
       operationId: getAiCompanionSettings
@@ -2048,20 +1852,6 @@ components:
       schema:
         type: integer
         minimum: 1
-    FlowerBabyContactId:
-      in: path
-      name: contactId
-      required: true
-      schema:
-        type: integer
-        minimum: 1
-    FlowerBabyCallId:
-      in: path
-      name: callId
-      required: true
-      schema:
-        type: integer
-        minimum: 1
     AiCompanionEntryId:
       in: path
       name: entryId
@@ -2137,214 +1927,6 @@ components:
           schema:
             $ref: "#/components/schemas/ApiError"
   schemas:
-    FlowerBabyCallStatus:
-      type: string
-      enum: [scheduled, awaiting_owner_approval, awaiting_setup, completed, cancelled]
-    FlowerBabyCallMode:
-      type: string
-      enum: [manual, ai_voice]
-    FlowerBabyCallPermissionType:
-      type: string
-      enum: [temporary, permanent]
-    FlowerBabyContact:
-      type: object
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        phone:
-          type: string
-        notes:
-          type: [string, "null"]
-        archivedAt:
-          type: [string, "null"]
-          format: date-time
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-      required: [id, name, phone, notes, archivedAt, createdAt, updatedAt]
-    FlowerBabyContactList:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/FlowerBabyContact"
-        total:
-          type: integer
-      required: [items, total]
-    FlowerBabyContactInput:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 120
-        phone:
-          type: string
-          minLength: 8
-          maxLength: 40
-        notes:
-          type: [string, "null"]
-          maxLength: 1000
-      required: [name, phone]
-    FlowerBabyContactUpdate:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 120
-        phone:
-          type: string
-          minLength: 8
-          maxLength: 40
-        notes:
-          type: [string, "null"]
-          maxLength: 1000
-      minProperties: 1
-    FlowerBabyCall:
-      type: object
-      properties:
-        id:
-          type: integer
-        contactId:
-          type: integer
-        contactName:
-          type: string
-        contactPhone:
-          type: string
-        mode:
-          $ref: "#/components/schemas/FlowerBabyCallMode"
-        status:
-          $ref: "#/components/schemas/FlowerBabyCallStatus"
-        scheduledAt:
-          type: string
-          format: date-time
-        callPermissionType:
-          $ref: "#/components/schemas/FlowerBabyCallPermissionType"
-        callPermissionGrantedAt:
-          type: string
-          format: date-time
-        callPermissionEvidence:
-          type: string
-        ownerApprovedAt:
-          type: [string, "null"]
-          format: date-time
-        completedAt:
-          type: [string, "null"]
-          format: date-time
-        outcome:
-          type: [string, "null"]
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - contactId
-        - contactName
-        - contactPhone
-        - mode
-        - status
-        - scheduledAt
-        - callPermissionType
-        - callPermissionGrantedAt
-        - callPermissionEvidence
-        - ownerApprovedAt
-        - completedAt
-        - outcome
-        - createdAt
-        - updatedAt
-    FlowerBabyCallList:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/FlowerBabyCall"
-        total:
-          type: integer
-      required: [items, total]
-    FlowerBabyCallInput:
-      type: object
-      properties:
-        contactId:
-          type: integer
-          minimum: 1
-        mode:
-          $ref: "#/components/schemas/FlowerBabyCallMode"
-        scheduledAt:
-          type: string
-          format: date-time
-        callPermissionConfirmed:
-          type: boolean
-          enum: [true]
-        callPermissionType:
-          $ref: "#/components/schemas/FlowerBabyCallPermissionType"
-        callPermissionGrantedAt:
-          type: string
-          format: date-time
-        callPermissionEvidence:
-          type: string
-          minLength: 8
-          maxLength: 500
-      required:
-        - contactId
-        - mode
-        - scheduledAt
-        - callPermissionConfirmed
-        - callPermissionType
-        - callPermissionGrantedAt
-        - callPermissionEvidence
-    FlowerBabyCallOutcomeInput:
-      type: object
-      properties:
-        outcome:
-          type: string
-          minLength: 1
-          maxLength: 1000
-      required: [outcome]
-    FlowerBabyCallReadiness:
-      type: object
-      properties:
-        manualCallLoggingEnabled:
-          type: boolean
-        aiVoiceCallsEnabled:
-          type: boolean
-        aiVoiceCallsMessage:
-          type: string
-      required: [manualCallLoggingEnabled, aiVoiceCallsEnabled, aiVoiceCallsMessage]
-    FlowerBabyDashboard:
-      type: object
-      properties:
-        totals:
-          type: object
-          properties:
-            contacts:
-              type: integer
-            scheduledCalls:
-              type: integer
-            awaitingApproval:
-              type: integer
-            completedCalls:
-              type: integer
-          required: [contacts, scheduledCalls, awaitingApproval, completedCalls]
-        upcomingCalls:
-          type: array
-          items:
-            $ref: "#/components/schemas/FlowerBabyCall"
-        recentCalls:
-          type: array
-          items:
-            $ref: "#/components/schemas/FlowerBabyCall"
-      required: [totals, upcomingCalls, recentCalls]
     HealthStatus:
       type: object
       properties:
@@ -2352,6 +1934,18 @@ components:
           type: string
       required:
         - status
+    FraudGuardEventsStopUpdate:
+      type: object
+      properties:
+        stopped:
+          type: boolean
+      required: [stopped]
+    FraudGuardEventsStopState:
+      type: object
+      properties:
+        stopped:
+          type: boolean
+      required: [stopped]
     ApiError:
       type: object
       properties:

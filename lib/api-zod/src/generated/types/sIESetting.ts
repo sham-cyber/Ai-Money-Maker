@@ -14,6 +14,13 @@ export interface SIESetting {
   hardStopAt: Date | null;
   /** @minimum 0 */
   totalUsageSeconds: number;
+  /**
+     * @minimum 0
+     * @maximum 5
+     */
+  callsRemainingThisHour: number;
+  /** @minimum 1 */
+  callsPerHourLimit: number;
   pinConfigured: boolean;
   apiKeyConfigured: boolean;
   models: string[];
