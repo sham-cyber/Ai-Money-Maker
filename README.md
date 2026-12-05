@@ -1,15 +1,28 @@
 Workflow: Indian small businesses coordinate finance and department work across scattered paperwork and messages.
 Input: Invoice images/PDFs and pasted text, social messages for review, and manager-submitted daily reports.
 Action: With the owner’s AI switch enabled, Superlinked SIE extracts invoice fields and drafts summaries or suggestions for owner review.
-Proof: Owners compare extracted fields with the original source; mock scenarios are separate from live production checks.
+Proof: A separately approved SIE operator trial returned HTTP 200 with recorded tokens and timing; mock tests remain separate.
 
 # Ai Money Maker
 
 Ai Money Maker is an AI-assisted business hub for Indian small businesses. It brings finance, marketing, calling, and manager-report workflows into one owner-controlled app. Invoice management is one Finance workflow, not the product’s overall goal.
 
+## Latest Superlinked SIE execution evidence
+
+One approved staging operator request to **`Qwen/Qwen3.5-4B`** returned **HTTP
+200 in 4.346 seconds**, with **838 input tokens and 302 output tokens**. It
+produced a 106-word company brief within the 250-word maximum and stopped:
+one attempt, no retry, no new search. GSTIN and financial condition remained
+unknown. SIE reported 72 credits; USD cost and wallet balance were not supplied.
+
+[Workflow, input, output, timing and proof](SIE_EXECUTION_PROOF.md).
+This is real provider execution, distinct from mock tests, but not an
+authenticated whole-app test or a production rollout. Main and owner AI
+controls were not changed; further work waits for submission feedback.
+
 ## Production verification
 
-### Latest staging evidence: Suanpower GST request
+### Earlier staging evidence: Suanpower GST request
 
 - **Workflow:** Index reviewed public company context in staging, include a
   separate task prompt, request one GSTIN answer, then stop.

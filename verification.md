@@ -1,6 +1,15 @@
 # Verification record
 
-Current source-update and Bifrost limitations are recorded in [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md). The one-minute contract builder alone is not proof of delivery. A separate manual synthetic request achieved receiver HTTP acceptance as recorded below; no live AI/provider test is included.
+## Live SIE operator evidence — December 5, 2026
+
+The approved `Qwen/Qwen3.5-4B` request returned HTTP 200 in 4,346 ms, reporting
+838 input tokens, 302 output tokens and 72 credits. Verified USD cost and pure
+model compute time were not supplied. One 106-word brief was returned; GSTIN
+and profit/loss remained unknown. The request stopped with zero retries.
+[Sanitized execution proof, source hashes and timing](SIE_EXECUTION_PROOF.md).
+This is a public-evidence operator trial, not a whole-app authenticated test.
+
+Current source-update and Bifrost limitations are recorded in [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md). The one-minute contract builder alone is not proof of delivery. A separate manual synthetic request achieved receiver HTTP acceptance as recorded below; that FraudGuard trial made no AI/provider call.
 
 This document separates automated mock coverage from live provider checks. Update the dated evidence when new checks actually run.
 

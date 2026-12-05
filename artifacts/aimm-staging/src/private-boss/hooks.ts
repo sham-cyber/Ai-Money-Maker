@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getPrivateBossWorkspace, postPrivateBossCommand, postPrivateBossSearch,
   postPrivateBossAnalyze,
+  postPrivateBossWebsiteIntake,
 } from "./generated/api";
 import {
   bossViewSchema, bossSearchResultSchema, bossAnalysisResultSchema, type BossCommand,
@@ -39,6 +40,14 @@ export function useBossAnalyze(ownerId: string) {
   return useMutation({
     mutationFn: async (input: { query: string; instructions: string }) => safe(await postPrivateBossAnalyze(input, { credentials: "same-origin" }), x => bossAnalysisResultSchema.parse(x)),
     onSettled: () => { void client.invalidateQueries({ queryKey: ["private-boss", ownerId] }); },
+  });
+}
+export function useBossIntake(ownerId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: import("../../shared/boss-contract").BossIntakeInput) =>
+      safe(await postPrivateBossWebsiteIntake(input, { credentials: "same-origin" }), x => bossViewSchema.parse(x)),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ["private-boss", ownerId] }); },
   });
 }
 export type { BossCommand, BossView } from "../../shared/boss-contract";

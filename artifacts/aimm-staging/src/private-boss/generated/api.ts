@@ -361,6 +361,57 @@ export type BossWorkspaceAnalysesItem = {
   createdAt: string;
 };
 
+export type BossWorkspaceIntakesItemDepartment = typeof BossWorkspaceIntakesItemDepartment[keyof typeof BossWorkspaceIntakesItemDepartment];
+
+
+export const BossWorkspaceIntakesItemDepartment = {
+  finance: 'finance',
+  sales: 'sales',
+  hr: 'hr',
+  production: 'production',
+  marketing: 'marketing',
+} as const;
+
+export type BossWorkspaceIntakesItemMode = typeof BossWorkspaceIntakesItemMode[keyof typeof BossWorkspaceIntakesItemMode];
+
+
+export const BossWorkspaceIntakesItemMode = {
+  manual: 'manual',
+  search: 'search',
+} as const;
+
+export type BossWorkspaceIntakesItemStatus = typeof BossWorkspaceIntakesItemStatus[keyof typeof BossWorkspaceIntakesItemStatus];
+
+
+export const BossWorkspaceIntakesItemStatus = {
+  pending: 'pending',
+  manual: 'manual',
+  source_unverified: 'source_unverified',
+  no_match: 'no_match',
+  timeout: 'timeout',
+  failed: 'failed',
+  stopped: 'stopped',
+} as const;
+
+export type BossWorkspaceIntakesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  department: BossWorkspaceIntakesItemDepartment;
+  mode: BossWorkspaceIntakesItemMode;
+  question: string;
+  url: string;
+  brief: string;
+  /** @nullable */
+  gstin: string | null;
+  candidates: string[];
+  sourceExcerpt: string;
+  status: BossWorkspaceIntakesItemStatus;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  recordId: string | null;
+  note: string;
+};
+
 export type BossWorkspaceAuditItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   id: string;
@@ -417,6 +468,7 @@ export interface BossWorkspace {
   watches: BossWorkspaceWatchesItem[];
   briefs: BossWorkspaceBriefsItem[];
   analyses: BossWorkspaceAnalysesItem[];
+  intakes: BossWorkspaceIntakesItem[];
   audit: BossWorkspaceAuditItem[];
   ai: BossWorkspaceAi;
   environment: 'protected_staging';
@@ -800,6 +852,34 @@ export interface BossAnalyzeInput {
   instructions: string;
 }
 
+export type BossWebsiteIntake = {
+  mode: 'search';
+  department: 'finance' | 'sales' | 'hr' | 'production' | 'marketing';
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  question: string;
+  /** @maxLength 2048 */
+  url: string;
+} | {
+  mode: 'manual';
+  department: 'finance' | 'sales' | 'hr' | 'production' | 'marketing';
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  question: string;
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  text: string;
+  /** @pattern ^$|^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$ */
+  gstin: string;
+  url: '' | string;
+};
+
 export type BossAnalysisResultSourcesItemSourceType = typeof BossAnalysisResultSourcesItemSourceType[keyof typeof BossAnalysisResultSourcesItemSourceType];
 
 
@@ -1025,5 +1105,47 @@ const res = await fetch(getPostPrivateBossAnalyzeUrl(),
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: BossAnalysisResult = body ? JSON.parse(body) : {}
+  return data
+}
+
+
+
+export const getPostPrivateBossWebsiteIntakeUrl = () => {
+
+
+
+
+  return `/aimm-staging/api/private-boss/website-intake`
+}
+
+export const postPrivateBossWebsiteIntake = async (bossWebsiteIntake: BossWebsiteIntake, options?: RequestInit): Promise<BossWorkspace> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getPostPrivateBossWebsiteIntakeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bossWebsiteIntake)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: BossWorkspace = body ? JSON.parse(body) : {}
   return data
 }

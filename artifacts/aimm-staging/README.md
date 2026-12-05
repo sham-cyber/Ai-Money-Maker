@@ -3,8 +3,14 @@
 The public export matches the public app's React 19.1.4 dependency so shared
 React Query hooks use the same React runtime. It does not upgrade Main.
 
-Main remains the existing Ai Money Maker app at `/`. This copy is workspace-only
-at `/aimm-staging/`; it has not been published or pushed to Git.
+Main remains the existing Ai Money Maker app at `/`. Isolated staging runs
+at `/aimm-staging/`; its source is versioned separately from any promotion to
+Main. This source update does not deploy or change the published app.
+
+The protected Company assistant offers Manual entry or a single human-supplied
+HTTPS page check. Results are owner-private department drafts, not trusted
+financial evidence. See [website-intake guide](../../STAGING_WEBSITE_INTAKE.md)
+and [separately approved SIE operator proof](../../SIE_EXECUTION_PROOF.md).
 
 - A separate embedded PostgreSQL-compatible PGlite database stores test records
   under `.local/aimm-staging-data`. No Main business records, provider secrets, or DB connection

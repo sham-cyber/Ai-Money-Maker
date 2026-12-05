@@ -3,6 +3,11 @@
 - Each model request has a **7-second** foreground deadline.
 - Its isolated provider worker has an independent **10-second** process stop.
 - No automatic retry, fallback, web search or external tool is added.
+
+  Subsequent owner-approved exception: the separate Company assistant can
+  extract text from one exact human-supplied HTTPS page after an explicit click.
+  This is not autonomous model browsing, a general search engine or an SIE call.
+  It has the same 7-second parent / 10-second worker limits.
 - A successful answer or provider failure closes the owner's AI session.
 - Saving/indexing context and editing instructions do not call SIE.
 - Failed analyses retain their question and instructions. “Load saved prompt”

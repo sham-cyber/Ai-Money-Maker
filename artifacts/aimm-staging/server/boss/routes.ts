@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import { bossCommandSchema, bossSearchSchema, bossAnalyzeInputSchema, bossViewSchema, bossSearchResultSchema } from "../../shared/boss-contract.ts";
+import { bossCommandSchema, bossSearchSchema, bossAnalyzeInputSchema, bossViewSchema, bossSearchResultSchema, bossIntakeInputSchema } from "../../shared/boss-contract.ts";
 import { bossAuthConfigured, bossUser } from "./auth.ts";
 import { withBoss, allBossOwners, encryptBossKey, hashBossPin, verifyBossPin, decryptBossKey } from "./store.ts";
 import { applyBossCommand, audit, BossError, closeBossAi, publicBossView, runBossClock, searchBoss } from "./engine.ts";
 import { bossExecutionApproved, callBossOnce, stopBossRequest, reserveBossRequest } from "./provider.ts";
 import { logger } from "../snapshot/lib/logger";
+import { createIntake, completeIntake, lookupWebsite, stopWebsiteLookup, stopIntakeRows, websiteGeneration } from "./website-intake.ts";
 
 const router = Router();
 const requestBudgets = new Map<string, { minute: number; count: number }>();
@@ -45,6 +46,7 @@ router.post("/private-boss/command", async (req, res) => {
   const input = bossCommandSchema.safeParse(req.body);
   if (!input.success) { res.status(400).json({ error: input.error.issues[0]?.message || "Invalid command" }); return; }
   const command = input.data;
+  if (command.action === "stop") stopWebsiteLookup(res.locals.bossOwner);
   if (command.action === "ai_enable" && !bossExecutionApproved) {
     res.status(423).json({ error: "Operator approval is OFF. No PIN can enable paid AI in this staging session." }); return;
   }
@@ -82,7 +84,7 @@ router.post("/private-boss/command", async (req, res) => {
       state.aiState.lastFailure = "";
       audit(state, "ai_enabled_two_minutes", "", now);
     } else {
-      if (command.action === "stop") closeBossAi(state, now.getTime());
+      if (command.action === "stop") { closeBossAi(state, now.getTime()); stopIntakeRows(state); }
       applyBossCommand(state, command, now);
     }
     return bossViewSchema.parse(publicBossView(state, bossExecutionApproved));
@@ -99,6 +101,26 @@ router.post("/private-boss/search", async (req, res) => {
     explanation: hits.length ? "Reviewed sources from your business only. Search results are evidence, not model-generated conclusions."
       : "No reviewed matching business evidence was found. No answer has been invented.",
   }));
+});
+router.post("/private-boss/website-intake", async (req, res) => {
+  const parsed = bossIntakeInputSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.issues[0]?.message || "Invalid department intake." }); return; }
+  const owner = res.locals.bossOwner, input = parsed.data;
+  const generation = websiteGeneration(owner);
+  const deadline = Date.now() + 7000;
+  const id = await withBoss(owner, state => createIntake(state, input, new Date()));
+  if (input.mode === "search") {
+    try {
+      const result = await lookupWebsite(owner, input, generation, deadline);
+      await withBoss(owner, state => completeIntake(state, id, result, new Date()));
+    } catch (error) {
+      await withBoss(owner, state => completeIntake(state, id, {
+        status: error instanceof BossError && error.status === 504 ? "timeout" : "failed",
+        note: "Stopped without retry. The page was unavailable, unsafe, redirected, oversized or exceeded the 7-second limit. No other page or model was called.",
+      }, new Date()));
+    }
+  }
+  res.json(await withBoss(owner, state => bossViewSchema.parse(publicBossView(state, bossExecutionApproved))));
 });
 router.post("/private-boss/analyze", async (req, res) => {
   if (!bossExecutionApproved) {
@@ -153,6 +175,7 @@ export async function startBossDraftClock() {
   // A restart never resumes an AI session or replays an in-flight request.
   for (const owner of await allBossOwners()) await withBoss(owner, state => {
     closeBossAi(state, Date.now());
+    stopIntakeRows(state);
     for (const row of state.analyses.filter(a => a.status === "running")) row.status = "failed";
   });
   let busy = false;

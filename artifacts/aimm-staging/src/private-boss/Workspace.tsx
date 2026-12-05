@@ -14,9 +14,10 @@ import { PlansPanel } from "./panels/PlansPanel";
 import { SalesPanel } from "./panels/SalesPanel";
 import { ControlPanel } from "./panels/ControlPanel";
 import { AnalysisPanel } from "./panels/AnalysisPanel";
+import { CompanyAssistantPanel } from "./panels/CompanyAssistantPanel";
 
 const TABS = [
-  ["today", "Today"], ["team", "Managers"], ["evidence", "Evidence"], ["analysis", "Analysis"], ["outbox", "Outbox"],
+  ["intake", "Company assistant"], ["today", "Today"], ["team", "Managers"], ["evidence", "Evidence"], ["analysis", "Analysis"], ["outbox", "Outbox"],
   ["finance", "Finance"], ["plans", "Plans"], ["sales", "Sales watch"], ["control", "Control"], ["settings", "Settings"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -36,7 +37,7 @@ export function Workspace({ basePath }: { basePath: string }) {
   const q = useBossWorkspace(ownerId);
   const stop = useBossCommand(ownerId);
   const { signOut } = useClerk();
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>("intake");
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const doSignOut = async () => {
@@ -76,6 +77,7 @@ export function Workspace({ basePath }: { basePath: string }) {
           </div>
         ) : (
           <>
+            {tab === "intake" && <CompanyAssistantPanel view={view} ownerId={ownerId} />}
             {tab === "today" && <Today view={view} go={setTab} />}
             {tab === "today" && <SearchPanel />}
             {tab === "team" && <ManagersPanel view={view} ownerId={ownerId} />}

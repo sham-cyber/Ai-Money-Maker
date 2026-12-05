@@ -1,0 +1,461 @@
+{
+  "namespace": "suanpower-public-company-brief-step2",
+  "scope": "Local operator RAG step; not a private account index or model fine-tuning",
+  "checkedDate": "2026-12-05",
+  "sources": [
+    {
+      "file": "AI training prompt in rag/evidence/01_Suanpower_GST_finance_check.txt",
+      "sha256": "76b405f7646448cbf2e50385db9a447720bb344a3fd484261063c5cc6b15b401"
+    },
+    {
+      "file": "SUANPOWER_COMPANY_BRIEF.txt",
+      "sha256": "6b7047783067a737808f13371a165d1d282f930b0012edb31e4e598e22139733"
+    }
+  ],
+  "documents": [
+    {
+      "id": "suanpower-step1-gst",
+      "text": "Suan Power Industries advertises GST invoices on its website. No GSTIN was found in the homepage/contact content checked or focused search on 5 December 2026. GST registration is not verified; this does not establish that the business is unregistered.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://suanpowerindustries.com/contact-us"
+      ]
+    },
+    {
+      "id": "suanpower-step1-finance",
+      "text": "No annual financial statements were found in the checked sources. Financial-year profit or loss remains unknown. The official GST help describes registration and taxpayer-profile searches, not a profit-and-loss statement.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_Taxpayer.htm"
+      ]
+    },
+    {
+      "id": "suanpower-company-offerings",
+      "text": "SUAN POWER INDUSTRIES — SHORT COMPANY BRIEF\nChecked: 5 December 2026\nWebsite: https://suanpowerindustries.com\nSource: public company website; not audited financial or operational evidence.\n\nSuan Power Industries presents itself as a Pune, Maharashtra-based business\noffering packaging products, industrial machinery and maintenance services.\n\nMain offerings listed:\n- Packaging: printed/BOPP tapes, corrugated boxes, shrink/stretch film, bubble\n  rolls and strapping rolls.\n- Machinery: tape-slitting and packaging machines.\n- Industrial services: electrical and mechanical maintenance, breakdown support,\n  customised machines, conveyors and automation.\n- Digital services: advertised AI autodialer, CRM integration, follow-ups and\n  reporting. These are website claims, not a connection to Ai Money Maker.\n\nThe site advertises pan-India delivery, GST invoices and one-box minimum orders\nfor selected packaging products.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://suanpowerindustries.com/industrial-services",
+        "https://suanpowerindustries.com/ai-autodialer"
+      ]
+    }
+  ],
+  "postings": {
+    "5": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "2026": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "suan": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "power": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "industries": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "advertises": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "gst": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "invoices": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "on": [
+      "suanpower-step1-gst"
+    ],
+    "its": [
+      "suanpower-step1-gst"
+    ],
+    "website": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "no": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "gstin": [
+      "suanpower-step1-gst"
+    ],
+    "was": [
+      "suanpower-step1-gst"
+    ],
+    "found": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "in": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "the": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "homepage": [
+      "suanpower-step1-gst"
+    ],
+    "contact": [
+      "suanpower-step1-gst"
+    ],
+    "content": [
+      "suanpower-step1-gst"
+    ],
+    "checked": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "or": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "focused": [
+      "suanpower-step1-gst"
+    ],
+    "search": [
+      "suanpower-step1-gst"
+    ],
+    "december": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "registration": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "is": [
+      "suanpower-step1-gst"
+    ],
+    "not": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "verified": [
+      "suanpower-step1-gst"
+    ],
+    "this": [
+      "suanpower-step1-gst"
+    ],
+    "does": [
+      "suanpower-step1-gst"
+    ],
+    "establish": [
+      "suanpower-step1-gst"
+    ],
+    "that": [
+      "suanpower-step1-gst"
+    ],
+    "business": [
+      "suanpower-step1-gst",
+      "suanpower-company-offerings"
+    ],
+    "unregistered": [
+      "suanpower-step1-gst"
+    ],
+    "annual": [
+      "suanpower-step1-finance"
+    ],
+    "financial": [
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "statements": [
+      "suanpower-step1-finance"
+    ],
+    "were": [
+      "suanpower-step1-finance"
+    ],
+    "sources": [
+      "suanpower-step1-finance"
+    ],
+    "year": [
+      "suanpower-step1-finance"
+    ],
+    "profit": [
+      "suanpower-step1-finance"
+    ],
+    "loss": [
+      "suanpower-step1-finance"
+    ],
+    "remains": [
+      "suanpower-step1-finance"
+    ],
+    "unknown": [
+      "suanpower-step1-finance"
+    ],
+    "official": [
+      "suanpower-step1-finance"
+    ],
+    "help": [
+      "suanpower-step1-finance"
+    ],
+    "describes": [
+      "suanpower-step1-finance"
+    ],
+    "and": [
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "taxpayer": [
+      "suanpower-step1-finance"
+    ],
+    "profile": [
+      "suanpower-step1-finance"
+    ],
+    "searches": [
+      "suanpower-step1-finance"
+    ],
+    "a": [
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ],
+    "statement": [
+      "suanpower-step1-finance"
+    ],
+    "short": [
+      "suanpower-company-offerings"
+    ],
+    "company": [
+      "suanpower-company-offerings"
+    ],
+    "brief": [
+      "suanpower-company-offerings"
+    ],
+    "https": [
+      "suanpower-company-offerings"
+    ],
+    "suanpowerindustries": [
+      "suanpower-company-offerings"
+    ],
+    "com": [
+      "suanpower-company-offerings"
+    ],
+    "source": [
+      "suanpower-company-offerings"
+    ],
+    "public": [
+      "suanpower-company-offerings"
+    ],
+    "audited": [
+      "suanpower-company-offerings"
+    ],
+    "operational": [
+      "suanpower-company-offerings"
+    ],
+    "evidence": [
+      "suanpower-company-offerings"
+    ],
+    "presents": [
+      "suanpower-company-offerings"
+    ],
+    "itself": [
+      "suanpower-company-offerings"
+    ],
+    "as": [
+      "suanpower-company-offerings"
+    ],
+    "pune": [
+      "suanpower-company-offerings"
+    ],
+    "maharashtra": [
+      "suanpower-company-offerings"
+    ],
+    "based": [
+      "suanpower-company-offerings"
+    ],
+    "offering": [
+      "suanpower-company-offerings"
+    ],
+    "packaging": [
+      "suanpower-company-offerings"
+    ],
+    "products": [
+      "suanpower-company-offerings"
+    ],
+    "industrial": [
+      "suanpower-company-offerings"
+    ],
+    "machinery": [
+      "suanpower-company-offerings"
+    ],
+    "maintenance": [
+      "suanpower-company-offerings"
+    ],
+    "services": [
+      "suanpower-company-offerings"
+    ],
+    "main": [
+      "suanpower-company-offerings"
+    ],
+    "offerings": [
+      "suanpower-company-offerings"
+    ],
+    "listed": [
+      "suanpower-company-offerings"
+    ],
+    "printed": [
+      "suanpower-company-offerings"
+    ],
+    "bopp": [
+      "suanpower-company-offerings"
+    ],
+    "tapes": [
+      "suanpower-company-offerings"
+    ],
+    "corrugated": [
+      "suanpower-company-offerings"
+    ],
+    "boxes": [
+      "suanpower-company-offerings"
+    ],
+    "shrink": [
+      "suanpower-company-offerings"
+    ],
+    "stretch": [
+      "suanpower-company-offerings"
+    ],
+    "film": [
+      "suanpower-company-offerings"
+    ],
+    "bubble": [
+      "suanpower-company-offerings"
+    ],
+    "rolls": [
+      "suanpower-company-offerings"
+    ],
+    "strapping": [
+      "suanpower-company-offerings"
+    ],
+    "tape": [
+      "suanpower-company-offerings"
+    ],
+    "slitting": [
+      "suanpower-company-offerings"
+    ],
+    "machines": [
+      "suanpower-company-offerings"
+    ],
+    "electrical": [
+      "suanpower-company-offerings"
+    ],
+    "mechanical": [
+      "suanpower-company-offerings"
+    ],
+    "breakdown": [
+      "suanpower-company-offerings"
+    ],
+    "support": [
+      "suanpower-company-offerings"
+    ],
+    "customised": [
+      "suanpower-company-offerings"
+    ],
+    "conveyors": [
+      "suanpower-company-offerings"
+    ],
+    "automation": [
+      "suanpower-company-offerings"
+    ],
+    "digital": [
+      "suanpower-company-offerings"
+    ],
+    "advertised": [
+      "suanpower-company-offerings"
+    ],
+    "ai": [
+      "suanpower-company-offerings"
+    ],
+    "autodialer": [
+      "suanpower-company-offerings"
+    ],
+    "crm": [
+      "suanpower-company-offerings"
+    ],
+    "integration": [
+      "suanpower-company-offerings"
+    ],
+    "follow": [
+      "suanpower-company-offerings"
+    ],
+    "ups": [
+      "suanpower-company-offerings"
+    ],
+    "reporting": [
+      "suanpower-company-offerings"
+    ],
+    "these": [
+      "suanpower-company-offerings"
+    ],
+    "are": [
+      "suanpower-company-offerings"
+    ],
+    "claims": [
+      "suanpower-company-offerings"
+    ],
+    "connection": [
+      "suanpower-company-offerings"
+    ],
+    "to": [
+      "suanpower-company-offerings"
+    ],
+    "money": [
+      "suanpower-company-offerings"
+    ],
+    "maker": [
+      "suanpower-company-offerings"
+    ],
+    "site": [
+      "suanpower-company-offerings"
+    ],
+    "pan": [
+      "suanpower-company-offerings"
+    ],
+    "india": [
+      "suanpower-company-offerings"
+    ],
+    "delivery": [
+      "suanpower-company-offerings"
+    ],
+    "one": [
+      "suanpower-company-offerings"
+    ],
+    "box": [
+      "suanpower-company-offerings"
+    ],
+    "minimum": [
+      "suanpower-company-offerings"
+    ],
+    "orders": [
+      "suanpower-company-offerings"
+    ],
+    "for": [
+      "suanpower-company-offerings"
+    ],
+    "selected": [
+      "suanpower-company-offerings"
+    ]
+  },
+  "query": "Suan Power Industries company products services GSTIN financial profit loss",
+  "retrievedIds": [
+    "suanpower-step1-gst",
+    "suanpower-company-offerings",
+    "suanpower-step1-finance"
+  ]
+}

@@ -14,6 +14,20 @@ This is HTTP connection/contract evidence, not a live model or anomaly-quality t
 
 ## Included work
 
+### Submission checkpoint: real SIE execution and isolated staging
+
+- One approved `Qwen/Qwen3.5-4B` operator request returned HTTP 200 in 4.346
+  seconds: 838 input tokens, 302 output tokens, 72 reported credits; USD cost
+  unknown. A 106-word brief returned and the process stopped without retry.
+- [Complete workflow, input, output and proof](SIE_EXECUTION_PROOF.md), including
+  the earlier model rejection and separately approved read-only catalog check.
+- Isolated staging includes a protected Manual/Search company-assistant panel:
+  human-supplied exact HTTPS page only, department-scoped draft evidence,
+  seven-second parent limit and ten-second backup. No autonomous web crawling.
+- No Main promotion, live FraudGuard event, secret change or deployment forms
+  part of this checkpoint. Source and sanitized evidence are prepared for
+  submission; further development waits for the owner's instruction.
+
 - Ai Money Maker business hub, department workflows, owner controls, and per-owner encrypted provider credentials.
 - Finance invoice/document extraction, multilingual review hints, and owner-approved drafts.
 - Marketing/social intake, manager reporting, and consent-based voice review paths.

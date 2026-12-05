@@ -2,7 +2,23 @@
 
 Ai Money Maker calls **Superlinked SIE** from its Node.js backend using `SIEClient` from `@superlinked/sie-sdk`. These are implemented provider call paths, not merely planned integrations. Execution requires the signed-in owner's saved SIE key, enabled AI controls, and available request allowance.
 
-## Models called by the app
+## Live execution evidence — December 5, 2026
+
+The separately approved staging operator runner requested **`Qwen/Qwen3.5-4B`**
+through `POST /v1/chat/completions`: HTTP 200, 838 input tokens, 302 output
+tokens, 72 provider-reported credits, 4.346 seconds total local reply wait.
+The result was one 106-word public-evidence brief, then stop; no retry.
+USD cost and provider-only compute time were not supplied.
+See [execution proof](SIE_EXECUTION_PROOF.md) for raw sanitized evidence,
+source hashes and timing definitions. This runner uses one raw HTTPS request
+with explicit operator approval, not an app-wide credential fallback.
+
+The older `Qwen/Qwen3-4B-Instruct-2507` identifier remains in source defaults,
+but was absent from the checked catalog and returned `model_not_found` in the
+recorded trial. Do not assume those existing defaults are currently available.
+No Main model selection was silently changed.
+
+## Source-configured models (not all live-verified)
 
 | Model or pipeline identifier | Superlinked SIE method | Where it is used | Server implementation |
 | --- | --- | --- | --- |

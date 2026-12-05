@@ -1,0 +1,442 @@
+{
+  "timestamp": "2026-12-05T17:58:08.936Z",
+  "target": "https://api.superlinked.com/v1/models",
+  "method": "GET",
+  "requests": 1,
+  "inferenceCalls": 0,
+  "retries": 0,
+  "timeoutMs": 7000,
+  "backupStopMs": 10000,
+  "models": [
+    {
+      "name": "BAAI/bge-m3",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "BAAI/bge-m3:multivector",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "BAAI/bge-m3:sparse",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "IDEA-Research/grounding-dino-base",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "Ihor/gliner-biomed-large-v1.0",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "MoritzLaurer/deberta-v3-large-zeroshot-v2.0",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "Qwen/Qwen3-Embedding-4B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "Qwen/Qwen3-Reranker-0.6B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "Qwen/Qwen3-Reranker-4B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "Qwen/Qwen3-VL-Reranker-2B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "Qwen/Qwen3.5-4B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "Qwen/Qwen3.8-27B-FP8",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "Qwen/Qwen3.8-27B-FP8:h100-256k-batch-no-spec",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "Qwen/Qwen3Guard-Gen-4B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "guard"
+      ]
+    },
+    {
+      "name": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "TomoroAI/tomoro-colqwen3-embed-4b:compact",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "docling",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "docling:ocr",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "facebook/sam3",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "fastino/GLiNER2.5-Decide",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "fastino/gliguard-LLMGuardrails-300M",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "fastino/gliner2-base-v1",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "fastino/gliner2-large-v1",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "google/gemma-4-31B-it:h100-96k-hires-thinking-budget512-no-spec",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "google/gemma-4-31B-it:h100-96k-hires-thinking-no-spec",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "google/madlad400-3b-mt",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming"
+      ]
+    },
+    {
+      "name": "google/owlv2-base-patch16-ensemble",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "google/siglip-so400m-patch14-384",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "google/siglip2-base-patch16-224",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "ibm-granite/granite-guardian-3.0-2b",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "guard"
+      ]
+    },
+    {
+      "name": "knowledgator/gliclass-instruct-large-v1.0",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "knowledgator/gliner-relex-large-v1.0",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "lightonai/GTE-ModernColBERT-v1",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "lightonai/GTE-ModernColBERT-v1:long_context",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "lightonai/LightOnOCR-2-1B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "lightonai/LightOnOCR-3-4B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "lightonai/LightOnOCR-3-4B:markdown",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "numind/NuNER_Zero",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "numind/NuNER_Zero-span",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "nvidia/parakeet-tdt-0.6b-v3",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "openai/whisper-large-v3-turbo",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "prithivida/Splade_PP_en_v2",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "superlinked/pii-redact",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "tencent/Hy-MT2-1.8B",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming"
+      ]
+    },
+    {
+      "name": "tencent/R3-embedding-0.6b",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "tencent/R3-rerank-0.6b",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "urchade/gliner_multi-v2.1",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "urchade/gliner_multi_pii-v1",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "vllm-sr/d3-ultra",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    },
+    {
+      "name": "zai-org/GLM-5.3-Flash:relay",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "zai-org/GLM-5.4",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": [
+        "streaming",
+        "tools"
+      ]
+    },
+    {
+      "name": "zai-org/GLM-OCR",
+      "aliases": [],
+      "task": null,
+      "state": "available",
+      "capabilities": []
+    }
+  ],
+  "stopped": true,
+  "dollarUsage": "Not queried; no inference was requested.",
+  "httpStatus": 200,
+  "requestId": null,
+  "outcome": "catalog_received",
+  "elapsedMs": 1198,
+  "requestedModel": "Qwen/Qwen3-4B-Instruct-2507",
+  "requestedModelListed": false
+}

@@ -1,0 +1,9 @@
+SUPERLINKED SIE COMPANY BRIEF — REVIEW REQUIRED
+Model requested: Qwen/Qwen3.5-4B
+Actual length: 106 words; approved maximum: 250
+GSTIN: Unknown / not established
+Financial condition: unknown
+
+Suan Power Industries is a Pune, Maharashtra-based business offering packaging products, industrial machinery, and maintenance services (evidence: suanpower-company-offerings). Main offerings include printed/BOPP tapes, corrugated boxes, shrink/stretch film, bubble rolls, strapping rolls, tape-slitting/packaging machines, electrical/mechanical maintenance, conveyors, automation, and digital services like AI autodialers and CRM integration (evidence: suanpower-company-offerings). The site advertises pan-India delivery, GST invoices, and one-box minimum orders (evidence: suanpower-company-offerings). However, no GSTIN was found in homepage or contact content checked on 5 December 2026; GST registration is not verified (evidence: suanpower-step1-gst). No annual financial statements were found; turnover, profit/loss, staffing, and production performance remain unknown (evidence: suanpower-step1-finance). All financial and operational figures are unverified.
+
+Retained verbatim from the approved SIE response. Public website claims are not audited business accounts.

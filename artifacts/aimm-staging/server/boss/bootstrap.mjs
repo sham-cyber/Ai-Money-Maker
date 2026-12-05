@@ -6,6 +6,7 @@ import path from "node:path";
 export async function prepareBossAuth(publishableKey, directory) {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   await copyFile(new URL("./provider-worker.mjs", import.meta.url), path.join(directory, "provider-worker.mjs"));
+  await copyFile(new URL("./website-worker.mjs", import.meta.url), path.join(directory, "website-worker.mjs"));
   const authFile = path.join(directory, "auth-public.json");
   let issuer = "";
   try {

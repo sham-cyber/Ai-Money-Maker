@@ -73,6 +73,26 @@ export const bossAnalysisSchema = z.object({
   questions: z.array(z.string()), model: short,
   status: z.enum(["running", "completed", "failed"]), createdAt: iso,
 });
+const website = z.url().max(2048).refine(value => {
+  const u = new URL(value);
+  return u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash && (!u.port || u.port === "443");
+}, "Use a public HTTPS page without credentials, query parameters or fragments.");
+export const bossIntakeInputSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("search"), department: roleSchema,
+    question: z.string().trim().min(2).max(200), url: website }).strict(),
+  z.object({ mode: z.literal("manual"), department: roleSchema,
+    question: z.string().trim().min(2).max(200),
+    text: z.string().trim().min(1).max(1200), gstin: z.string().trim().regex(/^$|^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/),
+    url: z.union([z.literal(""), website]),
+  }).strict(),
+]);
+export const bossIntakeRowSchema = z.object({
+  id, department: roleSchema, mode: z.enum(["manual", "search"]),
+  question: z.string(), url: z.string(), brief: z.string(), gstin: z.string().nullable(),
+  candidates: z.array(z.string()), sourceExcerpt: z.string(),
+  status: z.enum(["pending", "manual", "source_unverified", "no_match", "timeout", "failed", "stopped"]),
+  createdAt: iso, recordId: id.nullable(), note: z.string(),
+});
 export const bossViewSchema = z.object({
   revision: z.number().int(),
   settings: bossSettingsSchema,
@@ -85,6 +105,7 @@ export const bossViewSchema = z.object({
   watches: z.array(bossWatchSchema),
   briefs: z.array(bossBriefSchema),
   analyses: z.array(bossAnalysisSchema),
+  intakes: z.array(bossIntakeRowSchema).default([]),
   audit: z.array(bossAuditSchema),
   ai: z.object({
     enabled: z.boolean(), configured: z.boolean(), pinConfigured: z.boolean(),
@@ -169,3 +190,4 @@ export const bossSessionSchema = z.object({
 export type BossView = z.infer<typeof bossViewSchema>;
 export type BossCommand = z.infer<typeof bossCommandSchema>;
 export type BossHit = z.infer<typeof bossHitSchema>;
+export type BossIntakeInput = z.infer<typeof bossIntakeInputSchema>;

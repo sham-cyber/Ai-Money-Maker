@@ -34,6 +34,19 @@ See [source-level model mapping](SIE_MODELS.md). This backend does not call SIE 
 
 ## Evidence
 
+### Live Superlinked SIE proof — December 5, 2026
+
+One explicitly approved staging operator request to `Qwen/Qwen3.5-4B`
+returned HTTP 200 in **4.346 seconds**, with **838 input tokens / 302 output
+tokens** and a 106-word brief. SIE reported 72 credits; verified USD cost
+was not supplied. GSTIN and financial condition remained unknown. The request
+stopped without retry or new website search. This is not proof of every
+authenticated workflow or a production rollout.
+
+[Workflow, input, output and raw evidence](SIE_EXECUTION_PROOF.md).
+
+### Earlier mock coverage
+
 The stored test report dated December 2, 2026 records:
 
 - 19 of 19 page routes returned a successful SPA shell response.

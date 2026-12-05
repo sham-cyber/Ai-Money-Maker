@@ -19,7 +19,7 @@ export function freshBoss(): StoredBoss {
     settings: { businessName: "My business", mode: "core", schedulingEnabled: false,
       workingDays: [1, 2, 3, 4, 5, 6], startHour: 10, endHour: 18, maxSalesCycles: 3, dailyAiRequestCap: 0 },
     managers: [], records: [], reports: [], actions: [], finances: [], plans: [],
-    watches: [], briefs: [], analyses: [], audit: [], vault: null,
+    watches: [], briefs: [], analyses: [], intakes: [], audit: [], vault: null,
     aiState: { startedAt: 0, enabledUntil: 0, totalSeconds: 0, sessionId: "", requests: [],
       pinFailures: 0, pinLockedUntil: 0, lastFailure: "" },
   };

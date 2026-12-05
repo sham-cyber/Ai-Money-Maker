@@ -11,7 +11,8 @@
     "typecheck:safety": "tsc -p tsconfig.safety.json --noEmit",
     "test:navigation": "node --test server/navigation.test.mjs",
     "test:isolation": "node --test server/isolation.test.mjs server/fraudguard-preparation.test.mjs",
-    "test:boss": "node --experimental-strip-types --test server/boss/engine.test.mjs server/boss-mode.test.mjs"
+    "test:boss": "node --experimental-strip-types --test server/boss/engine.test.mjs server/boss-mode.test.mjs",
+    "test:website": "node --experimental-strip-types --test server/boss/website-intake.test.mjs"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

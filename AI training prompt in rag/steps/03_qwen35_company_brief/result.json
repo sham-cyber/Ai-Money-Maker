@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-05T18:03:32.298Z",
+  "modelRequested": "Qwen/Qwen3.5-4B",
+  "target": "https://api.superlinked.com/v1/chat/completions",
+  "scope": "Step 3 — Qwen3.5-4B GST and company situation: separate explicitly approved operator request, not automatic retry or model fallback",
+  "providerAttempts": 1,
+  "retries": 0,
+  "timeoutMs": 7000,
+  "independentBackupMs": 10000,
+  "requestHash": "cb1e4306ebaad63ae48d2ada9795274ba905422e8bc58d3129c6697c808301cf",
+  "outcome": "completed_one_answer",
+  "httpStatus": 200,
+  "requestId": null,
+  "errorCode": null,
+  "inputTokens": 838,
+  "outputTokens": 302,
+  "creditsCharged": 72,
+  "dollarsUsed": null,
+  "responseHeadersMs": 4174,
+  "responseBodyMs": 4176,
+  "elapsedMeaning": "Total local reply wait including worker startup and validation; saved elapsedMs is not a request-per-hour rate.",
+  "dollarEvidence": "Unknown unless provider supplies a verifiable USD charge; credits are not assumed to be dollars.",
+  "answer": {
+    "company": "Suan Power Industries",
+    "website": "https://suanpowerindustries.com",
+    "gstin": null,
+    "financial_status": "unknown",
+    "brief": "Suan Power Industries is a Pune, Maharashtra-based business offering packaging products, industrial machinery, and maintenance services (evidence: suanpower-company-offerings). Main offerings include printed/BOPP tapes, corrugated boxes, shrink/stretch film, bubble rolls, strapping rolls, tape-slitting/packaging machines, electrical/mechanical maintenance, conveyors, automation, and digital services like AI autodialers and CRM integration (evidence: suanpower-company-offerings). The site advertises pan-India delivery, GST invoices, and one-box minimum orders (evidence: suanpower-company-offerings). However, no GSTIN was found in homepage or contact content checked on 5 December 2026; GST registration is not verified (evidence: suanpower-step1-gst). No annual financial statements were found; turnover, profit/loss, staffing, and production performance remain unknown (evidence: suanpower-step1-finance). All financial and operational figures are unverified.",
+    "evidence_ids": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance",
+      "suanpower-company-offerings"
+    ]
+  },
+  "stopped": true,
+  "webSearches": 0,
+  "mainOrOwnerGateChanged": false,
+  "answerWordCount": 106,
+  "elapsedMs": 4346
+}
