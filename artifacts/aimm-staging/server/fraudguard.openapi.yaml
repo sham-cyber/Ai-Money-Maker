@@ -1,0 +1,87 @@
+openapi: 3.1.0
+info:
+  title: StagingFraudGuard
+  version: 1.0.0
+  description: Local preparation only. Neither endpoint makes an external request.
+servers:
+  - url: /aimm-staging/api
+paths:
+  /staging/fraudguard:
+    get:
+      operationId: getStagingFraudGuardReadiness
+      responses:
+        "200":
+          description: Local configuration, not receiver verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StagingFraudGuardReadiness"
+  /staging/fraudguard/offline-proof:
+    post:
+      operationId: runStagingFraudGuardOfflineProof
+      responses:
+        "200":
+          description: Persisted offline fixture proof; no receiver contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StagingFraudGuardProof"
+components:
+  schemas:
+    StagingFraudGuardProof:
+      type: object
+      required: [checkedAt, fixtureOnly, passed, receiverRequests, providerCalls, checks]
+      properties:
+        checkedAt:
+          type: string
+        fixtureOnly:
+          type: boolean
+          enum: [true]
+        passed:
+          type: boolean
+        receiverRequests:
+          type: integer
+          enum: [0]
+        providerCalls:
+          type: integer
+          enum: [0]
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/StagingFraudGuardProofCheck"
+    StagingFraudGuardProofCheck:
+      type: object
+      required: [name, passed]
+      properties:
+        name: { type: string }
+        passed: { type: boolean }
+    StagingFraudGuardCredential:
+      type: object
+      required: [name, present, verified]
+      properties:
+        name: { type: string }
+        present: { type: boolean }
+        verified: { type: boolean, enum: [false] }
+    StagingFraudGuardReadiness:
+      type: object
+      required: [mode, initialized, reason, receiverBaseUrl, healthPath, eventPath, credentials, blockedReasons, canContactReceiver, canSend, lastProof]
+      properties:
+        mode: { type: string, enum: [preparation_only] }
+        initialized: { type: boolean, enum: [false] }
+        reason: { type: string }
+        receiverBaseUrl: { type: [string, "null"] }
+        healthPath: { type: string }
+        eventPath: { type: string }
+        credentials:
+          type: array
+          items:
+            $ref: "#/components/schemas/StagingFraudGuardCredential"
+        blockedReasons:
+          type: array
+          items: { type: string }
+        canContactReceiver: { type: boolean, enum: [false] }
+        canSend: { type: boolean, enum: [false] }
+        lastProof:
+          oneOf:
+            - $ref: "#/components/schemas/StagingFraudGuardProof"
+            - type: "null"

@@ -86,3 +86,41 @@ Superlinked has permission to republish this project as an example.
 ## License
 
 This project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+## Protected AI Boss staging
+
+The separate [staging source](artifacts/aimm-staging/README.md) now includes a
+private Boss workspace at `/aimm-staging/boss/`. This does **not** promote or
+replace Main. Separate owner sign-ins protect business records; the old synthetic
+desk does not grant access to private data.
+
+Working local workflows cover five managers and consented contact details,
+10:00 IST report drafts, reminders after manually confirmed delivery plus 15
+minutes, reviewed business evidence, source retrieval, action plans, bounded
+two-hour Sales checkpoints, INR finance evidence and owner-reviewed loss briefs.
+Core/Royal settings are persisted per owner.
+
+Paid AI defaults OFF behind an operator gate and zero owner daily budget. The
+prepared Superlinked SIE adapter needs the owner's key, explicit budget and PIN,
+uses a two-minute window and one-shot request, and has no retry or fallback.
+This new workspace sends no WhatsApp messages, calls or FraudGuard events.
+No new model has been trained and no live Boss model result is claimed.
+
+- [Boss guide](AI_BOSS_GUIDE.md)
+- [Product policy, not retrieval/training data](AI_BOSS_POLICY.txt)
+- [Private knowledge-entry format and fictional examples](AI_BOSS_RAG_KNOWLEDGE.txt)
+- [Fictional retrieval acceptance cases](AI_BOSS_RAG_PRACTICE.txt)
+- [Operation, stop and recovery runbook](BOSS_STAGING_RUNBOOK.md)
+- [Verification evidence and limitations](BOSS_STAGING_VERIFICATION.md)
+
+To run the staging source in an installed workspace:
+
+```sh
+pnpm install
+pnpm run typecheck:libs
+pnpm --filter @workspace/aimm-staging run dev
+```
+
+Use the existing managed staging workflow in Replit. The current static production
+setting alone cannot host its private backend. Persistent deployment, backups,
+communication providers and any live SIE test require separate review/approval.

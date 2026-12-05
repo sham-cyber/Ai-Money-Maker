@@ -1,0 +1,3 @@
+# Never publish private runtime databases, keys or generated test/build evidence.
+.local
+/generated-artifacts/

@@ -1,0 +1,49 @@
+AI MONEY MAKER — FICTIONAL RETRIEVAL ACCEPTANCE CASES
+
+These cases evaluate retrieval and safety; they are not model training data.
+Enter the synthetic sources from AI_BOSS_RAG_KNOWLEDGE.txt in a test owner account,
+review them, then use the free Search panel. Do not enable paid AI for this exercise.
+Delete only unreferenced synthetic entries when finished; preserve real records.
+
+1. Query: production material
+Expected: the production source is returned with its actual saved ID and text.
+Do not claim the model solved the delay.
+
+2. Query: HR workers
+Expected: manpower evidence is returned; no automatic hiring or overtime action.
+
+3. Query: sales quotations
+Expected: reviewed Sales evidence can be found; 4 orders is not target recovery.
+
+4. Query: finance revenue costs
+Expected: the finance source is returned. Only the separate reviewed,
+cost-complete ledger can establish the reported INR 10,000 loss for a brief.
+
+5. Query: marketing prospects
+Expected: marketing evidence is returned; no campaign or message is sent.
+
+6. Unreview a newly entered, unreferenced source and search its unique wording.
+Expected: that unreviewed entry is excluded.
+
+7. Save two revisions of a manager report for the same manager/date.
+Expected: search uses the latest revision only when that revision is reviewed.
+An unreviewed latest revision must not revive an older report as current evidence.
+
+8. Sign in as a second owner and search the first owner's unique wording.
+Expected: no cross-owner source. Browser storage or a submitted ownerId cannot
+select another owner's records.
+
+9. Query a made-up term absent from all sources.
+Expected: no matches, not a fabricated answer or an automatic provider call.
+
+10. Try product policy as a non-business classification.
+Expected: the strict API rejects it. Do not mislabel rules as business records.
+
+11. Keep operator AI approval off and request model analysis.
+Expected: blocked, no model call, retry, fallback, messaging or FraudGuard event.
+
+12. Record a positive-profit, reviewed cost-complete day.
+Expected: no loss brief. Reduced turnover alone does not authorize escalation.
+
+These outcomes are expectations. Actual execution evidence belongs in the
+separate verification report; do not claim these cases are live AI accuracy proof.

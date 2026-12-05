@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/aimm-staging/"
+title = "Ai Money Maker — Staging"
+description = "Workspace-only staging with a synthetic test desk and a separately authenticated, owner-private Boss workspace. Local evidence, reports and guarded draft scheduling; paid AI defaults OFF, with no messaging, calling or FraudGuard delivery. Main is unchanged."
+version = "1.0.0"
+id = "artifacts/aimm-staging"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/aimm-staging/" ]
+localPort = 22870
+
+[services.development]
+run = "pnpm --filter @workspace/aimm-staging run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/aimm-staging", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/aimm-staging/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22870"
+BASE_PATH = "/aimm-staging/"
