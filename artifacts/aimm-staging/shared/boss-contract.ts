@@ -69,6 +69,7 @@ export const bossBriefSchema = z.object({
 export const bossAuditSchema = z.object({ id, at: iso, action: short, entityId: z.string() });
 export const bossAnalysisSchema = z.object({
   id, question: text, summary: z.string(), evidenceIds: z.array(id),
+  instructions: z.string().max(1500).optional(),
   questions: z.array(z.string()), model: short,
   status: z.enum(["running", "completed", "failed"]), createdAt: iso,
 });
@@ -145,6 +146,10 @@ export const bossCommandSchema = z.discriminatedUnion("action", [
   cmd("tick", z.object({}).strict()),
 ]);
 export const bossSearchSchema = z.object({ query: z.string().trim().min(2).max(500) }).strict();
+export const bossAnalyzeInputSchema = z.object({
+  query: z.string().trim().min(2).max(500),
+  instructions: z.string().trim().max(1500).default(""),
+}).strict();
 export const bossHitSchema = z.object({
   id, title: short, text: z.string(), sourceType: z.enum(["record", "report"]),
   date: day, score: z.number(),

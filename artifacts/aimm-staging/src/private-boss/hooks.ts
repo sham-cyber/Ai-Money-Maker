@@ -37,7 +37,7 @@ export function useBossSearch() {
 export function useBossAnalyze(ownerId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (query: string) => safe(await postPrivateBossAnalyze({ query }, { credentials: "same-origin" }), x => bossAnalysisResultSchema.parse(x)),
+    mutationFn: async (input: { query: string; instructions: string }) => safe(await postPrivateBossAnalyze(input, { credentials: "same-origin" }), x => bossAnalysisResultSchema.parse(x)),
     onSettled: () => { void client.invalidateQueries({ queryKey: ["private-boss", ownerId] }); },
   });
 }

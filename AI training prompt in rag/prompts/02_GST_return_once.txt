@@ -1,0 +1,13 @@
+ONE-ANSWER REQUEST — SUAN POWER INDUSTRIES GSTIN
+
+Return the GSTIN only if explicitly present in the supplied indexed source
+evidence, and cite that source. If absent, say "GSTIN not found in the supplied
+sources." Do not ask the user for it or invent a number from model memory.
+Stop after this one answer. No follow-up, retry, tool call or second model call.
+Each new staging attempt has a 7-second request limit and a 10-second backup
+stop. Never search the web or automatically resume a failed request.
+An owner may explicitly start a new attempt using the saved pending prompt;
+that is a separate provider request, not a free continuation.
+
+These are prompt instructions sent with the request, not company facts.
+Using RAG does not fine-tune or retrain the model.

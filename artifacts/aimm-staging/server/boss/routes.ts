@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import { bossCommandSchema, bossSearchSchema, bossViewSchema, bossSearchResultSchema } from "../../shared/boss-contract.ts";
+import { bossCommandSchema, bossSearchSchema, bossAnalyzeInputSchema, bossViewSchema, bossSearchResultSchema } from "../../shared/boss-contract.ts";
 import { bossAuthConfigured, bossUser } from "./auth.ts";
 import { withBoss, allBossOwners, encryptBossKey, hashBossPin, verifyBossPin, decryptBossKey } from "./store.ts";
 import { applyBossCommand, audit, BossError, closeBossAi, publicBossView, runBossClock, searchBoss } from "./engine.ts";
@@ -104,7 +104,7 @@ router.post("/private-boss/analyze", async (req, res) => {
   if (!bossExecutionApproved) {
     res.status(423).json({ error: "Operator approval is OFF. No request, retry or fallback was made.", code: "STAGING_AI_OFF", modelCalled: false }); return;
   }
-  const input = bossSearchSchema.safeParse(req.body);
+  const input = bossAnalyzeInputSchema.safeParse(req.body);
   if (!input.success) { res.status(400).json({ error: "Enter a question between 2 and 500 characters." }); return; }
   const owner = res.locals.bossOwner;
   const request = await withBoss(owner, state => {
@@ -114,7 +114,7 @@ router.post("/private-boss/analyze", async (req, res) => {
     if (state.analyses.length >= 500) throw new BossError(409, "Analysis archive is full; export and archive before continuing.");
     reserveBossRequest(state, now);
     const analysisId = randomUUID();
-    state.analyses.push({ id: analysisId, question: input.data.query, summary: "",
+    state.analyses.push({ id: analysisId, question: input.data.query, instructions: input.data.instructions, summary: "",
       evidenceIds: sources.map(s => s.id), questions: [], model: state.vault!.model, status: "running", createdAt: new Date(now).toISOString() });
     return { cipher: state.vault!.cipher, model: state.vault!.model, mode: state.settings.mode, sources,
       analysisId,
@@ -122,13 +122,14 @@ router.post("/private-boss/analyze", async (req, res) => {
       timeoutMs: Math.min(state.aiState.enabledUntil - now, state.aiState.startedAt + 180000 - now) };
   });
   try {
-    const result = await callBossOnce(owner, { ...request, key: await decryptBossKey(request.cipher), question: input.data.query });
+    const result = await callBossOnce(owner, { ...request, key: await decryptBossKey(request.cipher), question: input.data.query, instructions: input.data.instructions });
     await withBoss(owner, state => {
       if (!state.vault || state.aiState.enabledUntil <= Date.now() || state.aiState.sessionId !== request.sessionId
         || state.analyses.find(a => a.id === request.analysisId)?.status !== "running")
         throw new BossError(423, "AI was stopped or expired; late result was not accepted.");
       const row = state.analyses.find(a => a.id === request.analysisId)!;
       Object.assign(row, result, { status: "completed" });
+      closeBossAi(state, Date.now());
       audit(state, "sie_analysis_completed", request.analysisId, new Date());
     });
     res.json({ analysisId: request.analysisId, ...result, sources: request.sources, modelCalled: true, status: "proposal_for_review" });

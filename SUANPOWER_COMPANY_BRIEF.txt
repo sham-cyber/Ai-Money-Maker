@@ -1,0 +1,37 @@
+SUAN POWER INDUSTRIES — SHORT COMPANY BRIEF
+Checked: 5 December 2026
+Website: https://suanpowerindustries.com
+Source: public company website; not audited financial or operational evidence.
+
+Suan Power Industries presents itself as a Pune, Maharashtra-based business
+offering packaging products, industrial machinery and maintenance services.
+
+Main offerings listed:
+- Packaging: printed/BOPP tapes, corrugated boxes, shrink/stretch film, bubble
+  rolls and strapping rolls.
+- Machinery: tape-slitting and packaging machines.
+- Industrial services: electrical and mechanical maintenance, breakdown support,
+  customised machines, conveyors and automation.
+- Digital services: advertised AI autodialer, CRM integration, follow-ups and
+  reporting. These are website claims, not a connection to Ai Money Maker.
+
+The site advertises pan-India delivery, GST invoices and one-box minimum orders
+for selected packaging products.
+
+For the Boss workflow, the relevant areas are Sales orders/quotations,
+Production output/materials, HR attendance, maintenance downtime and reviewed
+Finance revenue/costs. These are proposed reporting areas, not collected facts.
+
+LIMITS
+The website does not establish today's sales, turnover, costs, profit/loss,
+staffing, manager identities or actual production. Do not invent these values or
+use the site's promotional counters as business evidence. Actual reports must
+come from the company and be reviewed before AI analysis.
+
+SOURCES
+https://suanpowerindustries.com/
+https://suanpowerindustries.com/industrial-services
+https://suanpowerindustries.com/ai-autodialer
+
+Saved as a workspace document only. No private-account ingestion, SIE call,
+provider connection, message, Git push or deployment was performed.

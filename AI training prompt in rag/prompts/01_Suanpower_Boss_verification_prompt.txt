@@ -1,0 +1,40 @@
+STEP 1 — BOSS PROMPT: VERIFY COMPANY IDENTITY AND EVIDENCE FIRST
+Classification: instruction template, NOT a company record or training dataset.
+Status: saved only; not executed by SIE or indexed into RAG.
+
+Task:
+Begin with Suan Power Industries, using https://suanpowerindustries.com as public
+context. Keep its evidence separate from Asharatna Tech and every other company.
+
+Inputs required:
+- Company GSTIN and a dated official taxpayer-search result.
+- Selected Indian financial year and exact reporting cutoff.
+- Owner-reviewed P&L, complete ledger/cost evidence and source identifiers.
+- Actual departmental reports when the operational analysis step begins.
+
+For this step:
+1. Match the official legal/trade name and business identity before attributing
+   a GST registration to this company. Cite the source and verification date.
+2. If GSTIN or an official result is absent, say "GST registration not verified".
+3. If reviewed, comparable financial evidence or complete costs are missing,
+   say "Profit/loss unknown"; request the missing records. Never invent amounts.
+4. Distinguish turnover, cash movements, GST collections and net profit.
+   Respect the accounts' GST treatment; do not deduct or count GST twice.
+5. State whether figures cover a completed FY or a specified year-to-date period.
+   Use the supplied P&L basis and adjustments; flag inconsistencies for review.
+
+After sufficient evidence, follow the owner's workflow:
+Collect five managers' daily reports at 10:00 IST; remind a missing manager after
+15 minutes only after confirmed request delivery. Cross-check reviewed reports,
+seek explanations, propose evidence-backed remedies, and track an approved Sales
+recovery target every two hours within approved hours and stopping conditions.
+For confirmed loss only, prepare the owner's recovery brief with evidence,
+responsible manager, options, deadline and decision needed. Incomplete finances
+block a financial conclusion; reduced turnover alone is not proof of loss.
+
+Boss is not a fallback. Core/Royal have the same safeguards. This template does
+not enable AI, authorize spending/messages/calls, or override existing approvals.
+
+Return briefly:
+Company match | GST verification status | FY and cutoff | evidence references |
+profit/loss status and basis | missing inputs | next safe step.

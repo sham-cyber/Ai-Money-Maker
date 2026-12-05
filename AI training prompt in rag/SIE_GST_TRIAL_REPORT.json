@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-05T16:59:52.438Z",
+  "scope": "Explicitly approved staging operator trial; public data only",
+  "target": "https://api.superlinked.com/v1/chat/completions",
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "providerAttempts": 1,
+  "retries": 0,
+  "outputTokenLimit": 128,
+  "timeoutSeconds": 30,
+  "requestHash": "4e57eace6199d8be924173f2d2670522faec24ab122b10db5d0f31fad03a598c",
+  "indexedSources": [
+    {
+      "id": "suanpower-step1-gst",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://suanpowerindustries.com/contact-us"
+      ]
+    },
+    {
+      "id": "suanpower-step1-finance",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_Taxpayer.htm"
+      ]
+    }
+  ],
+  "httpStatus": 404,
+  "requestId": null,
+  "outcome": "http_rejected_no_retry",
+  "answer": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "creditsCharged": null,
+  "dollarsUsed": null,
+  "dollarEvidence": "Unknown: no verified USD conversion or USD charge is available. Do not equate credits with dollars.",
+  "appOwnerAiGateChanged": false,
+  "fraudguardRequests": 0,
+  "stopped": true,
+  "elapsedMs": 783
+}

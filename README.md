@@ -9,6 +9,26 @@ Ai Money Maker is an AI-assisted business hub for Indian small businesses. It br
 
 ## Production verification
 
+### Latest staging evidence: Suanpower GST request
+
+- **Workflow:** Index reviewed public company context in staging, include a
+  separate task prompt, request one GSTIN answer, then stop.
+- **Input:** Suan Power Industries website observations and official GST-search
+  guidance; no private invoices or financial records.
+- **Output:** GSTIN **unknown / not found in the checked sources**. The single
+  SIE attempt returned **HTTP 404 with no model answer**; do not describe the
+  local not-found finding as a successful SIE response.
+- **Proof:** [Trial report](SIE_GST_TRIAL_REPORT.md), including the sanitized
+  request record, requested model, offline tests and evidence limitations.
+- **Costs:** Dollar usage and debited credits are **unknown**, not verified zero.
+- **Current limits:** 7-second request deadline and independent 10-second
+  provider-worker stop; no web search or automatic retry. Loading a pending
+  prompt does not submit it; a later manual run is a new potentially billable
+  request. [Details](STAGING_SIE_REQUEST_LIMITS.md).
+
+This evidence concerns isolated staging, not a production rollout or a verified
+GST registry result. Main and its dependency graph were not changed.
+
 - Public app: https://ai-money-maker-100.replit.app/
 - Checked: December 3, 2026.
 - Replit reports a public autoscale deployment with a successful build.

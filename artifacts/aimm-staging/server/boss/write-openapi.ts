@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { z } from "zod/v4";
-import { bossCommandSchema, bossViewSchema, bossSearchSchema, bossSearchResultSchema, bossAnalysisResultSchema, bossSessionSchema } from "../../shared/boss-contract.ts";
+import { bossCommandSchema, bossViewSchema, bossSearchSchema, bossAnalyzeInputSchema, bossSearchResultSchema, bossAnalysisResultSchema, bossSessionSchema } from "../../shared/boss-contract.ts";
 
 const schema = (value: z.ZodType) => z.toJSONSchema(value, { unrepresentable: "any" });
 const response = (name: string) => ({ "200": { description: "Success", content: {
@@ -19,11 +19,12 @@ const spec = {
     "/private-boss/workspace": { get: { operationId: "getPrivateBossWorkspace", responses: response("BossWorkspace") } },
     "/private-boss/command": { post: { operationId: "postPrivateBossCommand", requestBody: body("BossCommand"), responses: response("BossWorkspace") } },
     "/private-boss/search": { post: { operationId: "postPrivateBossSearch", requestBody: body("BossSearch"), responses: response("BossSearchResult") } },
-    "/private-boss/analyze": { post: { operationId: "postPrivateBossAnalyze", requestBody: body("BossSearch"), responses: response("BossAnalysisResult") } },
+    "/private-boss/analyze": { post: { operationId: "postPrivateBossAnalyze", requestBody: body("BossAnalyzeInput"), responses: response("BossAnalysisResult") } },
   },
   components: { schemas: {
     BossWorkspace: schema(bossViewSchema), BossCommand: schema(bossCommandSchema),
     BossSearch: schema(bossSearchSchema), BossSearchResult: schema(bossSearchResultSchema),
+    BossAnalyzeInput: schema(bossAnalyzeInputSchema),
     BossAnalysisResult: schema(bossAnalysisResultSchema),
     BossSession: schema(bossSessionSchema),
   } },

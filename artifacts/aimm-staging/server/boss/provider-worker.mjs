@@ -6,7 +6,7 @@ process.once("disconnect", () => { request?.destroy(); process.exit(0); });
 process.once("message", input => {
   if (!input || typeof input.key !== "string" || typeof input.model !== "string"
     || !Array.isArray(input.messages) || !Number.isInteger(input.timeoutMs)
-    || input.timeoutMs <= 0 || input.timeoutMs > 120000) { process.exit(1); return; }
+    || input.timeoutMs <= 0 || input.timeoutMs > 7000) { process.exit(1); return; }
   const body = JSON.stringify({ model: input.model, messages: input.messages,
     max_completion_tokens: input.mode === "royal" ? 768 : 384, temperature: 0 });
   request = https.request({
@@ -37,4 +37,5 @@ process.once("message", input => {
   request.once("error", () => { process.send?.({ error: "provider_connection_failed" }); process.exit(0); });
   request.end(body);
 });
-setTimeout(() => { request?.destroy(); process.exit(1); }, 180000).unref();
+// Independent child-process deadline, even if the parent fails to cancel at 7s.
+setTimeout(() => { request?.destroy(); process.exit(1); }, 10000).unref();

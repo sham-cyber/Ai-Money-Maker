@@ -348,6 +348,8 @@ export type BossWorkspaceAnalysesItem = {
   summary: string;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   evidenceIds: string[];
+  /** @maxLength 1500 */
+  instructions?: string;
   questions: string[];
   /**
      * @minLength 1
@@ -788,6 +790,16 @@ export interface BossSearchResult {
   modelCalled: false;
 }
 
+export interface BossAnalyzeInput {
+  /**
+     * @minLength 2
+     * @maxLength 500
+     */
+  query: string;
+  /** @maxLength 1500 */
+  instructions: string;
+}
+
 export type BossAnalysisResultSourcesItemSourceType = typeof BossAnalysisResultSourcesItemSourceType[keyof typeof BossAnalysisResultSourcesItemSourceType];
 
 
@@ -984,7 +996,7 @@ export const getPostPrivateBossAnalyzeUrl = () => {
   return `/aimm-staging/api/private-boss/analyze`
 }
 
-export const postPrivateBossAnalyze = async (bossSearch: BossSearch, options?: RequestInit): Promise<BossAnalysisResult> => {
+export const postPrivateBossAnalyze = async (bossAnalyzeInput: BossAnalyzeInput, options?: RequestInit): Promise<BossAnalysisResult> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1005,7 +1017,7 @@ const res = await fetch(getPostPrivateBossAnalyzeUrl(),
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(bossSearch)
+    body: JSON.stringify(bossAnalyzeInput)
   }
 )
 

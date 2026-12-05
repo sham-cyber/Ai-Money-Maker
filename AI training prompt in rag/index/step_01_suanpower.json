@@ -1,0 +1,206 @@
+{
+  "namespace": "suanpower-public-step1",
+  "scope": "Local public-source index, NOT the authenticated application's private company index",
+  "sourceFile": "evidence/01_Suanpower_GST_finance_check.txt",
+  "sourceSha256": "76b405f7646448cbf2e50385db9a447720bb344a3fd484261063c5cc6b15b401",
+  "sourceCheckedDate": "2026-12-05",
+  "review": "Public-source research only; not owner-reviewed financial records",
+  "excluded": [
+    "prompts/",
+    "product policies",
+    "other companies",
+    "private financial data"
+  ],
+  "documents": [
+    {
+      "id": "suanpower-step1-gst",
+      "text": "Suan Power Industries advertises GST invoices on its website. No GSTIN was found in the homepage/contact content checked or focused search on 5 December 2026. GST registration is not verified; this does not establish that the business is unregistered.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://suanpowerindustries.com/contact-us"
+      ]
+    },
+    {
+      "id": "suanpower-step1-finance",
+      "text": "No annual financial statements were found in the checked sources. Financial-year profit or loss remains unknown. The official GST help describes registration and taxpayer-profile searches, not a profit-and-loss statement.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_Taxpayer.htm"
+      ]
+    }
+  ],
+  "postings": {
+    "5": [
+      "suanpower-step1-gst"
+    ],
+    "2026": [
+      "suanpower-step1-gst"
+    ],
+    "suan": [
+      "suanpower-step1-gst"
+    ],
+    "power": [
+      "suanpower-step1-gst"
+    ],
+    "industries": [
+      "suanpower-step1-gst"
+    ],
+    "advertises": [
+      "suanpower-step1-gst"
+    ],
+    "gst": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "invoices": [
+      "suanpower-step1-gst"
+    ],
+    "on": [
+      "suanpower-step1-gst"
+    ],
+    "its": [
+      "suanpower-step1-gst"
+    ],
+    "website": [
+      "suanpower-step1-gst"
+    ],
+    "no": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "gstin": [
+      "suanpower-step1-gst"
+    ],
+    "was": [
+      "suanpower-step1-gst"
+    ],
+    "found": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "in": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "the": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "homepage": [
+      "suanpower-step1-gst"
+    ],
+    "contact": [
+      "suanpower-step1-gst"
+    ],
+    "content": [
+      "suanpower-step1-gst"
+    ],
+    "checked": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "or": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "focused": [
+      "suanpower-step1-gst"
+    ],
+    "search": [
+      "suanpower-step1-gst"
+    ],
+    "december": [
+      "suanpower-step1-gst"
+    ],
+    "registration": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "is": [
+      "suanpower-step1-gst"
+    ],
+    "not": [
+      "suanpower-step1-gst",
+      "suanpower-step1-finance"
+    ],
+    "verified": [
+      "suanpower-step1-gst"
+    ],
+    "this": [
+      "suanpower-step1-gst"
+    ],
+    "does": [
+      "suanpower-step1-gst"
+    ],
+    "establish": [
+      "suanpower-step1-gst"
+    ],
+    "that": [
+      "suanpower-step1-gst"
+    ],
+    "business": [
+      "suanpower-step1-gst"
+    ],
+    "unregistered": [
+      "suanpower-step1-gst"
+    ],
+    "annual": [
+      "suanpower-step1-finance"
+    ],
+    "financial": [
+      "suanpower-step1-finance"
+    ],
+    "statements": [
+      "suanpower-step1-finance"
+    ],
+    "were": [
+      "suanpower-step1-finance"
+    ],
+    "sources": [
+      "suanpower-step1-finance"
+    ],
+    "year": [
+      "suanpower-step1-finance"
+    ],
+    "profit": [
+      "suanpower-step1-finance"
+    ],
+    "loss": [
+      "suanpower-step1-finance"
+    ],
+    "remains": [
+      "suanpower-step1-finance"
+    ],
+    "unknown": [
+      "suanpower-step1-finance"
+    ],
+    "official": [
+      "suanpower-step1-finance"
+    ],
+    "help": [
+      "suanpower-step1-finance"
+    ],
+    "describes": [
+      "suanpower-step1-finance"
+    ],
+    "and": [
+      "suanpower-step1-finance"
+    ],
+    "taxpayer": [
+      "suanpower-step1-finance"
+    ],
+    "profile": [
+      "suanpower-step1-finance"
+    ],
+    "searches": [
+      "suanpower-step1-finance"
+    ],
+    "a": [
+      "suanpower-step1-finance"
+    ],
+    "statement": [
+      "suanpower-step1-finance"
+    ]
+  },
+  "sieExecution": "NOT RUN: operator gate OFF; no authenticated owner session available to this check"
+}
