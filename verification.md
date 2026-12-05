@@ -1,8 +1,18 @@
 # Verification record
 
-Current source-update and Bifrost limitations are recorded in [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md). The one-minute contract builder is prepared, not proof of receiver acceptance. No new live provider test is included.
+Current source-update and Bifrost limitations are recorded in [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md). The one-minute contract builder alone is not proof of delivery. A separate manual synthetic request achieved receiver HTTP acceptance as recorded below; no live AI/provider test is included.
 
 This document separates automated mock coverage from live provider checks. Update the dated evidence when new checks actually run.
+
+## December 5 FraudGuard synthetic connection evidence
+
+- [Full sender reports, attributed receiver follow-up and conclusion](docs/fraudguard/2026-12-05/README.md).
+- Three independently approved workspace-backend attempts: two HTTP 503 `receiver_disabled` responses and one HTTP 202 `accepted: true`.
+- The accepted payload was a fictional 60-second `call_velocity` summary; `sie` was a metadata label, not a provider request.
+- Zero AI/provider calls and zero automatic retries. Automatic sender gateway remained OFF.
+- FraudGuard's committed follow-up records that its production receiver was subsequently turned OFF and verified paused.
+- HTTP acceptance and the echoed event ID are established. Durable storage, company attribution, dashboard display, published-server delivery and the ordinary SDK pipeline remain unverified.
+- These reports do not amend mock-test counts or establish live AI accuracy. Publishing them does not authorize another event, deployment or switch change.
 
 ## Superlinked SIE implementation evidence
 

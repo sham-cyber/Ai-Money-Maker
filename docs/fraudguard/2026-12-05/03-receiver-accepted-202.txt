@@ -1,0 +1,102 @@
+MAIN FRAUDGUARD — SINGLE SYNTHETIC CONNECTION TRIAL
+
+RESULT: HTTP ACCEPTANCE CONFIRMED
+Attempted: 5 December 2026, 08:20:52 UTC / 13:50:52 IST.
+Target: https://bifrost-fraud-detection-plugin.replit.app/api/v2/anomalies
+Health GET: HTTP 200, {"status":"ok"}
+Anomaly POST: HTTP 202, accepted=true.
+Event ID: evt_synthetic_4845fe41-c6b7-4093-b598-29b35d7c25f4
+Request ID: none provided in the inspected response headers.
+Receiver schema: fraudguard.anomaly-summary.v1
+Receiver assessment: sender_reported
+Receiver enforcement: observe_only
+Receiver received_at: 2026-12-05T08:20:53.474163692Z
+
+Exactly one additional synthetic anomaly was sent under this approval.
+The payload used a 60-second call_velocity example: observed=15, baseline=5,
+multiplier=3. These are fictional test values, not actual AI usage.
+The provider label "sie" is metadata only; no model/provider call was made.
+Zero retries. The workspace sender gateway stayed OFF before and after.
+No switch, production setting, key or normal application source was changed.
+The single-use authorization remains consumed. No further send is scheduled.
+Three manual trial attempts are recorded today: two earlier HTTP 503 responses,
+then this HTTP 202 response. These are operator audit counts, not independently
+verified receiver dashboard counts or the normal SDK's production counters.
+
+WHAT THIS PROVES
+The production anomaly endpoint accepted this particular metadata-only request
+using Main's configured workspace sender credentials and echoed its event ID.
+It does not prove tenant/company attribution, durable dashboard storage, the
+published server's runtime configuration, or the normal app SDK pipeline.
+This trial ran from the workspace backend, NOT the published Main server.
+
+MESSAGE FOR THE BIFROST AGENT
+The approved single trial succeeded at the HTTP level: POST /api/v2/anomalies
+returned 202 with accepted=true, assessment=sender_reported and
+enforcement=observe_only. Please use the event ID and receiver timestamp above
+to confirm the anomaly appears in the intended company's dashboard and that
+its event count increased by exactly one. Do not send another event or change
+keys, switches or settings for this verification.
+
+Execution is from the workspace, not the published server. Synthetic values are not real usage.
+A successful HTTP response does not prove dashboard storage or the published SDK integration.
+
+{
+  "checkedAt": "2026-12-05T08:20:51.980Z",
+  "execution": "Main workspace backend credentials; NOT the published server",
+  "purpose": "One synthetic metadata-only receiver/credential connection trial",
+  "normalSdkPathExercised": false,
+  "productionRuntimeVerified": false,
+  "providerCalls": 0,
+  "retries": 0,
+  "eventAttempts": 1,
+  "primaryAbortMs": 2000,
+  "backupStopMs": 3000,
+  "operatorCalendarDateZone": "Asia/Kolkata",
+  "operatorApprovalAttemptLimit": 1,
+  "pacingExceptionExplicitlyApproved": true,
+  "receiverReadinessEvidence": "Owner relayed Bifrost production confirmation: enabled=true, database=ready, sender key=configured. Not independently authenticated here.",
+  "calendarDailyEventCap": 10,
+  "calendarBackupAttemptCap": 15,
+  "sdkProductionCountersModified": false,
+  "dashboardVerified": false,
+  "outcome": "http_202_accepted_dashboard_unverified",
+  "guardSnapshot": {
+    "checkedAt": "2026-12-05T08:20:25.995892Z",
+    "attempts": 0,
+    "hardStopped": false,
+    "previousManualAttempts": 2,
+    "combinedPreviousAttempts": 2
+  },
+  "workspaceGlobalGateEnabled": false,
+  "configured": {
+    "url": true,
+    "sender": true,
+    "hmac": true
+  },
+  "target": "https://bifrost-fraud-detection-plugin.replit.app/api/v2/anomalies",
+  "receiverHealth": {
+    "method": "GET",
+    "status": 200,
+    "requestId": null,
+    "response": "{\"status\":\"ok\"}\n"
+  },
+  "eventId": "evt_synthetic_4845fe41-c6b7-4093-b598-29b35d7c25f4",
+  "syntheticValues": {
+    "windowSeconds": 60,
+    "type": "call_velocity",
+    "observed": 15,
+    "baseline": 5,
+    "multiplier": 3
+  },
+  "attemptStartedAt": "2026-12-05T08:20:52.256Z",
+  "delivery": {
+    "method": "POST",
+    "status": 202,
+    "requestId": null,
+    "response": "{\"schema_version\":\"fraudguard.anomaly-summary.v1\",\"event_id\":\"evt_synthetic_4845fe41-c6b7-4093-b598-29b35d7c25f4\",\"accepted\":true,\"source_app\":\"ai_money_maker\",\"profile_ref\":\"9c4b5e81962e6059ff70a53d459c24096810f5248dc0b0a79f89135816ce53c3\",\"provider\":\"sie\",\"anomaly_type\":\"call_velocity\",\"window_seconds\":60,\"observed_value\":15,\"owner_baseline\":5,\"observed_to_baseline_multiplier\":3,\"assessment\":\"sender_reported\",\"enforcement\":\"observe_only\",\"received_at\":\"2026-12-05T08:20:53.474163692Z\"}\n"
+  },
+  "completedAt": "2026-12-05T08:20:53.575Z",
+  "workspaceGlobalGateEnabledAfter": false,
+  "backgroundDeliveryEnabledByThisTrial": false
+}

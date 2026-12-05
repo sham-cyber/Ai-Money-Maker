@@ -1,0 +1,78 @@
+MAIN FRAUDGUARD — SINGLE SYNTHETIC CONNECTION TRIAL
+
+RESULT
+One synthetic anomaly POST was attempted on 5 December 2026 at
+07:42:59 UTC / 13:12:59 IST.
+
+Target: https://bifrost-fraud-detection-plugin.replit.app/api/v2/anomalies
+Health GET: HTTP 200, {"status":"ok"}
+Anomaly POST: HTTP 503, {"error":"receiver_disabled"}
+Request ID: none provided in the inspected response headers.
+Event ID: evt_synthetic_2eb3e0e3-ea8a-42cf-80d6-869abbd99f9b
+
+The receiver responded that it was disabled. HTTP acceptance was not achieved.
+Sender-key validity, company routing and dashboard storage are NOT verified.
+Exactly one event attempt; zero retries; zero AI/provider calls.
+The workspace global gateway was OFF before and after the trial.
+No production settings or normal application source code were changed.
+The durable single-attempt claim remains consumed; do not rerun the command.
+
+MESSAGE FOR THE BIFROST AGENT
+Please inspect the receiver-disabled response for the production anomaly route
+at the timestamp and event ID above. Check both application-wide and company
+receiver switches, and the sender record, without printing credentials.
+The public health route succeeded, but the anomaly route returned HTTP 503.
+No retry is authorized by this report. Do not enable ingestion or change keys
+without the owner's approval.
+
+Execution is from the workspace, not the published server. Synthetic values are not real usage.
+A successful HTTP response does not prove dashboard storage or the published SDK integration.
+
+{
+  "checkedAt": "2026-12-05T07:42:58.853Z",
+  "execution": "Main workspace backend credentials; NOT the published server",
+  "purpose": "One synthetic metadata-only receiver/credential connection trial",
+  "normalSdkPathExercised": false,
+  "productionRuntimeVerified": false,
+  "providerCalls": 0,
+  "retries": 0,
+  "eventAttempts": 1,
+  "primaryAbortMs": 2000,
+  "backupStopMs": 3000,
+  "operatorCalendarDateZone": "Asia/Kolkata",
+  "operatorDailyAttemptLimit": 1,
+  "sdkProductionCountersModified": false,
+  "dashboardVerified": false,
+  "outcome": "http_response_received_no_retry",
+  "workspaceGlobalGateEnabled": false,
+  "configured": {
+    "url": true,
+    "sender": true,
+    "hmac": true
+  },
+  "target": "https://bifrost-fraud-detection-plugin.replit.app/api/v2/anomalies",
+  "receiverHealth": {
+    "method": "GET",
+    "status": 200,
+    "requestId": null,
+    "response": "{\"status\":\"ok\"}\n"
+  },
+  "eventId": "evt_synthetic_2eb3e0e3-ea8a-42cf-80d6-869abbd99f9b",
+  "syntheticValues": {
+    "windowSeconds": 60,
+    "type": "call_velocity",
+    "observed": 15,
+    "baseline": 5,
+    "multiplier": 3
+  },
+  "attemptStartedAt": "2026-12-05T07:42:59.155Z",
+  "delivery": {
+    "method": "POST",
+    "status": 503,
+    "requestId": null,
+    "response": "{\"error\":\"receiver_disabled\"}\n"
+  },
+  "completedAt": "2026-12-05T07:43:00.007Z",
+  "workspaceGlobalGateEnabledAfter": false,
+  "backgroundDeliveryEnabledByThisTrial": false
+}

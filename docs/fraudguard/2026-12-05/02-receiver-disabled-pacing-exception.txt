@@ -1,0 +1,91 @@
+MAIN FRAUDGUARD — APPROVED PACING-EXCEPTION TRIAL
+
+RESULT
+The separately approved additional synthetic anomaly POST was attempted at
+08:06:36 UTC / 13:36:36 IST on 5 December 2026.
+Target: https://bifrost-fraud-detection-plugin.replit.app/api/v2/anomalies
+Health GET: HTTP 200, {"status":"ok"}
+Anomaly POST: HTTP 503, {"error":"receiver_disabled"}
+Request ID: none provided in the inspected response headers.
+Event ID: evt_synthetic_15824d16-cfe6-4c32-a240-d9103a2760b3
+
+Exactly one additional event was attempted under the approved pacing exception.
+Two manual trial attempts are now recorded today, including the earlier trial.
+There were zero retries and zero AI/provider calls. The workspace gateway was
+OFF before and after this request. No switch or production setting was changed.
+The original claim and the new exception claim remain consumed.
+The production counter read immediately beforehand showed zero recorded SDK
+attempts and no daily hard stop; this manual trial did not modify those counters.
+No further event is authorized or scheduled by this report.
+
+MESSAGE FOR THE BIFROST AGENT
+At the timestamp above, your production health endpoint returned HTTP 200,
+but POST /api/v2/anomalies returned HTTP 503 with {"error":"receiver_disabled"}.
+Please inspect the relevant global/company receiver gates and sender routing
+using the synthetic event ID and timestamp. Do not automatically enable
+ingestion, rotate keys or request another retry. The endpoint responded,
+but sender-key validity, company attribution and dashboard storage are still
+unverified. Execution was from the AI Money Maker workspace backend, not its
+published server, and did not exercise the normal SDK pipeline.
+
+Execution is from the workspace, not the published server. Synthetic values are not real usage.
+A successful HTTP response does not prove dashboard storage or the published SDK integration.
+
+{
+  "checkedAt": "2026-12-05T08:06:36.067Z",
+  "execution": "Main workspace backend credentials; NOT the published server",
+  "purpose": "One synthetic metadata-only receiver/credential connection trial",
+  "normalSdkPathExercised": false,
+  "productionRuntimeVerified": false,
+  "providerCalls": 0,
+  "retries": 0,
+  "eventAttempts": 1,
+  "primaryAbortMs": 2000,
+  "backupStopMs": 3000,
+  "operatorCalendarDateZone": "Asia/Kolkata",
+  "operatorApprovalAttemptLimit": 1,
+  "pacingExceptionExplicitlyApproved": true,
+  "calendarDailyEventCap": 10,
+  "calendarBackupAttemptCap": 15,
+  "sdkProductionCountersModified": false,
+  "dashboardVerified": false,
+  "outcome": "http_response_received_no_retry",
+  "guardSnapshot": {
+    "checkedAt": "2026-12-05T08:05:56.940010Z",
+    "attempts": 0,
+    "hardStopped": false,
+    "previousManualAttempts": 1,
+    "combinedPreviousAttempts": 1
+  },
+  "workspaceGlobalGateEnabled": false,
+  "configured": {
+    "url": true,
+    "sender": true,
+    "hmac": true
+  },
+  "target": "https://bifrost-fraud-detection-plugin.replit.app/api/v2/anomalies",
+  "receiverHealth": {
+    "method": "GET",
+    "status": 200,
+    "requestId": null,
+    "response": "{\"status\":\"ok\"}\n"
+  },
+  "eventId": "evt_synthetic_15824d16-cfe6-4c32-a240-d9103a2760b3",
+  "syntheticValues": {
+    "windowSeconds": 60,
+    "type": "call_velocity",
+    "observed": 15,
+    "baseline": 5,
+    "multiplier": 3
+  },
+  "attemptStartedAt": "2026-12-05T08:06:36.439Z",
+  "delivery": {
+    "method": "POST",
+    "status": 503,
+    "requestId": null,
+    "response": "{\"error\":\"receiver_disabled\"}\n"
+  },
+  "completedAt": "2026-12-05T08:06:37.787Z",
+  "workspaceGlobalGateEnabledAfter": false,
+  "backgroundDeliveryEnabledByThisTrial": false
+}

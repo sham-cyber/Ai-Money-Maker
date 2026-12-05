@@ -1,5 +1,17 @@
 # Public app update — December 5, 2026
 
+## Latest synthetic trial evidence and stop state
+
+See [all three sender reports, receiver follow-up and conclusion](docs/fraudguard/2026-12-05/README.md).
+Three approved manual workspace-backend attempts returned **503, 503, then 202**.
+The accepted response echoed the synthetic event ID and returned `accepted: true`,
+`sender_reported` and `observe_only`. No AI/provider call or automatic retry occurred.
+FraudGuard's committed receiver report says production ingestion was then disabled
+and verified paused. Keep AI Money Maker's automatic sender gate OFF.
+No more event is authorized. Durable storage, company-dashboard attribution,
+published runtime delivery and the ordinary SDK path remain unverified.
+This is HTTP connection/contract evidence, not a live model or anomaly-quality test.
+
 ## Included work
 
 - Ai Money Maker business hub, department workflows, owner controls, and per-owner encrypted provider credentials.
@@ -9,7 +21,7 @@
 - Superlinked SIE model names, execution methods, and source locations in [SIE_MODELS.md](SIE_MODELS.md).
 - Bifrost/FraudGuard local anomaly aggregation, metadata-only payload builder, and sender guard policies.
 
-## Bifrost/FraudGuard status: prepared, disabled, not live-verified
+## Bifrost/FraudGuard source wiring: prepared and disabled
 
 Local anomaly aggregation now uses fixed **60-second windows**. Call-velocity detection requires at least 5 calls and 3× the owner's prior active-window median; token-volume detection requires at least 10,000 provider-reported tokens and 3× the prior median. Without a positive baseline, no anomaly is emitted. Repeat signals are suppressed for 15 minutes.
 
@@ -17,7 +29,7 @@ The payload builder targets `POST /api/v2/anomalies` with `window_seconds: 60` a
 
 Sender policies retain a 2-second minimum gap, a 3-second request timeout, a maximum of 10 admitted events per Asia/Kolkata calendar date, evenly paced at 2 hours 24 minutes, and a backup stop at 15 admission attempts. Early events are dropped, not queued. These delivery guards remain dormant while sending is disconnected; they are not proof that the new anomaly sender has passed an end-to-end test.
 
-The Bifrost agent reported its one-minute receiver contract was local and not deployed. Its receiver switch does not control Ai Money Maker's sender gate. Keep `FRAUDGUARD_ENABLED` off. Tenant-specific sender/HMAC setup and strict receiver field names still need verification before remote wiring can be enabled.
+The earlier source update preceded the receiver deployment. The later manual trial established HTTP acceptance of the one-minute payload, but did not wire ordinary remote delivery. The receiver switch does not control Ai Money Maker's sender gate. Keep `FRAUDGUARD_ENABLED` off. Tenant/company mapping and the deployed app's credentials and SDK path still need verification before normal delivery can be enabled.
 
 ## Safety and evidence
 
@@ -27,12 +39,12 @@ The Bifrost agent reported its one-minute receiver contract was local and not de
 - Public-export OpenAPI code generation and shared-library typecheck passed.
 - Public-export API and app TypeScript checks passed.
 - The export was checked for excluded private-app source paths and common credential patterns; none were found by those checks.
-- These checks made no live SIE request or real FraudGuard event. Receiver acceptance and deployed billing safety are not established by them.
+- Those earlier source checks made no live SIE request or real FraudGuard event. The separately approved manual HTTP trials are documented above; they do not establish deployed billing safety or ordinary SDK delivery.
 
 - No live SIE request or FraudGuard event is authorized by this update.
 - No receiver is enabled, key rotated, or secret value published.
 - A public source-code update is not a production deployment.
 - The existing report is historical mock evidence, not a new live test or model-accuracy benchmark.
-- Before enabling delivery, verify the deployed receiver version and tenant mapping, then obtain explicit approval for exactly one metadata-only synthetic test. Leave sending disabled afterward.
+- Do not enable delivery or repeat the completed trials. The next evidence gap is read-only verification of the accepted event's storage and company mapping. Any later send requires separate approval.
 
 See [verification.md](verification.md) for verification limits and [Runbook.md](Runbook.md) for owner controls.
