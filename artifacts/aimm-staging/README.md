@@ -32,7 +32,7 @@ and [separately approved SIE operator proof](../../SIE_EXECUTION_PROOF.md).
   Future experimental changes belong here first; Main is not changed automatically.
 
 Start with the managed `artifacts/aimm-staging: web` workflow.
-`pnpm --filter @workspace/aimm-staging test:isolation` runs local safety tests only.
+`pnpm --filter @workspace/aimm-staging-api-server test:isolation` runs local safety tests only.
 The production static-build setting is not a supported staging deployment:
 publishing requires a separate security/deployment decision and is not authorized.
 

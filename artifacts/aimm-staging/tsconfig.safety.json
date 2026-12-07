@@ -1,6 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "include": ["server/fraudguard-*.ts", "server/generated/*.ts", "server/boss/**/*.ts", "shared/**/*.ts"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"],
-  "references": []
-}

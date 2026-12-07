@@ -1,0 +1,42 @@
+{
+  "name": "@workspace/aimm-staging-api-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/launch.mjs",
+    "build": "node src/build.mjs",
+    "start": "node src/start.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:safety": "tsc -p tsconfig.safety.json --noEmit",
+    "test:isolation": "node --test src/isolation.test.mjs src/fraudguard-preparation.test.mjs",
+    "test:boss": "node --experimental-strip-types --test src/boss/engine.test.mjs ../aimm-staging/tests/boss-mode.test.mjs",
+    "test:website": "node --experimental-strip-types --test src/boss/website-intake.test.mjs",
+    "test:gst": "node --experimental-strip-types --test src/boss/gst-once.test.mjs"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.36.0",
+    "@clerk/express": "^2.1.99",
+    "@clerk/shared": "^4.50.0",
+    "@electric-sql/pglite": "^0.6.1",
+    "@google-cloud/storage": "^9.0.0",
+    "@superlinked/sie-sdk": "^0.11.3",
+    "@workspace/api-zod": "workspace:*",
+    "@workspace/aimm-staging-contracts": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "@workspace/fraudguard-sdk": "workspace:*",
+    "cookie-parser": "^1.4.7",
+    "drizzle-orm": "catalog:",
+    "drizzle-zod": "^0.8.3",
+    "express": "^5.3.0",
+    "google-auth-library": "^11.3.4",
+    "http-proxy-middleware": "^4.2.2",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "catalog:",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "0.28.2"
+  }
+}

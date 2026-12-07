@@ -13,6 +13,9 @@
       "path": "./lib/api-zod"
     },
     {
+      "path": "./lib/aimm-staging-contracts"
+    },
+    {
       "path": "./lib/fraudguard-sdk"
     }
   ]

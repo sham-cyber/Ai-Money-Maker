@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { Workspace, StatusBanner } from "./Workspace";
 import { btnGhost, btnPrimary } from "./ui";
 import { getPrivateBossSession } from "./generated/api";
-import { bossSessionSchema } from "../../shared/boss-contract";
+import { bossSessionSchema } from "@workspace/aimm-staging-contracts";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,

@@ -59,7 +59,7 @@ export async function runApprovedBrief({
   const started = Date.now();
   try {
     const message = await new Promise((resolve, reject) => {
-      const child = fork(new URL("artifacts/aimm-staging/server/boss/provider-worker.mjs", root), [], {
+      const child = fork(new URL("artifacts/aimm-staging-api-server/src/boss/provider-worker.mjs", root), [], {
         env: { PATH: process.env.PATH }, stdio: ["ignore", "ignore", "ignore", "ipc"],
       });
       let done = false;

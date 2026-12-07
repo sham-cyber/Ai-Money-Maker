@@ -4,7 +4,7 @@ import { ReadAloud } from "../ReadAloud";
 import { useBossAnalyze, type BossView } from "../hooks";
 import { fmtIST, sourcesOf, useRun } from "../lib";
 import { Empty, ErrorLine, Field, Panel, Pill, btnGhost, btnPrimary, inputCls } from "../ui";
-import { suanpowerStep1 } from "../../../shared/suanpower-step1";
+import { suanpowerStep1 } from "@workspace/aimm-staging-contracts";
 
 /** Owner-initiated AI analysis. Runs only on explicit click when operator-approved and enabled. */
 export function AnalysisPanel({ view, ownerId }: { view: BossView; ownerId: string }) {

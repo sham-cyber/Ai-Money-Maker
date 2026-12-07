@@ -1,0 +1,54 @@
+{
+  "query": "Find the Suan Power Industries GSTIN from the checked public evidence. Return only an exact sourced number; otherwise say it was not found in these sources.",
+  "namespace": "suanpower-public-step1",
+  "sourceFile": "evidence/01_Suanpower_GST_finance_check.txt",
+  "sourceSha256": "76b405f7646448cbf2e50385db9a447720bb344a3fd484261063c5cc6b15b401",
+  "sourceCheckedDate": "2026-12-05",
+  "scope": "Public Suan Power evidence only; no private tenant data, fresh web search, or official registry query.",
+  "models": {
+    "embedding": "BAAI/bge-m3",
+    "reranker": "Qwen/Qwen3-Reranker-0.6B",
+    "extractor": "urchade/gliner_multi-v2.1"
+  },
+  "operations": [
+    "encode query and source chunks for semantic search",
+    "score the same source chunks with the reranker",
+    "extract literal GSTIN candidates from the same source chunks"
+  ],
+  "documents": [
+    {
+      "id": "suanpower-step1-gst",
+      "text": "Suan Power Industries advertises GST invoices on its website. No GSTIN was found in the homepage/contact content checked or focused search on 5 December 2026. GST registration is not verified; this does not establish that the business is unregistered.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://suanpowerindustries.com/contact-us"
+      ]
+    },
+    {
+      "id": "suanpower-step1-finance",
+      "text": "No annual financial statements were found in the checked sources. Financial-year profit or loss remains unknown. The official GST help describes registration and taxpayer-profile searches, not a profit-and-loss statement.",
+      "sources": [
+        "https://suanpowerindustries.com/",
+        "https://tutorial.gst.gov.in/userguide/taxpayersdashboard/Search_Taxpayer.htm"
+      ]
+    }
+  ],
+  "baselineLexical": [
+    {
+      "id": "suanpower-step1-gst",
+      "lexicalOverlap": 12
+    },
+    {
+      "id": "suanpower-step1-finance",
+      "lexicalOverlap": 10
+    }
+  ],
+  "guard": {
+    "providerRequests": 3,
+    "maxProviderRequestsPerHour": 5,
+    "maxProviderRequestsPerIstCalendarDate": 10,
+    "parentTimeoutMs": 7000,
+    "independentWorkerStopMs": 10000,
+    "retries": 0
+  }
+}

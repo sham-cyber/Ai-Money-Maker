@@ -85,10 +85,11 @@ business system. Main and FraudGuard are unchanged and remain outside this relea
 ## Reproduce offline checks
 
 ```sh
-pnpm --filter @workspace/aimm-staging run test:boss
+pnpm --filter @workspace/aimm-staging-api-server run test:boss
 pnpm --filter @workspace/aimm-staging run typecheck
-pnpm --filter @workspace/aimm-staging run typecheck:safety
-pnpm --filter @workspace/aimm-staging run test:isolation
+pnpm --filter @workspace/aimm-staging-api-server run typecheck:safety
+pnpm --filter @workspace/aimm-staging-api-server run test:isolation
+pnpm --filter @workspace/aimm-staging-api-server run test:website
 ```
 
 Isolation checks require the staging workflow to be running. Tests use synthetic

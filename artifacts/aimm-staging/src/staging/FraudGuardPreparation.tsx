@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import { getStagingFraudGuardReadiness, runStagingFraudGuardOfflineProof } from "./generated/fraudguard";
-import { GetStagingFraudGuardReadinessResponse, RunStagingFraudGuardOfflineProofResponse } from "../../server/generated/fraudguard";
+import {
+  GetStagingFraudGuardReadinessResponse,
+  RunStagingFraudGuardOfflineProofResponse,
+} from "@workspace/aimm-staging-contracts";
 
 const queryKey = ["staging-only-fraudguard-readiness"];
 export function FraudGuardPreparation() {

@@ -6,7 +6,7 @@ import {
 } from "./generated/api";
 import {
   bossViewSchema, bossSearchResultSchema, bossAnalysisResultSchema, type BossCommand,
-} from "../../shared/boss-contract";
+} from "@workspace/aimm-staging-contracts";
 
 function safe<T>(value: unknown, parse: (value: unknown) => T): T {
   if (value && typeof value === "object" && "error" in value && typeof value.error === "string")
@@ -45,9 +45,9 @@ export function useBossAnalyze(ownerId: string) {
 export function useBossIntake(ownerId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (input: import("../../shared/boss-contract").BossIntakeInput) =>
+    mutationFn: async (input: import("@workspace/aimm-staging-contracts").BossIntakeInput) =>
       safe(await postPrivateBossWebsiteIntake(input, { credentials: "same-origin" }), x => bossViewSchema.parse(x)),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ["private-boss", ownerId] }); },
   });
 }
-export type { BossCommand, BossView } from "../../shared/boss-contract";
+export type { BossCommand, BossView } from "@workspace/aimm-staging-contracts";

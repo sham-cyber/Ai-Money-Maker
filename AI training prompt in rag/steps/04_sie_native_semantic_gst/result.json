@@ -1,0 +1,124 @@
+{
+  "timestamp": "2026-12-07T02:51:09.675Z",
+  "istDate": "2026-12-07",
+  "target": "https://api.superlinked.com",
+  "query": "Find the Suan Power Industries GSTIN from the checked public evidence. Return only an exact sourced number; otherwise say it was not found in these sources.",
+  "models": {
+    "embedding": "BAAI/bge-m3",
+    "reranker": "Qwen/Qwen3-Reranker-0.6B",
+    "extractor": "urchade/gliner_multi-v2.1"
+  },
+  "baselineLexical": [
+    {
+      "id": "suanpower-step1-gst",
+      "lexicalOverlap": 12
+    },
+    {
+      "id": "suanpower-step1-finance",
+      "lexicalOverlap": 10
+    }
+  ],
+  "providerRequestsReserved": 3,
+  "maxRequestsPerHour": 5,
+  "maxRequestsPerIstCalendarDate": 10,
+  "retries": 0,
+  "localOperatorBudgetReservation": true,
+  "budgetNote": "Durable local operator counters are separate from, and do not prove, the authenticated owner's in-app allowance.",
+  "timeoutMs": 7000,
+  "independentWorkerStopMs": 10000,
+  "result": {
+    "metadata": [
+      {
+        "operation": "semantic_search_encode",
+        "httpStatus": 200,
+        "requestId": null,
+        "responseHeadersMs": 897,
+        "elapsedMs": 899,
+        "inputTokens": 149,
+        "outputTokens": null,
+        "credits": 1,
+        "outcome": "completed",
+        "rateBookVersion": "2026-12-03-production-bootstrap-v70"
+      },
+      {
+        "operation": "rerank_score",
+        "httpStatus": 200,
+        "requestId": null,
+        "responseHeadersMs": 915,
+        "elapsedMs": 916,
+        "inputTokens": 296,
+        "outputTokens": null,
+        "credits": 1,
+        "outcome": "completed",
+        "rateBookVersion": "2026-12-03-production-bootstrap-v70"
+      },
+      {
+        "operation": "gstin_extract",
+        "httpStatus": 200,
+        "requestId": null,
+        "responseHeadersMs": 898,
+        "elapsedMs": 899,
+        "inputTokens": 130,
+        "outputTokens": null,
+        "credits": 2,
+        "outcome": "completed",
+        "rateBookVersion": "2026-12-03-production-bootstrap-v70"
+      }
+    ],
+    "elapsedMs": 970,
+    "semanticSearch": [
+      {
+        "id": "suanpower-step1-gst",
+        "cosine": 0.7033241433881591
+      },
+      {
+        "id": "suanpower-step1-finance",
+        "cosine": 0.5880217118525894
+      }
+    ],
+    "rerank": [
+      {
+        "id": "suanpower-step1-gst",
+        "score": 0.9977964758872986,
+        "rank": 0
+      },
+      {
+        "id": "suanpower-step1-finance",
+        "score": 0.012963417917490005,
+        "rank": 1
+      }
+    ],
+    "extraction": {
+      "candidates": [
+        {
+          "documentId": "suanpower-step1-gst",
+          "candidate": null,
+          "sourceSupported": false,
+          "confidence": 0.6279296875
+        },
+        {
+          "documentId": "suanpower-step1-gst",
+          "candidate": null,
+          "sourceSupported": false,
+          "confidence": 0.91259765625
+        },
+        {
+          "documentId": "suanpower-step1-finance",
+          "candidate": null,
+          "sourceSupported": false,
+          "confidence": 0.619140625
+        }
+      ],
+      "gstin": null,
+      "status": "not_found_in_checked_sources",
+      "note": "This is extraction from the supplied public pages, not a live GST registry lookup."
+    },
+    "outcome": "three_native_operations_completed"
+  },
+  "outcome": "three_native_operations_completed",
+  "elapsedMs": 1505,
+  "stopped": true,
+  "totalInputTokens": 575,
+  "totalOutputTokens": 0,
+  "totalProviderCredits": 4
+}
