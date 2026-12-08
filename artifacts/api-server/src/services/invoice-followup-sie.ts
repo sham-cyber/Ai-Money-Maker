@@ -11,10 +11,10 @@ const PDF_OCR_MODEL = "docling";
 const FIELD_EXTRACTION_MODEL = "urchade/gliner_multi-v2.1";
 const AUDIO_TRANSCRIPTION_MODEL =
   process.env.SIE_AUDIO_TRANSCRIPTION_MODEL ?? "nvidia/parakeet-tdt-0.6b-v3";
-const OCR_TIMEOUT_MS = 30_000;
-const OCR_BACKUP_STOP_MS = 40_000;
-const VOICE_TIMEOUT_MS = 20_000;
-const VOICE_BACKUP_STOP_MS = 35_000;
+export const INVOICE_OCR_TIMEOUT_MS = 30_000;
+export const INVOICE_OCR_BACKUP_STOP_MS = 40_000;
+export const INVOICE_VOICE_TIMEOUT_MS = 20_000;
+export const INVOICE_VOICE_BACKUP_STOP_MS = 35_000;
 const MAX_SOURCE_TEXT_LENGTH = 12_000;
 
 const FIELD_LABELS = [
@@ -40,7 +40,7 @@ export class InvoiceDocumentSIEError extends Error {
 }
 
 export type InvoiceSIEClient = Pick<SIEClient, "extract" | "close">;
-export type InvoiceSIEClientFactory = () => InvoiceSIEClient;
+export type InvoiceSIEClientFactory = (timeoutMs: number) => InvoiceSIEClient;
 
 function createSIEClient(
   apiKey: string | undefined,
@@ -78,10 +78,12 @@ async function withSIEClient<T>(
   operation: (client: InvoiceSIEClient) => Promise<T>,
   clientFactory?: InvoiceSIEClientFactory,
   apiKey?: string,
-  timeoutMs = OCR_TIMEOUT_MS,
-  backupStopMs = OCR_BACKUP_STOP_MS,
+  timeoutMs = INVOICE_OCR_TIMEOUT_MS,
+  backupStopMs = INVOICE_OCR_BACKUP_STOP_MS,
 ): Promise<T> {
-  const client = clientFactory ? clientFactory() : createSIEClient(apiKey, timeoutMs);
+  const client = clientFactory
+    ? clientFactory(timeoutMs)
+    : createSIEClient(apiKey, timeoutMs);
   try {
     return await withBackupStop(operation(client), backupStopMs);
   } catch (error) {
@@ -411,7 +413,12 @@ export async function transcribeInvoiceAudioWithSIE(
       transcript: sourceText,
       fields: await extractFieldsWithClient(client, sourceText, languageHint, ownerId),
     };
-  }, clientFactory, apiKey, VOICE_TIMEOUT_MS, VOICE_BACKUP_STOP_MS);
+  },
+    clientFactory,
+    apiKey,
+    INVOICE_VOICE_TIMEOUT_MS,
+    INVOICE_VOICE_BACKUP_STOP_MS,
+  );
 }
 
 export async function extractInvoiceDocumentWithSIE(

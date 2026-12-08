@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 
 export const BUSINESS_AGENT_MODEL = "Qwen/Qwen3.5-4B";
-const NORMAL_TIMEOUT_MS = 7_000;
-const BACKUP_TIMEOUT_MS = 10_000;
+export const BUSINESS_AGENT_TIMEOUT_MS = 7_000;
+export const BUSINESS_AGENT_BACKUP_STOP_MS = 10_000;
 export const MAX_AGENT_INPUT_TOKEN_BYTES = 50;
 export const MAX_AGENT_OUTPUT_TOKENS = 50;
 
@@ -191,27 +191,45 @@ async function singleChatRequest(
   }
 
   const controller = new AbortController();
-  const primaryTimer = setTimeout(() => controller.abort(), NORMAL_TIMEOUT_MS);
-  const backupTimer = setTimeout(() => controller.abort(), BACKUP_TIMEOUT_MS);
+  const primaryTimer = setTimeout(
+    () => controller.abort(),
+    BUSINESS_AGENT_TIMEOUT_MS,
+  );
+  let backupTimer: ReturnType<typeof setTimeout> | undefined;
+  const backupStop = new Promise<never>((_, reject) => {
+    backupTimer = setTimeout(
+      () => reject(
+        new BusinessAgentAIError(
+          "timeout",
+          "The SIE request reached its independent backup stop. No retry was made.",
+        ),
+      ),
+      BUSINESS_AGENT_BACKUP_STOP_MS,
+    );
+    backupTimer.unref?.();
+  });
   try {
-    const response = await fetcher("https://api.superlinked.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      redirect: "error",
-      body: JSON.stringify({
-        model: BUSINESS_AGENT_MODEL,
-        messages: [
-          { role: "system", content: role === "supervisor" ? supervisorSystemPrompt : bossSystemPrompt },
-          { role: "user", content: userContent },
-        ],
-        max_completion_tokens: MAX_AGENT_OUTPUT_TOKENS,
-        temperature: 0,
+    const response = await Promise.race([
+      fetcher("https://api.superlinked.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        redirect: "error",
+        body: JSON.stringify({
+          model: BUSINESS_AGENT_MODEL,
+          messages: [
+            { role: "system", content: role === "supervisor" ? supervisorSystemPrompt : bossSystemPrompt },
+            { role: "user", content: userContent },
+          ],
+          max_completion_tokens: MAX_AGENT_OUTPUT_TOKENS,
+          temperature: 0,
+        }),
+        signal: controller.signal,
       }),
-      signal: controller.signal,
-    });
+      backupStop,
+    ]);
     if (!response.ok) {
       throw new BusinessAgentAIError("provider", "SIE did not complete the request. No retry was made.");
     }
@@ -231,7 +249,7 @@ async function singleChatRequest(
     throw new BusinessAgentAIError("provider", "The SIE request failed. No retry was made.");
   } finally {
     clearTimeout(primaryTimer);
-    clearTimeout(backupTimer);
+    if (backupTimer) clearTimeout(backupTimer);
   }
 }
 

@@ -4,6 +4,11 @@ import { CreateInvoiceFollowupInvoiceBody } from "@workspace/api-zod";
 import {
   extractInvoiceDocumentWithSIE,
   extractInvoiceTextWithSIE,
+  transcribeInvoiceAudioWithSIE,
+  INVOICE_OCR_BACKUP_STOP_MS,
+  INVOICE_OCR_TIMEOUT_MS,
+  INVOICE_VOICE_BACKUP_STOP_MS,
+  INVOICE_VOICE_TIMEOUT_MS,
   InvoiceDocumentSIEError,
   type InvoiceSIEClient,
   type InvoiceSIEClientFactory,
@@ -271,4 +276,60 @@ test("does not allow partial suggestions to satisfy the invoice-save contract", 
     sourceChannel: "paper",
   });
   assert.equal(attemptedSave.success, false);
+});
+
+test("text OCR, document OCR, and audio stop at their configured backup deadlines", async (t) => {
+  const scenarios = [
+    {
+      name: "invoice text extraction",
+      timeoutMs: INVOICE_OCR_TIMEOUT_MS,
+      backupStopMs: INVOICE_OCR_BACKUP_STOP_MS,
+      run: (factory: InvoiceSIEClientFactory) =>
+        extractInvoiceTextWithSIE("Invoice No: A-1", factory),
+    },
+    {
+      name: "PDF OCR plus field extraction",
+      timeoutMs: INVOICE_OCR_TIMEOUT_MS,
+      backupStopMs: INVOICE_OCR_BACKUP_STOP_MS,
+      run: (factory: InvoiceSIEClientFactory) =>
+        extractInvoiceDocumentWithSIE(
+          Buffer.from("%PDF-1.7"),
+          "application/pdf",
+          "",
+          factory,
+        ),
+    },
+    {
+      name: "invoice audio transcription and extraction",
+      timeoutMs: INVOICE_VOICE_TIMEOUT_MS,
+      backupStopMs: INVOICE_VOICE_BACKUP_STOP_MS,
+      run: (factory: InvoiceSIEClientFactory) =>
+        transcribeInvoiceAudioWithSIE(Buffer.from("mock-audio"), "wav", factory),
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    let configuredTimeout: number | undefined;
+    let closed = false;
+    const factory: InvoiceSIEClientFactory = (timeoutMs) => {
+      configuredTimeout = timeoutMs;
+      return {
+        extract: async () => new Promise<never>(() => {}),
+        close: async () => { closed = true; },
+      } as unknown as InvoiceSIEClient;
+    };
+    const pending = scenario.run(factory);
+    t.mock.timers.tick(scenario.backupStopMs);
+    await assert.rejects(
+      pending,
+      (error: unknown) =>
+        error instanceof InvoiceDocumentSIEError &&
+        error.kind === "processing_failed",
+      scenario.name,
+    );
+    assert.equal(configuredTimeout, scenario.timeoutMs, scenario.name);
+    assert.equal(closed, true, `${scenario.name} closes its SIE client`);
+    t.mock.timers.reset();
+  }
 });

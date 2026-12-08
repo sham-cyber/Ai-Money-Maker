@@ -7,8 +7,8 @@ export const BUSINESS_EMBEDDING_MODEL = "BAAI/bge-m3";
 export const BUSINESS_RERANKER_MODEL = "BAAI/bge-reranker-v2-m3";
 
 const SIE_BASE_URL = "https://api.superlinked.com";
-const REQUEST_TIMEOUT_MS = 7_000;
-const BACKUP_STOP_MS = 10_000;
+export const BUSINESS_KNOWLEDGE_TIMEOUT_MS = 7_000;
+export const BUSINESS_KNOWLEDGE_BACKUP_STOP_MS = 10_000;
 const COSINE_CANDIDATE_COUNT = 5;
 const FINAL_CHUNK_COUNT = 3;
 const MIN_COSINE_SIMILARITY = 0.35;
@@ -136,20 +136,38 @@ async function postSieJson(
   fetcher: typeof fetch,
 ): Promise<unknown> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const backupStop = setTimeout(() => controller.abort(), BACKUP_STOP_MS);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    BUSINESS_KNOWLEDGE_TIMEOUT_MS,
+  );
+  let backupStopTimer: ReturnType<typeof setTimeout> | undefined;
+  const backupStop = new Promise<never>((_, reject) => {
+    backupStopTimer = setTimeout(
+      () => reject(
+        new BusinessKnowledgeAIError(
+          "timeout",
+          "A Superlinked SIE step reached its independent backup stop. No retry was made.",
+        ),
+      ),
+      BUSINESS_KNOWLEDGE_BACKUP_STOP_MS,
+    );
+    backupStopTimer.unref?.();
+  });
   try {
-    const response = await fetcher(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      redirect: "error",
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const response = await Promise.race([
+      fetcher(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        redirect: "error",
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      }),
+      backupStop,
+    ]);
     if (!response.ok) {
       throw new BusinessKnowledgeAIError(
         "provider",
@@ -171,7 +189,7 @@ async function postSieJson(
     );
   } finally {
     clearTimeout(timeout);
-    clearTimeout(backupStop);
+    if (backupStopTimer) clearTimeout(backupStopTimer);
   }
 }
 

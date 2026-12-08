@@ -6,9 +6,11 @@ import type { OwnerQaChunk } from "./business-qa-rag";
 import {
   answerBusinessKnowledgeQuestion,
   encodeBusinessProductText,
+  BUSINESS_KNOWLEDGE_BACKUP_STOP_MS,
   BUSINESS_EMBEDDING_MODEL,
   BUSINESS_KNOWLEDGE_MODEL,
   BUSINESS_RERANKER_MODEL,
+  BUSINESS_KNOWLEDGE_TIMEOUT_MS,
   BusinessKnowledgeAIError,
 } from "./business-knowledge-ai";
 
@@ -393,4 +395,66 @@ test("SIE embedding output is validated before scoring", async () => {
       error instanceof BusinessKnowledgeAIError && error.kind === "invalid_output",
   );
   assert.equal(calls, 1);
+});
+
+test("knowledge retrieval aborts at the primary timeout and independently stops a hung provider", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    let requestSignal: AbortSignal | undefined;
+    let settled = false;
+    const pending = answerBusinessKnowledgeQuestion({
+      apiKey: "test-owner-key",
+      question: "How do I review GST evidence?",
+      workflowChunks,
+      ownerQaChunks: [],
+      fetcher: async (_input, init) => {
+        requestSignal = init?.signal as AbortSignal;
+        return new Promise<Response>(() => {});
+      },
+    });
+    void pending.finally(() => { settled = true; }).catch(() => {});
+
+    t.mock.timers.tick(BUSINESS_KNOWLEDGE_TIMEOUT_MS);
+    await Promise.resolve();
+    assert.equal(requestSignal?.aborted, true);
+    assert.equal(settled, false);
+
+    t.mock.timers.tick(BUSINESS_KNOWLEDGE_BACKUP_STOP_MS - BUSINESS_KNOWLEDGE_TIMEOUT_MS);
+    await assert.rejects(pending, (error: unknown) =>
+      error instanceof BusinessKnowledgeAIError &&
+      error.kind === "timeout" &&
+      error.message.includes("backup stop"),
+    );
+    assert.equal(settled, true);
+  } finally {
+    t.mock.timers.reset();
+  }
+});
+
+test("product-vector Encode also returns at the independent backup stop", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    let calls = 0;
+    let requestSignal: AbortSignal | undefined;
+    const pending = encodeBusinessProductText({
+      apiKey: "test-owner-key",
+      text: "Product: Printed tape",
+      fetcher: async (_input, init) => {
+        calls += 1;
+        requestSignal = init?.signal as AbortSignal;
+        return new Promise<Response>(() => {});
+      },
+    });
+
+    t.mock.timers.tick(BUSINESS_KNOWLEDGE_TIMEOUT_MS);
+    await Promise.resolve();
+    assert.equal(requestSignal?.aborted, true);
+    t.mock.timers.tick(BUSINESS_KNOWLEDGE_BACKUP_STOP_MS - BUSINESS_KNOWLEDGE_TIMEOUT_MS);
+    await assert.rejects(pending, (error: unknown) =>
+      error instanceof BusinessKnowledgeAIError && error.kind === "timeout",
+    );
+    assert.equal(calls, 1);
+  } finally {
+    t.mock.timers.reset();
+  }
 });

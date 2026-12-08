@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  BUSINESS_AGENT_BACKUP_STOP_MS,
+  BUSINESS_AGENT_TIMEOUT_MS,
   MAX_AGENT_INPUT_TOKEN_BYTES,
   MAX_AGENT_OUTPUT_TOKENS,
   BusinessAgentAIError,
@@ -154,6 +156,58 @@ test("provider failure is terminal and is never retried", async () => {
     /No retry was made/,
   );
   assert.equal(calls, 1);
+});
+
+test("Supervisor primary timeout aborts its mocked provider request", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    let requestSignal: AbortSignal | undefined;
+    const pending = runSupervisorReview({
+      apiKey: "test-key-not-used-on-network",
+      question: "Review the report.",
+      sources,
+      fetcher: async (_url, init) => new Promise<Response>((_resolve, reject) => {
+        requestSignal = init?.signal as AbortSignal;
+        requestSignal.addEventListener("abort", () => reject(new Error("mock request aborted")), { once: true });
+      }),
+    });
+
+    t.mock.timers.tick(BUSINESS_AGENT_TIMEOUT_MS);
+    await assert.rejects(pending, (error: unknown) =>
+      error instanceof BusinessAgentAIError && error.kind === "timeout",
+    );
+    assert.equal(requestSignal?.aborted, true);
+  } finally {
+    t.mock.timers.reset();
+  }
+});
+
+test("Supervisor backup stop returns when a mocked provider ignores abort", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    let settled = false;
+    const pending = runSupervisorReview({
+      apiKey: "test-key-not-used-on-network",
+      question: "Review the report.",
+      sources,
+      fetcher: async () => new Promise<Response>(() => {}),
+    });
+    void pending.finally(() => { settled = true; }).catch(() => {});
+
+    t.mock.timers.tick(BUSINESS_AGENT_TIMEOUT_MS);
+    await Promise.resolve();
+    assert.equal(settled, false, "the backup deadline should remain active after the primary abort");
+
+    t.mock.timers.tick(BUSINESS_AGENT_BACKUP_STOP_MS - BUSINESS_AGENT_TIMEOUT_MS);
+    await assert.rejects(pending, (error: unknown) =>
+      error instanceof BusinessAgentAIError &&
+      error.kind === "timeout" &&
+      error.message.includes("backup stop"),
+    );
+    assert.equal(settled, true);
+  } finally {
+    t.mock.timers.reset();
+  }
 });
 
 test("long Supervisor questions are reduced to the conservative 50-token context budget", async () => {
