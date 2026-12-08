@@ -42,8 +42,10 @@ export function BusinessHub({
   aiEnabled = false,
   aiEnabledUntil,
   aiTotalUsageSeconds = 0,
-  aiCallsRemainingThisHour,
-  aiCallsPerHourLimit,
+  aiCallsRemainingToday,
+  aiCallsPerDayLimit,
+  aiQuotaResetAt,
+  aiHardStopCallsPerDayLimit,
   aiModels = [],
   aiPending = false,
   aiError,
@@ -54,8 +56,10 @@ export function BusinessHub({
   aiEnabled?: boolean;
   aiEnabledUntil?: string | null;
   aiTotalUsageSeconds?: number;
-  aiCallsRemainingThisHour?: number;
-  aiCallsPerHourLimit?: number;
+  aiCallsRemainingToday?: number;
+  aiCallsPerDayLimit?: number;
+  aiQuotaResetAt?: Date | string;
+  aiHardStopCallsPerDayLimit?: number;
   aiModels?: string[];
   aiPending?: boolean;
   aiError?: string;
@@ -72,6 +76,13 @@ export function BusinessHub({
     : 0;
   const displayEnabled = aiEnabled && remainingSeconds > 0;
   const countdown = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")}`;
+  const quotaResetLabel = aiQuotaResetAt
+    ? new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(aiQuotaResetAt))
+    : "midnight IST";
   const totalHours = Math.floor(aiTotalUsageSeconds / 3600);
   const totalMinutes = Math.floor((aiTotalUsageSeconds % 3600) / 60);
   return (
@@ -122,10 +133,10 @@ export function BusinessHub({
           <div className="business-hub-ai-meta" data-testid="global-ai-timer">
             <span>{displayEnabled ? `Time left ${countdown}` : "AI window off"}</span>
             <span>Total used {totalHours}h {String(totalMinutes).padStart(2, "0")}m</span>
-            {typeof aiCallsRemainingThisHour === "number" &&
-              typeof aiCallsPerHourLimit === "number" && (
-                <span data-testid="global-ai-hourly-quota">
-                  SIE calls {aiCallsRemainingThisHour}/{aiCallsPerHourLimit} left this hour
+            {typeof aiCallsRemainingToday === "number" &&
+              typeof aiCallsPerDayLimit === "number" && (
+                <span data-testid="global-ai-daily-quota">
+                  SIE requests {aiCallsRemainingToday}/{aiCallsPerDayLimit} left today · resets {quotaResetLabel} IST · backup stop {aiHardStopCallsPerDayLimit ?? 6}/day
                 </span>
               )}
             {aiModels.length > 0 && <span className="business-hub-models" title={aiModels.join(" · ")}>{aiModels.join(" · ")}</span>}

@@ -126,7 +126,7 @@ export default function BusinessBossPage() {
   const [date, setDate] = useState(todayInIndia);
   const [contact, setContact] = useState<Contact>("supervisor");
   const [selectedReports, setSelectedReports] = useState<number[]>([]);
-  const [question, setQuestion] = useState("Review the selected reports and suggest the next step.");
+  const [question, setQuestion] = useState("Review report");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -207,14 +207,21 @@ export default function BusinessBossPage() {
     aiSetting?.enabled &&
     workspace?.settings.aiAnalysisEnabled &&
     aiSetting.apiKeyConfigured &&
-    (aiSetting.callsRemainingThisHour ?? 0) >= 1,
+    (aiSetting.callsRemainingToday ?? 0) >= 1,
   );
-  const requestRemaining = aiSetting?.callsRemainingThisHour ?? 0;
+  const requestRemaining = aiSetting?.callsRemainingToday ?? 0;
+  const quotaResetLabel = aiSetting?.quotaResetAt
+    ? new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(aiSetting.quotaResetAt))
+    : "midnight IST";
   const knowledgeReady = aiReady && requestRemaining >= 3;
 
   function toggleReport(id: number) {
     setSelectedReports((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+      current.includes(id) ? [] : [id],
     );
     setConfirmed(false);
     setError("");
@@ -236,11 +243,11 @@ export default function BusinessBossPage() {
       return;
     }
     if (!confirmed) {
-      setError("Confirm that you reviewed the reports. Supervisor uses one SIE request; Boss may use one more.");
+      setError("Confirm that you reviewed the report. Supervisor uses one SIE request; Boss may use one more.");
       return;
     }
-    if (selectedReports.length === 0 || selectedReports.length > 5) {
-      setError("Select one to five received reports for this date.");
+    if (selectedReports.length !== 1) {
+      setError("Select one received report for this short review.");
       return;
     }
     setBusy(true);
@@ -420,7 +427,7 @@ export default function BusinessBossPage() {
           </p>
           <p className="mt-1 text-xs leading-5 text-[#6e7b70]">
             {receivedReports.length} received report{receivedReports.length === 1 ? "" : "s"} for {date}; AI master switch {aiSetting?.enabled ? "on" : "off"}; Business SIE analysis {workspace?.settings.aiAnalysisEnabled ? "on" : "off"}.
-            {" "}SIE allowance: {requestRemaining}/{aiSetting?.callsPerHourLimit ?? 5} calls remain this hour. Local search uses no SIE request; a knowledge answer uses three, Supervisor review uses one, and Boss may use one more.
+            {" "}SIE allowance: {requestRemaining}/{aiSetting?.callsPerDayLimit ?? 4} requests remain today (IST), resetting at {quotaResetLabel}; the separate backup hard stop is {aiSetting?.hardStopCallsPerDayLimit ?? 6}/day. A knowledge answer uses three requests; Supervisor uses one and Boss may use one more.
           </p>
         </div>
       </div>
@@ -557,11 +564,12 @@ export default function BusinessBossPage() {
 
               {filteredReports.length > 0 && (
                 <section className="max-w-xl rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-3" aria-label="Select reviewed reports">
-                  <p className="mb-2 text-[10px] font-bold uppercase tracking-[.1em] text-[#7d897f]">Select reports to share with Supervisor</p>
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-[.1em] text-[#7d897f]">Select one report for Supervisor</p>
+                  <p className="mb-2 text-[10px] leading-4 text-[#8a7964]">Supervisor and Boss each receive at most a 50-byte evidence excerpt (a conservative upper bound of 50 input tokens) and can generate at most 50 tokens. Longer reports are not fully included, so incomplete evidence should be marked uncertain.</p>
                   <div className="space-y-2">
                     {filteredReports.map((report) => (
                       <label key={report.id} className="flex cursor-pointer items-start gap-2 rounded-xl border border-[#ebe7dc] bg-white/70 p-2.5">
-                        <input type="checkbox" checked={selectedReports.includes(report.id)} onChange={() => toggleReport(report.id)} className="mt-0.5 accent-[#286252]" />
+                        <input type="radio" name="supervisor-report" checked={selectedReports.includes(report.id)} onChange={() => toggleReport(report.id)} className="mt-0.5 accent-[#286252]" />
                         <span className="min-w-0">
                           <span className="block text-xs font-bold">{report.managerName} · {roleLabel(report.managerRole)}</span>
                           <span className="mt-1 block line-clamp-2 text-[11px] leading-4 text-[#718076]">{report.reportText}</span>
@@ -595,7 +603,7 @@ export default function BusinessBossPage() {
                   {review.bossStatus === "budget_blocked" && <p className="rounded-lg bg-[#fff2e8] p-2 text-xs text-[#8c6042]">Supervisor found a negative item, but the remaining SIE quota did not permit the separate Boss review. The finding remains for owner review.</p>}
                   {review.bossStatus === "failed" && <p className="rounded-lg bg-[#fff2e8] p-2 text-xs text-[#8c6042]">Supervisor found a negative item, but Boss could not complete its second request. No retry was made; please review the evidence manually.</p>}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#eeeadf] pt-2 text-[9px] text-[#839087]">
-                    <span>Local QA and workflow retrieval · no SIE call</span>
+                    <span>One report excerpt · 50-byte context cap</span>
                     <span>Review · {review.model}</span>
                     <span>{review.sieRequestCount} SIE request{review.sieRequestCount === 1 ? "" : "s"}</span>
                     <span>{review.supervisorInputWords}/{review.supervisorOutputWords} Supervisor words</span>
@@ -609,11 +617,11 @@ export default function BusinessBossPage() {
             </div>
 
             <form onSubmit={(event) => void sendForReview(event)} className="border-t border-[#e7e2d7] bg-[#fbfaf5] p-3">
-              <textarea value={question} onChange={(event) => { setQuestion(event.target.value); setConfirmed(false); }} maxLength={500} rows={2} className="w-full resize-y rounded-xl border border-[#ded9cd] bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#a8c1ae]" placeholder="Ask Supervisor about selected reports" data-testid="input-supervisor-question" />
+              <textarea value={question} onChange={(event) => { setQuestion(event.target.value); setConfirmed(false); }} maxLength={20} rows={2} className="w-full resize-y rounded-xl border border-[#ded9cd] bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#a8c1ae]" placeholder="Short question · max 20 characters" data-testid="input-supervisor-question" />
               <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <label className="flex flex-1 items-start gap-2 text-[10px] leading-4 text-[#68776d]">
                   <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 accent-[#286252]" />
-                  I reviewed these reports. Local retrieval uses your workflow chunks and private approved Q&As without contacting SIE. The selected reports and relevant guidance go to Qwen/Qwen3.5-4B for Supervisor review; this uses one SIE request, and a negative finding may add one Boss request. SIE credits may be used.
+                  I reviewed this report. One short context excerpt (at most 50 bytes) and up to 50 generated tokens are used for each AI stage; fixed safety instructions are additional. The excerpt may omit report details, so an incomplete result must be treated as uncertain. Supervisor uses one SIE request; a cited negative may add one Boss request. SIE credits may be used.
                 </label>
                 <button type="submit" disabled={busy || !aiReady || workspaceQuery.isLoading || aiQuery.isLoading} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 text-xs font-bold text-[#fbf7ec] disabled:cursor-not-allowed disabled:opacity-50" data-testid="button-supervisor-review">
                   <Send size={14} />{busy ? "Reviewing…" : "Review with Supervisor"}

@@ -1,13 +1,10 @@
 import { z } from "zod/v4";
 
-const wordCount = (value: string) =>
-  value.trim().split(/\s+/u).filter(Boolean).length;
-
 export const BusinessSupervisorReviewInput = z
   .object({
     reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    question: z.string().trim().min(2).max(500),
-    reportIds: z.array(z.number().int().positive()).min(1).max(5),
+    question: z.string().trim().min(2).max(20),
+    reportIds: z.array(z.number().int().positive()).length(1),
     confirmReviewed: z.literal(true),
   })
   .strict()
@@ -23,13 +20,6 @@ export const BusinessSupervisorReviewInput = z
         message: "Enter a valid calendar date.",
       });
     }
-    if (wordCount(input.question) > 250) {
-      context.addIssue({
-        code: "custom",
-        path: ["question"],
-        message: "Keep the question within 250 words.",
-      });
-    }
   });
 
 export const BusinessSupervisorReviewResponse = z.object({
@@ -38,13 +28,13 @@ export const BusinessSupervisorReviewResponse = z.object({
   question: z.string(),
   supervisorSignal: z.enum(["positive", "negative", "uncertain"]),
   supervisorSummary: z.string(),
-  recommendations: z.array(z.string()).max(3),
+  recommendations: z.array(z.string()).max(1),
   sourceReportIds: z.array(z.number().int().positive()),
   policyChunkIds: z.array(z.string()),
   qaChunkIds: z.array(z.number().int().positive()),
   bossStatus: z.enum(["not_needed", "completed", "budget_blocked", "failed"]),
   bossSummary: z.string(),
-  bossQuestions: z.array(z.string()).max(6),
+  bossQuestions: z.array(z.string()).max(2),
   model: z.string(),
   sieRequestCount: z.number().int().min(1).max(2),
   supervisorInputWords: z.number().int().min(0).max(250),

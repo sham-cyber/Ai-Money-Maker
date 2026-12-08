@@ -59,7 +59,6 @@ import {
   BUSINESS_AGENT_MODEL,
   BusinessAgentAIError,
   runSupervisorReview,
-  supervisorInputWordCount,
 } from "../services/business-agent-ai";
 import {
   BusinessWorkflowRAGError,
@@ -594,7 +593,7 @@ router.post("/business/knowledge-answer", async (req: Request, res: Response) =>
     const allowance = await reserveSIECall(ownerId, 3);
     if (!allowance.allowed) {
       res.setHeader("Retry-After", String(allowance.retryAfterSeconds));
-      res.status(429).json({ error: "Three SIE requests are needed for Encode → cosine retrieval → Score → Generate. Nothing was sent because the full pipeline does not fit the remaining hourly allowance." });
+      res.status(429).json({ error: "Three SIE requests are needed for Encode → cosine retrieval → Score → Generate. Nothing was sent because the full pipeline does not fit today's remaining IST allowance." });
       return;
     }
 
@@ -720,71 +719,6 @@ router.post("/business/supervisor-review", async (req: Request, res: Response) =
       date: report.reportDate,
       text: report.reportText,
     }));
-    const allPolicyChunks = await getBusinessWorkflowPolicyChunks();
-    const eligiblePolicyChunks = allPolicyChunks.filter((chunk) =>
-      supervisorInputWordCount(
-        parsed.data.question,
-        sources,
-        formatWorkflowPolicyForPrompt([chunk]),
-      ) <= 250,
-    );
-    if (eligiblePolicyChunks.length === 0) {
-      res.status(400).json({ error: "The question and selected reports exceed the 250-word input limit. Select fewer or shorter reports." });
-      return;
-    }
-    const policyChunks = await retrieveBusinessWorkflowPolicies(
-      parsed.data.question,
-      2,
-      eligiblePolicyChunks,
-    );
-    const workflowPolicy = formatWorkflowPolicyForPrompt(policyChunks);
-    const ownerQaRows = await db
-      .select({
-        id: businessQaChunks.id,
-        question: businessQaChunks.question,
-        answer: businessQaChunks.answer,
-        createdAt: businessQaChunks.createdAt,
-      })
-      .from(businessQaChunks)
-      .where(eq(businessQaChunks.ownerId, ownerId))
-      .orderBy(desc(businessQaChunks.createdAt))
-      .limit(100);
-    const qaChunks = retrieveOwnerQaChunks(parsed.data.question, ownerQaRows, 2);
-    while (
-      qaChunks.length > 0 &&
-      supervisorInputWordCount(
-        parsed.data.question,
-        sources,
-        workflowPolicy,
-        formatOwnerQaChunks(qaChunks),
-      ) > 250
-    ) {
-      qaChunks.pop();
-    }
-    while (
-      policyChunks.length > 1 &&
-      supervisorInputWordCount(
-        parsed.data.question,
-        sources,
-        formatWorkflowPolicyForPrompt(policyChunks),
-        formatOwnerQaChunks(qaChunks),
-      ) > 250
-    ) {
-      policyChunks.pop();
-    }
-    const selectedWorkflowPolicy = formatWorkflowPolicyForPrompt(policyChunks);
-    const ownerQaGuidance = formatOwnerQaChunks(qaChunks);
-    if (
-      supervisorInputWordCount(
-        parsed.data.question,
-        sources,
-        selectedWorkflowPolicy,
-        ownerQaGuidance,
-      ) > 250
-    ) {
-      res.status(400).json({ error: "The selected reports and local guidance exceed the 250-word input limit." });
-      return;
-    }
     if (!(await getAIMasterState(ownerId)).enabled) {
       res.status(423).json({ error: "AI was turned off before the Supervisor request. No SIE request was sent." });
       return;
@@ -798,14 +732,14 @@ router.post("/business/supervisor-review", async (req: Request, res: Response) =
       res.status(423).json({ error: "Business SIE analysis was turned off before the Supervisor request. No SIE request was sent." });
       return;
     }
-    if (aiState.callsRemainingThisHour < 1) {
-      res.status(429).json({ error: "No SIE requests remain in the owner’s hourly allowance. Local retrieval made no provider request." });
+    if (aiState.callsRemainingToday < 1) {
+      res.status(429).json({ error: "No SIE requests remain in the owner’s allowance for this IST calendar day. Local retrieval made no provider request." });
       return;
     }
     const supervisorAllowance = await reserveSIECall(ownerId);
     if (!supervisorAllowance.allowed) {
       res.setHeader("Retry-After", String(supervisorAllowance.retryAfterSeconds));
-      res.status(429).json({ error: "The owner’s SIE hourly limit has been reached. Local retrieval made no provider request." });
+      res.status(429).json({ error: "The owner’s SIE daily limit has been reached. Local retrieval made no provider request." });
       return;
     }
     const reviewedAt = new Date();
@@ -823,8 +757,6 @@ router.post("/business/supervisor-review", async (req: Request, res: Response) =
       apiKey,
       question: parsed.data.question,
       sources,
-      workflowPolicy: selectedWorkflowPolicy,
-      ownerQaGuidance,
       allowBoss: async () => {
         const allowance = await reserveSIECall(ownerId);
         bossAllowanceGranted = allowance.allowed;
@@ -839,8 +771,8 @@ router.post("/business/supervisor-review", async (req: Request, res: Response) =
         reviewDate: parsed.data.reportDate,
         question: parsed.data.question,
         sourceReportIds: parsed.data.reportIds,
-        policyChunkIds: policyChunks.map((chunk) => chunk.chunk_id),
-        qaChunkIds: qaChunks.map((chunk) => chunk.id),
+        policyChunkIds: [],
+        qaChunkIds: [],
         supervisorSignal: result.supervisor.signal,
         supervisorSummary: result.supervisor.summary,
         recommendations: result.supervisor.recommendations,

@@ -23,7 +23,7 @@ import { normalizeWhatsAppPhoneNumber } from "./invoice-followup-reminders";
 import {
   getAIMasterEnabled,
   reserveSIECall,
-  SIE_CALLS_PER_OWNER_PER_HOUR,
+  SIE_CALLS_PER_OWNER_PER_IST_DAY,
 } from "./invoice-followup-settings";
 import { getOwnerCredential } from "./owner-api-vault";
 import {
@@ -702,7 +702,7 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
             .set({
               status: "analysis_unavailable",
               analysisStage: null,
-              lastError: `The per-owner SIE limit of ${SIE_CALLS_PER_OWNER_PER_HOUR} calls per hour was reached. The reply remains available for manual review.`,
+              lastError: `The per-owner SIE allowance of ${SIE_CALLS_PER_OWNER_PER_IST_DAY} requests for the IST calendar day was reached. The reply remains available for manual review.`,
               updatedAt: new Date(),
             })
             .where(eq(businessDailyReports.id, row.id));
@@ -740,7 +740,7 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
           .set({
             status: "analysis_unavailable",
             analysisStage: null,
-            lastError: `The per-owner SIE limit of ${SIE_CALLS_PER_OWNER_PER_HOUR} calls per hour was reached. The original report remains available for manual review.`,
+            lastError: `The per-owner SIE allowance of ${SIE_CALLS_PER_OWNER_PER_IST_DAY} requests for the IST calendar day was reached. The original report remains available for manual review.`,
             updatedAt: new Date(),
           })
           .where(eq(businessDailyReports.id, row.id));

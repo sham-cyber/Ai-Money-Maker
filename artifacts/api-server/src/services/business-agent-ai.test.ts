@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  MAX_AGENT_INPUT_TOKEN_BYTES,
+  MAX_AGENT_OUTPUT_TOKENS,
   BusinessAgentAIError,
   runSupervisorReview,
   type BusinessAgentSource,
@@ -24,12 +26,14 @@ function response(content: unknown): Response {
 
 test("positive Supervisor findings stop after one SIE request", async () => {
   let calls = 0;
+  let supervisorRequestBody: Record<string, unknown> | undefined;
   const result = await runSupervisorReview({
     apiKey: "test-key-not-used-on-network",
     question: "Summarize the reviewed reports.",
     sources,
-    fetcher: async () => {
+    fetcher: async (_url, init) => {
       calls += 1;
+      supervisorRequestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
       return response({
         signal: "positive",
         summary: "The reviewed report shows the stated target was met.",
@@ -43,6 +47,16 @@ test("positive Supervisor findings stop after one SIE request", async () => {
   assert.equal(result.supervisor.signal, "positive");
   assert.equal(result.bossStatus, "not_needed");
   assert.equal(result.boss, null);
+  assert.equal(
+    supervisorRequestBody?.max_completion_tokens,
+    MAX_AGENT_OUTPUT_TOKENS,
+  );
+  const supervisorMessages =
+    supervisorRequestBody?.messages as Array<{ content: string }>;
+  assert.ok(
+    new TextEncoder().encode(supervisorMessages[1]?.content ?? "").length <=
+      MAX_AGENT_INPUT_TOKEN_BYTES,
+  );
 });
 
 test("SIE requests reject redirects so the owner key cannot be forwarded", async () => {
@@ -67,13 +81,17 @@ test("SIE requests reject redirects so the owner key cannot be forwarded", async
 
 test("Boss runs only after a cited negative finding and separate budget approval", async () => {
   let calls = 0;
+  let bossRequestBody: Record<string, unknown> | undefined;
   const result = await runSupervisorReview({
     apiKey: "test-key-not-used-on-network",
     question: "Review the confirmed sales gap.",
     sources,
     allowBoss: async () => true,
-    fetcher: async () => {
+    fetcher: async (_url, init) => {
       calls += 1;
+      if (calls === 2) {
+        bossRequestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      }
       return calls === 1
         ? response({
             signal: "negative",
@@ -92,6 +110,10 @@ test("Boss runs only after a cited negative finding and separate budget approval
   assert.equal(calls, 2);
   assert.equal(result.bossStatus, "completed");
   assert.equal(result.boss?.evidenceIds[0], 17);
+  assert.equal(bossRequestBody?.max_completion_tokens, MAX_AGENT_OUTPUT_TOKENS);
+  const bossMessages = bossRequestBody?.messages as Array<{ content: string }>;
+  const bossContext = bossMessages[1]?.content ?? "";
+  assert.ok(new TextEncoder().encode(bossContext).length <= MAX_AGENT_INPUT_TOKEN_BYTES);
 });
 
 test("a positive finding never invokes Boss, even if the model requests intervention", async () => {
@@ -134,19 +156,29 @@ test("provider failure is terminal and is never retried", async () => {
   assert.equal(calls, 1);
 });
 
-test("oversized input is rejected before any provider request", async () => {
+test("long Supervisor questions are reduced to the conservative 50-token context budget", async () => {
   let calls = 0;
-  await assert.rejects(
-    runSupervisorReview({
-      apiKey: "test-key-not-used-on-network",
-      question: "too many words ".repeat(240),
-      sources,
-      fetcher: async () => {
-        calls += 1;
-        return response({});
-      },
-    }),
-    BusinessAgentAIError,
-  );
-  assert.equal(calls, 0);
+  let capturedContext = "";
+  const result = await runSupervisorReview({
+    apiKey: "test-key-not-used-on-network",
+    question: "too many words ".repeat(240),
+    sources,
+    fetcher: async (_url, init) => {
+      calls += 1;
+      const body = JSON.parse(String(init?.body)) as {
+        messages: Array<{ content: string }>;
+      };
+      capturedContext = body.messages[1]?.content ?? "";
+      return response({
+        signal: "uncertain",
+        summary: "The short excerpt does not establish a reliable finding.",
+        needsBossIntervention: false,
+        recommendations: [],
+        evidenceIds: [17],
+      });
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.supervisor.signal, "uncertain");
+  assert.ok(new TextEncoder().encode(capturedContext).length <= MAX_AGENT_INPUT_TOKEN_BYTES);
 });

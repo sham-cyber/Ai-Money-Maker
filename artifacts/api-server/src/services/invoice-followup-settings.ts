@@ -11,8 +11,9 @@ import {
 } from "./owner-api-vault";
 import {
   evaluateSIECallQuota,
-  SIE_CALLS_PER_OWNER_PER_HOUR,
-  SIE_CALL_RATE_WINDOW_MS,
+  getSIEQuotaSnapshot,
+  SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
+  SIE_CALLS_PER_OWNER_PER_IST_DAY,
 } from "./sie-ai-guardrails";
 
 export const AI_MASTER_OFF_MESSAGE =
@@ -27,7 +28,10 @@ export const AI_MODEL_LABELS = [
   "urchade/gliner_multi-v2.1 · field extraction",
   "nvidia/parakeet-tdt-0.6b-v3 · speech",
 ] as const;
-export { SIE_CALLS_PER_OWNER_PER_HOUR };
+export {
+  SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
+  SIE_CALLS_PER_OWNER_PER_IST_DAY,
+};
 
 export class AIMasterActivationError extends Error {
   constructor(
@@ -45,15 +49,21 @@ export type AIMasterSettingState = {
   enabledUntil: Date | null;
   hardStopAt: Date | null;
   totalUsageSeconds: number;
-  callsRemainingThisHour: number;
-  callsPerHourLimit: number;
+  callsRemainingToday: number;
+  callsPerDayLimit: number;
+  hardStopCallsPerDayLimit: number;
+  quotaDate: string;
+  quotaResetAt: Date;
 };
 
 export type SIECallQuotaState = {
   allowed: boolean;
   retryAfterSeconds: number;
-  callsRemainingThisHour: number;
-  callsPerHourLimit: number;
+  callsRemainingToday: number;
+  callsPerDayLimit: number;
+  hardStopCallsPerDayLimit: number;
+  quotaDate: string;
+  quotaResetAt: Date;
 };
 
 export function shouldForceAIMasterOff(
@@ -112,13 +122,7 @@ export async function getAIMasterState(
   return db.transaction(async (tx) => {
     const row = await getOrCreateSetting(tx, ownerId);
     const now = new Date();
-    const recentCalls = (row.sieCallTimestamps ?? []).filter(
-      (timestamp) => Number.isFinite(timestamp) && timestamp > now.getTime() - SIE_CALL_RATE_WINDOW_MS,
-    ).length;
-    const callsRemainingThisHour = Math.max(
-      0,
-      SIE_CALLS_PER_OWNER_PER_HOUR - recentCalls,
-    );
+    const quota = getSIEQuotaSnapshot(row.sieCallTimestamps ?? [], now.getTime());
     const [sieCredential] = await tx
       .select({ id: ownerApiCredentials.id })
       .from(ownerApiCredentials)
@@ -159,8 +163,11 @@ export async function getAIMasterState(
         enabledUntil: null,
         hardStopAt: null,
         totalUsageSeconds: stopped?.aiTotalUsageSeconds ?? row.aiTotalUsageSeconds,
-        callsRemainingThisHour,
-        callsPerHourLimit: SIE_CALLS_PER_OWNER_PER_HOUR,
+        callsRemainingToday: quota.callsRemainingToday,
+        callsPerDayLimit: SIE_CALLS_PER_OWNER_PER_IST_DAY,
+        hardStopCallsPerDayLimit: SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
+        quotaDate: quota.quotaDate,
+        quotaResetAt: quota.quotaResetAt,
       };
     }
     return {
@@ -168,8 +175,11 @@ export async function getAIMasterState(
       enabledUntil: row.sieEnabled && hasSIECredential ? row.aiEnabledUntil : null,
       hardStopAt: row.sieEnabled && hasSIECredential ? row.aiHardStopAt : null,
       totalUsageSeconds: row.aiTotalUsageSeconds,
-      callsRemainingThisHour,
-      callsPerHourLimit: SIE_CALLS_PER_OWNER_PER_HOUR,
+      callsRemainingToday: quota.callsRemainingToday,
+      callsPerDayLimit: SIE_CALLS_PER_OWNER_PER_IST_DAY,
+      hardStopCallsPerDayLimit: SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
+      quotaDate: quota.quotaDate,
+      quotaResetAt: quota.quotaResetAt,
     };
   });
 }
@@ -202,11 +212,11 @@ export async function reserveSIECall(
     return {
       allowed: quota.allowed,
       retryAfterSeconds: quota.retryAfterSeconds,
-      callsRemainingThisHour: Math.max(
-        0,
-        SIE_CALLS_PER_OWNER_PER_HOUR - quota.recentCallTimestamps.length,
-      ),
-      callsPerHourLimit: SIE_CALLS_PER_OWNER_PER_HOUR,
+      callsRemainingToday: quota.callsRemainingToday,
+      callsPerDayLimit: SIE_CALLS_PER_OWNER_PER_IST_DAY,
+      hardStopCallsPerDayLimit: SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
+      quotaDate: quota.quotaDate,
+      quotaResetAt: quota.quotaResetAt,
     };
   });
 }
@@ -228,8 +238,13 @@ export async function requireSIECallAllowance(
   if (quota.allowed) return true;
   res.setHeader("Retry-After", String(quota.retryAfterSeconds));
   res.status(429).json({
-    error: `This account has reached its SIE limit of ${quota.callsPerHourLimit} calls per hour. Try again later.`,
+    error: `This account has reached its SIE allowance of ${quota.callsPerDayLimit} requests for ${quota.quotaDate} IST. It resets at midnight IST.`,
     retryAfterSeconds: quota.retryAfterSeconds,
+    quotaDate: quota.quotaDate,
+    quotaResetAt: quota.quotaResetAt.toISOString(),
+    callsRemainingToday: quota.callsRemainingToday,
+    callsPerDayLimit: quota.callsPerDayLimit,
+    hardStopCallsPerDayLimit: quota.hardStopCallsPerDayLimit,
   });
   return false;
 }

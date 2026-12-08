@@ -406,8 +406,10 @@ function Dashboard() {
       aiEnabled={aiEnabled}
       aiEnabledUntil={aiSettingQuery.data?.enabledUntil}
       aiTotalUsageSeconds={aiSettingQuery.data?.totalUsageSeconds}
-      aiCallsRemainingThisHour={aiSettingQuery.data?.callsRemainingThisHour}
-      aiCallsPerHourLimit={aiSettingQuery.data?.callsPerHourLimit}
+      aiCallsRemainingToday={aiSettingQuery.data?.callsRemainingToday}
+      aiCallsPerDayLimit={aiSettingQuery.data?.callsPerDayLimit}
+      aiQuotaResetAt={aiSettingQuery.data?.quotaResetAt}
+      aiHardStopCallsPerDayLimit={aiSettingQuery.data?.hardStopCallsPerDayLimit}
       aiModels={aiSettingQuery.data?.models}
       aiPending={aiSettingQuery.isLoading || aiSettingQuery.isError || updateAISetting.isPending}
       aiError={aiSettingError || (aiSettingQuery.isError ? 'AI status could not load. Refresh to try again.' : undefined)}

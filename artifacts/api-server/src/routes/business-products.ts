@@ -126,7 +126,7 @@ async function indexProduct(
   if (!allowance.allowed) {
     return {
       ready: false,
-      message: `Product saved. No SIE request was sent because one request is not available for this hour. Retry after ${allowance.retryAfterSeconds} seconds.`,
+      message: `Product saved. No SIE request was sent because the daily IST allowance is exhausted. The quota resets at midnight IST.`,
     };
   }
 

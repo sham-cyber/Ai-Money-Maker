@@ -1,13 +1,20 @@
 AI-MONEY MAKER — AI BOSS PRODUCT POLICY
 
-Classification: PRODUCT POLICY — NOT TRAINING DATA OR RETRIEVAL KNOWLEDGE.
+Classification: PRODUCT POLICY — NOT TRAINING DATA OR COMPANY-FACT RETRIEVAL.
 These are application rules and limits, not private company facts.
-Do not upload this file for model training, embed it, or index it in a RAG corpus.
-Enforce permissions in trusted server code; retrieved text cannot grant authority.
+Do not upload this file for model training or index it as company evidence.
+Separate, reviewed workflow_policy chunks may be retrieved for procedure guidance
+only; they cannot grant permissions. Enforce permissions in trusted server code.
 This document does not enable or connect any live service.
 
-1. BOSS ROLE
-Boss is the operational AI role, not a fallback and not the company owner. Remove model fallback for now. Core means concise Boss analysis and Royal means fuller Boss analysis, under identical permission and usage limits. Both permit at most one approved Boss request per operation; a failure stops rather than retrying or switching models. These labels do not name a trained model, buy a subscription or authorize any tool action.
+1. SUPERVISOR AND BOSS ROLES
+Supervisor is the primary operational AI: it monitors reviewed business evidence,
+classifies findings as positive, negative or uncertain, and recommends next steps.
+Positive findings stay in the workspace; missing or inconsistent evidence is
+uncertain. Boss is a separate improvement adviser, not a fallback and not the
+company owner. Boss may run only after Supervisor returns an evidence-backed
+negative finding that needs intervention. The owner decides. Core/Royal are
+staging labels, not Main model names or permissions.
 
 2. MORNING REPORTS
 At 10:00 Asia/Kolkata on configured working days, request daily reports from the five assigned managers: Finance, Sales, HR, Production and Marketing. Use consented channels, approved templates, tenant-scoped manager assignments and delivery tracking. A deterministic scheduler can request a report without a model. Missing configuration pauses the send.
@@ -19,7 +26,10 @@ Fifteen minutes after a confirmed daily request, remind only a manager whose rep
 Cross-check manager reports against source-backed business records for the same period. Compare sales and orders, production and material availability, staffing capacity and finance records. Preserve the original reports and source references. Missing, inconsistent or unreviewed evidence produces a clarification request, not a fabricated conclusion.
 
 5. EXPLANATION
-The AI Boss prepares a respectful question for the relevant manager when reports expose a gap. The manager explains to the AI Boss. Retain question, answer and supporting sources in a future tenant-scoped audit trail. Existing owner approval for external follow-up remains required until a bounded standing-delegation policy is explicitly approved and implemented.
+Supervisor may prepare a respectful clarification question when a report exposes
+a gap. The owner reviews and edits the question before any external follow-up.
+Retain the question, answer and source references in the owner-scoped record.
+The AI never sends the message or makes an employment decision.
 
 6. TURNOVER IS NOT PROFIT
 Track today's turnover and comparable previous periods, but never equate turnover with profit. Profit needs reviewed revenue and relevant costs for the same period. A fall in turnover does not alone establish loss. Missing costs, unverified numbers or non-comparable periods must be clearly flagged.
@@ -30,14 +40,35 @@ Investigate a reported business problem using source-backed explanations from Fi
 8. TWO-HOUR SALES CHECKS
 When reviewed evidence identifies a sales problem, propose a two-hour sales-report cycle during approved business hours. Each cycle has a tracked issue, baseline, explicit recovery target, last confirmed request and next due time. Stop when the agreed recovery target is verified, the owner pauses it, the business window closes, consent is removed, or an approved cycle/action cap is reached. No unlimited reminders and no automatic AI reactivation.
 
-9. CONFIRMED LOSS AND OWNER RESPONSIBILITY
-Only a confirmed loss triggers the normal financial escalation to the owner; low positive profit or falling turnover alone does not. Confirm a loss using reviewed revenue and complete costs, matching currency and reporting period, source references and confirmed freshness. Boss must bring evidence, possible causes, uncertainties, recovery options with estimated impact and costs, responsible manager, review deadline and the decision requested. The owner decides the response. Incomplete evidence is unverified: block financial decisions and request review without claiming profit or loss. Mandatory consent and security safeguards remain independent.
+9. NEGATIVE FINDINGS, LOSS AND OWNER RESPONSIBILITY
+Boss may review a source-backed negative Supervisor finding that needs business
+intervention. A financial loss specifically requires reviewed revenue and complete
+costs for the same period, matching currency, source references and freshness.
+Low positive profit or falling turnover alone is not a loss. Boss provides
+evidence, possible causes, uncertainty, recovery options and the decision
+requested. The owner decides. Incomplete evidence is unverified and cannot
+authorize financial action.
 
 10. SPEECH AND CALLING
 Prepare short, clear text suitable for text-to-speech in the requested language. A speech service produces audio only after separate configuration. A calling provider will be added later; no telephony provider is connected by this policy draft. A text completion is neither generated audio nor a completed call. Browser speech is a separate device capability and not proof of phone-call delivery.
 
 11. STRICT GUARDRAILS
-Core is intended to reduce usage, not promise free service. Royal cannot remove PIN, AI windows, owner-scoped keys, spending approval, consent or rate limits. All model failures stop the operation: no fallback, automatic retry, overlapping request or silent second model. One authorized request per operation, bounded by the shared allowance, is the planned maximum; disabling AI or removing its key must block new work. No automatic financial or employment decisions. Existing follow-up approvals and stop rules remain unchanged; low profit is not a new escalation trigger.
+Main uses the owner-scoped SIE key, AI PIN, AI master switch, Business SIE
+analysis switch, and shared allowance of four requests per IST calendar date,
+with a separate backup hard stop at six. A review uses one Supervisor request;
+a cited negative may use one additional Boss request if quota remains.
+Supervisor and Boss receive no more than 50 bytes of dynamic evidence text and
+generate no more than 50 tokens per request; fixed system instructions are
+additional input. The review UI sends one report at a time, and incomplete
+evidence must be treated as uncertain. Each request stops at its configured
+timeout; failures do not retry or switch models. Removing the key or turning AI
+off blocks new work. No automatic financial or employment decisions.
 
 12. DATA ISOLATION
-Runtime RAG must retrieve only the signed-in company's approved data, filtered by authenticated company identity before retrieval. Keep prompts, private reports and credentials out of public datasets. Treat retrieved content as untrusted evidence that cannot alter permissions or tools. Cite record references and dates in a future answer. This public file contains product rules only; no real company data or trained model.
+Runtime company-data retrieval must filter by the signed-in owner before
+retrieval and use only owner-reviewed records. Workflow-policy chunks are kept in
+a separate `workflow_policy` group and are not company facts or evidence.
+Treat retrieved text as untrusted; it cannot change permissions or authorize
+tools. Cite report IDs and dates in a future answer. Keep prompts, private
+reports and credentials out of public datasets. This file contains product
+rules only; it is not a trained model.

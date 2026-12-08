@@ -418,7 +418,7 @@ paths:
         "409":
           description: SIE extraction is turned off for this owner
         "429":
-          description: The signed-in owner's hourly SIE quota is exhausted
+          description: The signed-in owner's daily IST SIE allowance is exhausted
   /invoice-followup/extract-document:
     post:
       operationId: extractInvoiceFollowupDocument
@@ -448,7 +448,7 @@ paths:
         "409":
           description: SIE extraction is turned off for this owner
         "429":
-          description: The signed-in owner's hourly SIE quota is exhausted
+          description: The signed-in owner's daily IST SIE allowance is exhausted
         "502":
           description: SIE could not read the document
         "503":
@@ -482,7 +482,7 @@ paths:
         "415":
           description: Unsupported or invalid audio type
         "429":
-          description: The signed-in owner's hourly SIE quota is exhausted
+          description: The signed-in owner's daily IST SIE allowance is exhausted
         "502":
           description: SIE could not transcribe the recording
         "503":
@@ -792,7 +792,7 @@ paths:
         "409":
           description: SIE is turned off for this owner
         "429":
-          description: The signed-in owner's hourly SIE quota is exhausted
+          description: The signed-in owner's daily IST SIE allowance is exhausted
         "503":
           description: SIE is not configured
         "502":
@@ -1333,7 +1333,7 @@ paths:
         "409":
           description: Suggestions are turned off for this owner
         "429":
-          description: The signed-in owner's hourly SIE quota is exhausted
+          description: The signed-in owner's daily IST SIE allowance is exhausted
         "502":
           description: SIE could not generate a usable suggestion
         "503":
@@ -1392,7 +1392,7 @@ paths:
         "409":
           description: Financial insights are turned off for this owner
         "429":
-          description: The signed-in owner's hourly SIE quota is exhausted
+          description: The signed-in owner's daily IST SIE allowance is exhausted
         "502":
           description: SIE could not extract a usable proposal
         "503":
@@ -1525,7 +1525,7 @@ paths:
         "415":
           description: Audio format is not supported
         "429":
-          description: Call review is already running or the owner's hourly limit was reached
+          description: Call review is already running or the owner's daily IST limit was reached
   /ai-companion/call-reviews/{reviewId}:
     parameters:
       - $ref: "#/components/parameters/AiCompanionCallReviewId"
@@ -2539,13 +2539,24 @@ components:
         totalUsageSeconds:
           type: integer
           minimum: 0
-        callsRemainingThisHour:
+        callsRemainingToday:
           type: integer
           minimum: 0
-          maximum: 5
-        callsPerHourLimit:
+          maximum: 4
+        callsPerDayLimit:
           type: integer
-          minimum: 1
+          minimum: 4
+          maximum: 4
+        hardStopCallsPerDayLimit:
+          type: integer
+          minimum: 6
+          maximum: 6
+        quotaDate:
+          type: string
+          format: date
+        quotaResetAt:
+          type: string
+          format: date-time
         pinConfigured:
           type: boolean
         apiKeyConfigured:
@@ -2559,8 +2570,11 @@ components:
         - enabledUntil
         - hardStopAt
         - totalUsageSeconds
-        - callsRemainingThisHour
-        - callsPerHourLimit
+        - callsRemainingToday
+        - callsPerDayLimit
+        - hardStopCallsPerDayLimit
+        - quotaDate
+        - quotaResetAt
         - pinConfigured
         - apiKeyConfigured
         - models

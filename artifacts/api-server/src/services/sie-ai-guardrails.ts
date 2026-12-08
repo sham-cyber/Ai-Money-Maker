@@ -1,7 +1,9 @@
 export const SIE_MESSAGE_WORD_LIMIT = 750;
 export const SIE_MESSAGE_HARD_WORD_LIMIT = 1_000;
-export const SIE_CALLS_PER_OWNER_PER_HOUR = 5;
-export const SIE_CALL_RATE_WINDOW_MS = 60 * 60 * 1_000;
+export const SIE_CALLS_PER_OWNER_PER_IST_DAY = 4;
+export const SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY = 6;
+export const SIE_IST_TIME_ZONE = "Asia/Kolkata";
+const IST_DAY_MS = 24 * 60 * 60 * 1_000;
 
 export class SIEMessageLimitError extends Error {
   constructor(
@@ -19,7 +21,58 @@ export type SIEQuotaDecision = {
   allowed: boolean;
   recentCallTimestamps: number[];
   retryAfterSeconds: number;
+  callsUsedToday: number;
+  callsRemainingToday: number;
+  hardStopCallsRemainingToday: number;
+  quotaDate: string;
+  quotaResetAt: Date;
 };
+
+export type SIEQuotaSnapshot = Omit<SIEQuotaDecision, "allowed" | "retryAfterSeconds">;
+
+function istDateKey(timestamp: number): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: SIE_IST_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(timestamp));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function istDayStart(timestamp: number): number {
+  return new Date(`${istDateKey(timestamp)}T00:00:00+05:30`).getTime();
+}
+
+export function getSIEQuotaSnapshot(
+  timestamps: number[],
+  nowMs: number,
+): SIEQuotaSnapshot {
+  const quotaDate = istDateKey(nowMs);
+  const recentCallTimestamps = timestamps
+    .filter(
+      (timestamp) =>
+        Number.isFinite(timestamp) && istDateKey(timestamp) === quotaDate,
+    )
+    .sort((left, right) => left - right);
+  const callsUsedToday = recentCallTimestamps.length;
+  const quotaResetAt = new Date(istDayStart(nowMs) + IST_DAY_MS);
+  return {
+    recentCallTimestamps,
+    callsUsedToday,
+    callsRemainingToday: Math.max(
+      0,
+      SIE_CALLS_PER_OWNER_PER_IST_DAY - callsUsedToday,
+    ),
+    hardStopCallsRemainingToday: Math.max(
+      0,
+      SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY - callsUsedToday,
+    ),
+    quotaDate,
+    quotaResetAt,
+  };
+}
 
 export function countMessageWords(text: string): number {
   return text.trim().split(/\s+/u).filter(Boolean).length;
@@ -63,32 +116,41 @@ export function evaluateSIECallQuota(
   if (!Number.isSafeInteger(requestedCalls) || requestedCalls < 1) {
     throw new Error("requestedCalls must be a positive integer.");
   }
-  const cutoff = nowMs - SIE_CALL_RATE_WINDOW_MS;
-  const recentCallTimestamps = timestamps
-    .filter((timestamp) => Number.isFinite(timestamp) && timestamp > cutoff)
-    .sort((left, right) => left - right);
-
-  if (recentCallTimestamps.length + requestedCalls > SIE_CALLS_PER_OWNER_PER_HOUR) {
-    const callsToExpire =
-      recentCallTimestamps.length +
-      requestedCalls -
-      SIE_CALLS_PER_OWNER_PER_HOUR;
-    const oldestAllowedAt =
-      (recentCallTimestamps[callsToExpire - 1] ?? nowMs) +
-      SIE_CALL_RATE_WINDOW_MS;
+  const snapshot = getSIEQuotaSnapshot(timestamps, nowMs);
+  const requestedTotal = snapshot.callsUsedToday + requestedCalls;
+  if (
+    requestedTotal > SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY ||
+    requestedTotal > SIE_CALLS_PER_OWNER_PER_IST_DAY
+  ) {
     return {
       allowed: false,
-      recentCallTimestamps,
-      retryAfterSeconds: Math.max(1, Math.ceil((oldestAllowedAt - nowMs) / 1_000)),
+      ...snapshot,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((snapshot.quotaResetAt.getTime() - nowMs) / 1_000),
+      ),
     };
   }
 
+  const recentCallTimestamps = [
+    ...snapshot.recentCallTimestamps,
+    ...Array.from({ length: requestedCalls }, () => nowMs),
+  ];
+  const callsUsedToday = recentCallTimestamps.length;
   return {
     allowed: true,
-    recentCallTimestamps: [
-      ...recentCallTimestamps,
-      ...Array.from({ length: requestedCalls }, () => nowMs),
-    ],
+    recentCallTimestamps,
     retryAfterSeconds: 0,
+    callsUsedToday,
+    callsRemainingToday: Math.max(
+      0,
+      SIE_CALLS_PER_OWNER_PER_IST_DAY - callsUsedToday,
+    ),
+    hardStopCallsRemainingToday: Math.max(
+      0,
+      SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY - callsUsedToday,
+    ),
+    quotaDate: snapshot.quotaDate,
+    quotaResetAt: snapshot.quotaResetAt,
   };
 }

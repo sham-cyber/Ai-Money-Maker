@@ -34,7 +34,7 @@ import { transcribeBusinessVoiceWithSIE } from "../services/business-report-sie"
 import {
   getAIMasterEnabled,
   reserveSIECall,
-  SIE_CALLS_PER_OWNER_PER_HOUR,
+  SIE_CALLS_PER_OWNER_PER_IST_DAY,
 } from "../services/invoice-followup-settings";
 import { getOwnerCredential } from "../services/owner-api-vault";
 
@@ -387,7 +387,7 @@ router.post(
         .update(businessVoiceRecordings)
         .set({
           analysisStatus: "analysis_unavailable",
-          lastError: `The per-owner SIE limit of ${SIE_CALLS_PER_OWNER_PER_HOUR} calls per hour was reached or could not be checked. The private recording remains available for review.`,
+          lastError: `The per-owner SIE allowance of ${SIE_CALLS_PER_OWNER_PER_IST_DAY} requests for the IST calendar day was reached or could not be checked. The private recording remains available for review.`,
         })
         .where(
           and(

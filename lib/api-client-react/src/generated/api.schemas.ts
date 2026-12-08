@@ -601,11 +601,21 @@ export interface SIESetting {
   totalUsageSeconds: number;
   /**
      * @minimum 0
-     * @maximum 5
+     * @maximum 4
      */
-  callsRemainingThisHour: number;
-  /** @minimum 1 */
-  callsPerHourLimit: number;
+  callsRemainingToday: number;
+  /**
+     * @minimum 4
+     * @maximum 4
+     */
+  callsPerDayLimit: number;
+  /**
+     * @minimum 6
+     * @maximum 6
+     */
+  hardStopCallsPerDayLimit: number;
+  quotaDate: string;
+  quotaResetAt: string;
   pinConfigured: boolean;
   apiKeyConfigured: boolean;
   models: string[];

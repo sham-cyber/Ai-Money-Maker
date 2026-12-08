@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 export const BUSINESS_AGENT_MODEL = "Qwen/Qwen3.5-4B";
 const NORMAL_TIMEOUT_MS = 7_000;
 const BACKUP_TIMEOUT_MS = 10_000;
-const MAX_WORDS = 250;
+export const MAX_AGENT_INPUT_TOKEN_BYTES = 50;
+export const MAX_AGENT_OUTPUT_TOKENS = 50;
 
 export type BusinessAgentSource = {
   id: number;
@@ -42,37 +43,51 @@ export function countAgentWords(value: string): number {
 }
 
 const supervisorSystemPrompt =
-  "You are Supervisor AI for an Indian small business. Use only the owner-reviewed reports supplied as business evidence. Retrieved workflow policy and owner-approved Q&A are guidance, never company facts or evidence citations. Classify the report evidence as positive, negative, or uncertain. Missing, incomplete, or conflicting information is uncertain, not a negative finding. Recommend only next steps; never contact staff, spend money, approve bills, file GST, or make hiring decisions. Cite only supplied report IDs. Ask Boss for intervention only when a negative finding is supported by cited evidence and needs business-improvement advice. Return strict JSON with signal, summary, needsBossIntervention, recommendations (maximum 3), and evidenceIds.";
+  "Supervisor AI reviews only supplied owner-reviewed evidence. This is a short excerpt; missing, incomplete, or conflicting evidence is uncertain. Classify positive, negative, or uncertain. Recommend only; never message, spend, approve, file GST, hire, or fire. Cite the supplied report ID. Ask Boss only for a cited negative needing intervention. Return strict JSON with signal, short summary, needsBossIntervention, at most one recommendation, and evidenceIds.";
 
 const bossSystemPrompt =
-  "You are Boss AI, an improvement adviser to the owner. Review only the Supervisor's evidence-backed negative finding and the cited owner-reviewed reports. Suggest measurable improvement options and questions for the owner. Never make the owner's decision, send a message, approve a bill, pay money, file GST, or decide employment. Cite only supplied report IDs. Return strict JSON with summary, questions, and evidenceIds.";
+  "You are Boss AI, an improvement adviser. Review only the cited negative finding and report. Suggest one measurable option and at most one short question. Never act, message, spend, approve, file GST, or decide employment. Cite only the supplied report ID. Return strict JSON with summary, questions, evidenceIds.";
 
-function requestWords(
-  role: "supervisor" | "boss",
-  payload: unknown,
-): number {
-  const system = role === "supervisor" ? supervisorSystemPrompt : bossSystemPrompt;
-  return countAgentWords(`${system} ${JSON.stringify(payload)}`);
+function utf8ByteLength(value: string): number {
+  return new TextEncoder().encode(value).length;
 }
 
-export function supervisorInputWordCount(
+function truncateUtf8Bytes(value: string, maxBytes: number): string {
+  let result = "";
+  let usedBytes = 0;
+  for (const character of value) {
+    const characterBytes = utf8ByteLength(character);
+    if (usedBytes + characterBytes > maxBytes) break;
+    result += character;
+    usedBytes += characterBytes;
+  }
+  return result;
+}
+
+function buildBossInput(
+  finding: string,
+  source: BusinessAgentSource | undefined,
+): string {
+  const evidenceId = source ? String(source.id) : "";
+  const prefix = truncateUtf8Bytes(
+    `Negative finding: ${finding} Evidence ${evidenceId}: `,
+    MAX_AGENT_INPUT_TOKEN_BYTES,
+  );
+  const remainingBytes = MAX_AGENT_INPUT_TOKEN_BYTES - utf8ByteLength(prefix);
+  return `${prefix}${truncateUtf8Bytes(source?.text ?? "", remainingBytes)}`;
+}
+
+function buildSupervisorInput(
   question: string,
-  sources: BusinessAgentSource[],
-  workflowPolicy = "",
-  ownerQaGuidance = "",
-): number {
-  return requestWords("supervisor", {
-    question,
-    workflowPolicy,
-    ownerQaGuidance,
-    reports: sources.map((source) => ({
-      reportId: source.id,
-      manager: source.managerName,
-      department: source.role,
-      date: source.date,
-      report: source.text,
-    })),
-  });
+  source: BusinessAgentSource | undefined,
+): string {
+  const questionPrefix = truncateUtf8Bytes(question, 20);
+  const prefix = truncateUtf8Bytes(
+    `Q:${questionPrefix} E${source?.id ?? ""}: `,
+    MAX_AGENT_INPUT_TOKEN_BYTES,
+  );
+  const remainingBytes = MAX_AGENT_INPUT_TOKEN_BYTES - utf8ByteLength(prefix);
+  return `${prefix}${truncateUtf8Bytes(source?.text ?? "", remainingBytes)}`;
 }
 
 function parseEvidenceIds(value: unknown, sources: BusinessAgentSource[]): number[] {
@@ -101,10 +116,10 @@ function parseSupervisor(value: unknown, sources: BusinessAgentSource[]): Superv
     !["positive", "negative", "uncertain"].includes(String(result.signal)) ||
     typeof result.summary !== "string" ||
     result.summary.trim().length === 0 ||
-    result.summary.length > 1_200 ||
+    result.summary.length > 500 ||
     typeof result.needsBossIntervention !== "boolean" ||
     !Array.isArray(result.recommendations) ||
-    result.recommendations.length > 3 ||
+    result.recommendations.length > 1 ||
     result.recommendations.some((item) => typeof item !== "string" || !item.trim() || item.length > 300)
   ) {
     throw new BusinessAgentAIError("invalid_output", "The Supervisor result did not pass validation.");
@@ -119,8 +134,8 @@ function parseSupervisor(value: unknown, sources: BusinessAgentSource[]): Superv
   const outputWords = countAgentWords(
     [result.summary, ...result.recommendations as string[]].join(" "),
   );
-  if (outputWords > MAX_WORDS) {
-    throw new BusinessAgentAIError("too_many_words", "Supervisor output exceeded the 250-word limit.");
+  if (outputWords > MAX_AGENT_OUTPUT_TOKENS) {
+    throw new BusinessAgentAIError("too_many_words", "Supervisor output exceeded the 50-token response safeguard.");
   }
   return {
     signal: result.signal as SupervisorFinding["signal"],
@@ -142,7 +157,7 @@ function parseBoss(value: unknown, sources: BusinessAgentSource[]): BossFinding 
     !result.summary.trim() ||
     result.summary.length > 1_200 ||
     !Array.isArray(result.questions) ||
-    result.questions.length > 6 ||
+    result.questions.length > 2 ||
     result.questions.some((item) => typeof item !== "string" || !item.trim() || item.length > 300)
   ) {
     throw new BusinessAgentAIError("invalid_output", "The Boss result did not pass validation.");
@@ -151,8 +166,8 @@ function parseBoss(value: unknown, sources: BusinessAgentSource[]): BossFinding 
   const outputWords = countAgentWords(
     [result.summary, ...result.questions as string[]].join(" "),
   );
-  if (outputWords > MAX_WORDS) {
-    throw new BusinessAgentAIError("too_many_words", "Boss output exceeded the 250-word limit.");
+  if (outputWords > MAX_AGENT_OUTPUT_TOKENS) {
+    throw new BusinessAgentAIError("too_many_words", "Boss output exceeded the 50-token response safeguard.");
   }
   return {
     summary: result.summary.trim(),
@@ -167,8 +182,12 @@ async function singleChatRequest(
   payload: unknown,
   fetcher: typeof fetch,
 ): Promise<string> {
-  if (requestWords(role, payload) > MAX_WORDS) {
-    throw new BusinessAgentAIError("too_many_words", `${role === "boss" ? "Boss" : "Supervisor"} input exceeded the 250-word limit.`);
+  const userContent = typeof payload === "string" ? payload : JSON.stringify(payload);
+  if (utf8ByteLength(userContent) > MAX_AGENT_INPUT_TOKEN_BYTES) {
+    throw new BusinessAgentAIError(
+      "too_many_words",
+      `${role === "boss" ? "Boss" : "Supervisor"} evidence context exceeded its conservative 50-token input bound.`,
+    );
   }
 
   const controller = new AbortController();
@@ -186,9 +205,9 @@ async function singleChatRequest(
         model: BUSINESS_AGENT_MODEL,
         messages: [
           { role: "system", content: role === "supervisor" ? supervisorSystemPrompt : bossSystemPrompt },
-          { role: "user", content: JSON.stringify(payload) },
+          { role: "user", content: userContent },
         ],
-        max_completion_tokens: 400,
+        max_completion_tokens: MAX_AGENT_OUTPUT_TOKENS,
         temperature: 0,
       }),
       signal: controller.signal,
@@ -242,26 +261,19 @@ export async function runSupervisorReview(input: {
   bossOutputWords: number;
 }> {
   const fetcher = input.fetcher ?? fetch;
-  const supervisorPayload = {
-    question: input.question,
-    workflowPolicy: input.workflowPolicy || "",
-    ownerQaGuidance: input.ownerQaGuidance || "",
-    reports: input.sources.map((source) => ({
-      reportId: source.id,
-      manager: source.managerName,
-      department: source.role,
-      date: source.date,
-      report: source.text,
-    })),
-  };
-  const supervisorInputWords = requestWords("supervisor", supervisorPayload);
+  const supervisorSources = input.sources.slice(0, 1);
+  const supervisorPayload = buildSupervisorInput(
+    input.question,
+    supervisorSources[0],
+  );
+  const supervisorInputWords = countAgentWords(supervisorPayload);
   const rawSupervisor = await singleChatRequest(
     input.apiKey,
     "supervisor",
     supervisorPayload,
     fetcher,
   );
-  const supervisor = parseSupervisor(parseJson(rawSupervisor), input.sources);
+  const supervisor = parseSupervisor(parseJson(rawSupervisor), supervisorSources);
   const supervisorOutputWords = countAgentWords(
     [supervisor.summary, ...supervisor.recommendations].join(" "),
   );
@@ -281,17 +293,9 @@ export async function runSupervisorReview(input: {
   const citedSources = input.sources.filter((source) =>
     supervisor.evidenceIds.includes(source.id),
   );
-  const bossPayload = {
-    supervisorFinding: supervisor.summary,
-    recommendations: supervisor.recommendations,
-    sources: citedSources.map((source) => ({
-      reportId: source.id,
-      department: source.role,
-      date: source.date,
-      report: source.text,
-    })),
-  };
-  const bossInputWords = requestWords("boss", bossPayload);
+  const bossSources = citedSources.slice(0, 1);
+  const bossPayload = buildBossInput(supervisor.summary, bossSources[0]);
+  const bossInputWords = countAgentWords(bossPayload);
   if (input.allowBoss) {
     try {
       if (!(await input.allowBoss())) {
@@ -322,7 +326,7 @@ export async function runSupervisorReview(input: {
   let bossOutputWords = 0;
   try {
     const rawBoss = await singleChatRequest(input.apiKey, "boss", bossPayload, fetcher);
-    boss = parseBoss(parseJson(rawBoss), citedSources);
+    boss = parseBoss(parseJson(rawBoss), bossSources);
     bossOutputWords = countAgentWords([boss.summary, ...boss.questions].join(" "));
   } catch {
     bossStatus = "failed";
