@@ -6,7 +6,9 @@
 
 ## Result
 
-The Main API test suite passes **108 tests**. These simulations did not call
+The Main API test suite now passes **120 tests**, including the input-guard
+and credential-lockout checks. The original SIE timeout simulation passed 108;
+a later cap update is recorded below. These simulations did not call
 Superlinked SIE, FraudGuard, WhatsApp, or any other external provider. They did
 not use real company data or consume provider credits.
 
@@ -23,9 +25,9 @@ configured real-world durations.
 | Invoice audio transcription — `nvidia/parakeet-tdt-0.6b-v3` plus field extraction | 20 sec | 35 sec | Mocked audio request stops at the application backup; the SIE client closes. |
 | Manager report and reply review — `Qwen/Qwen3-4B-Instruct-2507` | 7 sec | 10 sec | Both paths simulated with a non-returning mock; no provider request or retry. Output request cap is 50 tokens. |
 | Business voice transcription — `nvidia/parakeet-tdt-0.6b-v3` | 20 sec | 35 sec | Hung mocked request stops; the SIE client closes. |
-| Companion call recording — `nvidia/parakeet-tdt-0.6b-v3` then `Qwen/Qwen3-4B-Instruct-2507` | 20 sec | 35 sec for the wrapped operation | Mocked transcription/review path stops and closes the client. Its generation setting is 650 tokens. |
-| Companion suggestion and bank-message extraction — `Qwen/Qwen3-4B-Instruct-2507` | 90 sec | 105 sec | Both mocked operations hit the backup stop and close the client. Their configured output limits are 350 and 250 tokens. |
-| Social inquiry summary — `Qwen/Qwen3-4B-Instruct-2507` | 120 sec | 135 sec | Added an independent application backup stop; mocked hung request stops and closes the client. Its configured output limit is 300 tokens. |
+| Companion call recording — `nvidia/parakeet-tdt-0.6b-v3` then `Qwen/Qwen3-4B-Instruct-2507` | 20 sec | 35 sec for the wrapped operation | Mocked transcription/review path stops and closes the client. Generation is now capped at 100 tokens. |
+| Companion suggestion and bank-message extraction — `Qwen/Qwen3-4B-Instruct-2507` | 90 sec | 105 sec | Both mocked operations hit the backup stop and close the client. Suggestion is capped at 100 tokens; bank-message extraction is now capped at 30 tokens. |
+| Social inquiry summary — `Qwen/Qwen3-4B-Instruct-2507` | 120 sec | 135 sec | Independent application backup stop; mocked hung request stops and closes the client. Generation is now capped at 100 tokens. |
 
 ## Safeguard findings
 
@@ -42,7 +44,8 @@ configured real-world durations.
   limits.
 - Generation limits are not uniform across the app. Supervisor/Boss and the
   knowledge answer use 50 tokens; Companion and Social Inquiry use their
-  separate limits shown above. A 50-byte Supervisor/Boss evidence excerpt is
+  separate limits shown above. Companion call review, Companion suggestions,
+  and Social Inquiry use 100-token caps; bank-message extraction uses 30. A 50-byte Supervisor/Boss evidence excerpt is
   a byte bound, not a token measurement.
 - The owner AI switch and request timers are separate safeguards. Routes check
   the owner switch before starting a provider request, but the current switch
@@ -55,7 +58,8 @@ configured real-world durations.
 
 ## Validation
 
-- Main API tests: **108 passed, 0 failed**.
+- Main API tests after input safeguards: **120 passed, 0 failed**.
+- Follow-up cap checks verify Companion call review, Companion suggestions, and Social Inquiry at 100 tokens, plus bank-message extraction at 30.
 - Main API TypeScript check: passed.
 - Main frontend TypeScript check: passed.
 - Simulated provider errors were terminal; tests observed no retry.

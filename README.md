@@ -100,6 +100,9 @@ pnpm --filter @workspace/api-server test
 pnpm test:report
 ```
 
+See [Owner input and test process](docs/OWNER_INPUT_AND_TEST_PROCESS.md) for
+message-field limits, request-rate controls, upload sizes, and safe test steps.
+
 Set `DATABASE_URL` in the server environment. SIE, WhatsApp, and other provider integrations require their own credentials and remain unavailable until configured. Never commit credentials or place server secrets in browser code.
 
 ## Hackathon proof notes

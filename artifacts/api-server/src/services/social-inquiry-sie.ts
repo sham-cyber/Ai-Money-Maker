@@ -9,6 +9,7 @@ import { withFraudGuardModelCall } from "./fraudguard-telemetry";
 const MODEL = "Qwen/Qwen3-4B-Instruct-2507";
 export const SOCIAL_INQUIRY_TIMEOUT_MS = 120_000;
 export const SOCIAL_INQUIRY_BACKUP_STOP_MS = 135_000;
+export const SOCIAL_INQUIRY_MAX_TOKENS = 100;
 const INTENTS = [
   "invoice_or_payment",
   "product_or_quote",
@@ -104,7 +105,7 @@ export async function analyzeSocialInquiryWithSIE(
               content: `Review this message for the owner. Any contact details or claims in it are unverified.\n\n<inbound_message>\n${text}\n</inbound_message>`,
             },
           ],
-          max_completion_tokens: 300,
+          max_completion_tokens: SOCIAL_INQUIRY_MAX_TOKENS,
           temperature: 0.1,
           response_format: {
             type: "json_schema",

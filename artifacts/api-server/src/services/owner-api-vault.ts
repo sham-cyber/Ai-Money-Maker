@@ -12,6 +12,7 @@ import {
   ownerApiCredentials,
   ownerApiSecuritySettings,
 } from "@workspace/db";
+import { recordCredentialFailure } from "./credential-attempt-policy";
 
 const CREDENTIAL_PROVIDERS = [
   "sie",
@@ -173,6 +174,63 @@ export async function verifyOwnerSecret(
   }
 }
 
+export async function recordFailedOwnerCredentialAttempt(
+  ownerId: string,
+  credential: "password" | "pin",
+): Promise<{ blocked: boolean; newlyLocked: boolean }> {
+  return db.transaction(async (tx) => {
+    await tx
+      .insert(ownerApiSecuritySettings)
+      .values({ ownerId })
+      .onConflictDoNothing();
+    const [settings] = await tx
+      .select()
+      .from(ownerApiSecuritySettings)
+      .where(eq(ownerApiSecuritySettings.ownerId, ownerId))
+      .for("update");
+    if (!settings) throw new Error("Owner security settings could not be loaded.");
+
+    const now = new Date();
+    if (credential === "pin") {
+      const decision = recordCredentialFailure(
+        settings.aiPinFailures,
+        settings.aiPinLockedUntil,
+        now,
+      );
+      if (!decision.newlyLocked && decision.blocked) {
+        return { blocked: true, newlyLocked: false };
+      }
+      await tx
+        .update(ownerApiSecuritySettings)
+        .set({
+          aiPinFailures: decision.nextFailures,
+          aiPinLockedUntil: decision.nextLockedUntil,
+          updatedAt: now,
+        })
+        .where(eq(ownerApiSecuritySettings.ownerId, ownerId));
+      return { blocked: decision.blocked, newlyLocked: decision.newlyLocked };
+    }
+
+    const decision = recordCredentialFailure(
+      settings.apiPasswordFailures,
+      settings.apiPasswordLockedUntil,
+      now,
+    );
+    if (!decision.newlyLocked && decision.blocked) {
+      return { blocked: true, newlyLocked: false };
+    }
+    await tx
+      .update(ownerApiSecuritySettings)
+      .set({
+        apiPasswordFailures: decision.nextFailures,
+        apiPasswordLockedUntil: decision.nextLockedUntil,
+        updatedAt: now,
+      })
+      .where(eq(ownerApiSecuritySettings.ownerId, ownerId));
+    return { blocked: decision.blocked, newlyLocked: decision.newlyLocked };
+  });
+}
+
 export async function verifyOwnerAIPin(
   ownerId: string,
   pin: string,
@@ -197,20 +255,14 @@ export async function verifyOwnerAIPin(
     };
   }
   if (!(await verifyOwnerSecret(pin, settings.aiPinHash))) {
-    const failures = settings.aiPinFailures + 1;
-    const locked = failures >= 5;
-    await db
-      .update(ownerApiSecuritySettings)
-      .set({
-        aiPinFailures: locked ? 0 : failures,
-        aiPinLockedUntil: locked ? new Date(Date.now() + 15 * 60 * 1000) : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(ownerApiSecuritySettings.ownerId, ownerId));
+    const failure = await recordFailedOwnerCredentialAttempt(ownerId, "pin");
     return {
       ok: false,
-      status: 403,
-      message: "The AI PIN is incorrect.",
+      status: failure.blocked && !failure.newlyLocked ? 429 : 403,
+      message:
+        failure.blocked && !failure.newlyLocked
+          ? "Too many PIN attempts. Try again after the lockout."
+          : "The AI PIN is incorrect.",
     };
   }
   await db

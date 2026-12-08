@@ -12,6 +12,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import whatsappWebhookRouter from "./routes/whatsapp-webhook";
 import telegramWebhookRouter from "./routes/telegram-webhook";
+import { createApiInputGuards } from "./middlewares/api-input-guards";
 import {
   CLERK_PROXY_PATH,
   clerkProxyMiddleware,
@@ -52,7 +53,7 @@ app.use(
   telegramWebhookRouter,
 );
 app.use(express.json({ limit: "8mb" }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "8mb" }));
 
 app.use(
   clerkMiddleware((req) => ({
@@ -63,6 +64,7 @@ app.use(
   })),
 );
 
+app.use("/api", createApiInputGuards());
 app.use("/api", router);
 
 app.use(

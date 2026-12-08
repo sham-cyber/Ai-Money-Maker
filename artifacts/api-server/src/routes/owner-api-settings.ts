@@ -11,6 +11,7 @@ import {
   hashOwnerSecret,
   isOwnerCredentialProvider,
   listOwnerCredentialProviders,
+  recordFailedOwnerCredentialAttempt,
   saveOwnerCredential,
   verifyOwnerSecret,
 } from "../services/owner-api-vault";
@@ -18,8 +19,6 @@ import {
 const router = Router();
 const UNLOCK_COOKIE = "owner_api_unlock";
 const UNLOCK_TTL_MS = 15 * 60 * 1000;
-const MAX_FAILURES = 5;
-const LOCKOUT_MS = 15 * 60 * 1000;
 const passwordSchema = z.string().min(12).max(128);
 const pinSchema = z.string().regex(/^\d{4,8}$/);
 const secretSchema = z.string().trim().min(8).max(4096);
@@ -139,20 +138,6 @@ function clearUnlockCookie(response: Response): void {
   });
 }
 
-async function attemptPasswordFailure(ownerId: string): Promise<void> {
-  const settings = await getOrCreateSecurity(ownerId);
-  const failures = settings.apiPasswordFailures + 1;
-  await db
-    .update(ownerApiSecuritySettings)
-    .set({
-      apiPasswordFailures: failures >= MAX_FAILURES ? 0 : failures,
-      apiPasswordLockedUntil:
-        failures >= MAX_FAILURES ? new Date(Date.now() + LOCKOUT_MS) : null,
-      updatedAt: new Date(),
-    })
-    .where(eq(ownerApiSecuritySettings.ownerId, ownerId));
-}
-
 router.get("/owner/api-settings", async (req, res): Promise<void> => {
   const ownerId = ownerIdFrom(res);
   const settings = await getOrCreateSecurity(ownerId);
@@ -196,8 +181,15 @@ router.post("/owner/api-settings/password", async (req, res): Promise<void> => {
       typeof currentPassword === "string" &&
       (await verifyOwnerSecret(currentPassword, settings.apiPasswordHash));
     if (!validCurrent) {
-      await attemptPasswordFailure(ownerId);
-      res.status(403).json({ error: "The current API settings password is incorrect." });
+      const failure = await recordFailedOwnerCredentialAttempt(ownerId, "password");
+      res
+        .status(failure.blocked && !failure.newlyLocked ? 429 : 403)
+        .json({
+          error:
+            failure.blocked && !failure.newlyLocked
+              ? "Too many attempts. Try again after the lockout."
+              : "The current API settings password is incorrect.",
+        });
       return;
     }
   }
@@ -231,8 +223,15 @@ router.post("/owner/api-settings/unlock", async (req, res): Promise<void> => {
     !settings.apiPasswordHash ||
     !(await verifyOwnerSecret(password.data, settings.apiPasswordHash))
   ) {
-    await attemptPasswordFailure(ownerId);
-    res.status(403).json({ error: "The API settings password is incorrect." });
+    const failure = await recordFailedOwnerCredentialAttempt(ownerId, "password");
+    res
+      .status(failure.blocked && !failure.newlyLocked ? 429 : 403)
+      .json({
+        error:
+          failure.blocked && !failure.newlyLocked
+            ? "Too many attempts. Try again after the lockout."
+            : "The API settings password is incorrect.",
+      });
     return;
   }
   await db
