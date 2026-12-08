@@ -20,7 +20,8 @@ export const AI_MASTER_OFF_MESSAGE =
 export const AI_ON_WINDOW_MS = 2 * 60 * 1000;
 export const AI_HARD_STOP_MS = 3 * 60 * 1000;
 export const AI_MODEL_LABELS = [
-  "Qwen/Qwen3-4B-Instruct-2507 · text",
+  "Qwen/Qwen3-4B-Instruct-2507 · existing text workflows (availability unverified)",
+  "Qwen/Qwen3.5-4B · Supervisor/Boss text review",
   "zai-org/GLM-OCR · invoice images",
   "docling · PDFs",
   "urchade/gliner_multi-v2.1 · field extraction",

@@ -79,9 +79,11 @@ The backend uses `SIEClient` from `@superlinked/sie-sdk`. The implemented calls 
 | `docling` | `extract`, OCR profile | Finance invoice PDF text recognition |
 | `urchade/gliner_multi-v2.1` | `extract` | Invoice entity and field extraction from text |
 | `nvidia/parakeet-tdt-0.6b-v3` | `extract` | Invoice voice notes, Companion recordings, and Business manager voice transcription |
-| `Qwen/Qwen3-4B-Instruct-2507` | `chatCompletions` | Marketing inquiry summaries; Business report/reply analysis; Companion suggestions, bank messages, and transcript review |
+| `Qwen/Qwen3-4B-Instruct-2507` | `chatCompletions` via SIE SDK | Marketing inquiry summaries; Companion suggestions, bank messages, and transcript review |
+| `BAAI/bge-m3` → `BAAI/bge-reranker-v2-m3` → `Qwen/Qwen3.5-4B` | SIE `encode` → local cosine similarity → SIE `score` → SIE `generate` | Main owner-approved workflow and owner-product RAG; three requests on a full answer, one request on low-similarity fallback |
+| `Qwen/Qwen3.5-4B` | SIE `chat/completions` | Main Supervisor review, then an optional second Boss review after a cited negative finding |
 
-See [Superlinked SIE implementation details](SIE_MODELS.md) for source links, audio-model overrides, and compound request paths. No SIE `encode` or `score` call is implemented in this backend. These are actual code integrations, but the stored mock evidence is **not** a live model execution or accuracy benchmark. AI still requires the owner's key, PIN-controlled activation, and request allowance. This documentation update does not enable AI or FraudGuard, send a request, or deploy the app.
+Supervisor report review uses local weighted keyword retrieval; that local search makes no SIE request. The separate knowledge-answer action uses SIE Encode (`BAAI/bge-m3`), local cosine similarity, SIE Score (`BAAI/bge-reranker-v2-m3`), and SIE Generate (`Qwen/Qwen3.5-4B`). Shared workflow vectors are stored in PostgreSQL JSONB by model and exact content hash. An owner can save products privately and separately approve one SIE Encode request to index a changed product; product vectors are scoped to the authenticated owner. User questions and private Q&A vectors remain transient. See [Superlinked SIE implementation details](SIE_MODELS.md) for source links, audio-model overrides, and request paths. Each SIE request has a seven-second deadline, a ten-second backup stop, and no automatic retry. Stored mock evidence is **not** a live model execution or accuracy benchmark. AI still requires the owner's key, PIN-controlled activation, and request allowance.
 
 ## Run locally
 
@@ -120,40 +122,73 @@ Superlinked has permission to republish this project as an example.
 
 This project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
-## Protected AI Boss staging
+## Supervisor and Boss in Main
 
-The separate [staging source](artifacts/aimm-staging/README.md) now includes a
-private Boss workspace at `/aimm-staging/boss/`. This does **not** promote or
-replace Main. Separate owner sign-ins protect business records; the old synthetic
-desk does not grant access to private data.
+The protected **Supervisor & Boss** workspace is part of Main at
+`/business/boss`. It uses Main’s existing Clerk sign-in, PostgreSQL database,
+owner-scoped SIE key, AI PIN, AI master switch, Business SIE analysis switch,
+and per-owner hourly request allowance. AI is off by default. The owner selects
+and confirms received reports before a request; the selected report text is sent
+to Superlinked SIE only after those gates pass. Saving a short owner-written Q&A
+does not call SIE; each Q&A is stored only for that owner and must be explicitly
+approved before saving.
 
-Working local workflows cover five managers and consented contact details,
-10:00 IST report drafts, reminders after manually confirmed delivery plus 15
-minutes, reviewed business evidence, source retrieval, action plans, bounded
-two-hour Sales checkpoints, INR finance evidence and owner-reviewed loss briefs.
-Core/Royal settings are persisted per owner.
+Supervisor reviews first. It returns a cited positive, negative, or uncertain
+finding and recommendations. Boss receives a second SIE chat request only when
+Supervisor returns an evidence-backed negative finding requiring intervention
+and the owner still has quota. Local weighted keyword retrieval for Supervisor
+searches 36 source-linked workflow chunks and up to 100 owner-private Q&As.
+Q&A entries are limited to 100 characters including their labels. That local
+retrieval uses no provider or embedding request. Supervisor uses one SIE
+request; Boss may add one more.
+Each request stops at 7 seconds with a 10-second
+backup stop, with no automatic retries or fallback model. Each direction is
+capped at 250 words. The result is stored with the authenticated owner and source
+report IDs and retrieved chunk IDs. The page is a local WhatsApp-style review surface; it does not send
+WhatsApp messages, accept incoming messages, place phone calls, or use the
+browser microphone. A request accepted by SIE cannot be recalled; turning AI off
+blocks new requests but does not undo a provider request already received.
 
-Paid AI defaults OFF behind an operator gate and zero owner daily budget. The
-prepared Superlinked SIE adapter needs the owner's key, explicit budget and PIN,
-uses a two-minute window and one-shot request, and has no retry or fallback.
-This new workspace sends no WhatsApp messages, calls or FraudGuard events.
-No new model has been trained and no live Boss model result is claimed.
+The separate **Ask about your business workflow** action first previews local
+keyword matches from those 36 workflow chunks, the signed-in owner's approved
+Q&As, and the owner's product catalog. This preview works without SIE and uses
+no credits. After the owner confirms, the server encodes the question and any
+missing workflow chunks; saved workflow vectors are reused from PostgreSQL.
+Product vectors are considered only for the authenticated owner and only after
+that product has been explicitly indexed. The server deduplicates matching
+content, keeps at most five cosine candidates, and returns a safe fallback when
+the best cosine similarity is below 0.35; that fallback stops after Encode.
+Otherwise it sends the candidates to SIE Score and the top three to SIE
+Generate. The server reserves three owner-quota slots before any provider
+request to prevent a partial pipeline; the UI distinguishes requests actually
+sent from quota slots reserved. Product indexing is a separate, explicitly
+approved single Encode request. User questions and private Q&A vectors are
+never persisted.
+The 100 short workflow statements are grouped into 30 retrieval chunks with at
+least 25 words each; six core chunks are already longer. Each owner can save up
+to 1,000 products. Manager reports are never sent by this action. SIE Generate
+is capped at 50 new tokens (approximately 38 words), with temperature 0.1 and
+top-p 0.9. There is no 250-word cap on this question or answer, and no answer
+is saved as company evidence.
 
-- [Boss guide](AI_BOSS_GUIDE.md)
-- [Product policy, not retrieval/training data](AI_BOSS_POLICY.txt)
+Main’s workflow RAG is a separate `workflow_policy` index, not company facts.
+It guides report review and the India GST/bill workflow. A missing GSTIN is
+unknown—not proof of non-registration. GST must be checked against an official
+human-approved source. The confirmed limits are advisory in the workflow text:
+each bill below INR 10,000, one clearance per company per IST date, and a
+same-date cumulative total below INR 10,000. Main does **not** enforce bill
+clearance, payment, or GST filing through this feature.
+
+The isolated [staging app](artifacts/aimm-staging/README.md) remains a test copy;
+it is not imported as Main’s app shell or database. Its synthetic identity,
+PGlite storage, blocked-egress harness, and staging-only labels stay out of
+Main. The staging runbook and verification notes describe that separate test
+environment only.
+
+- [Isolated staging Boss guide](AI_BOSS_GUIDE.md)
+- [Product policy, not training data](AI_BOSS_POLICY.txt)
 - [Private knowledge-entry format and fictional examples](AI_BOSS_RAG_KNOWLEDGE.txt)
 - [Fictional retrieval acceptance cases](AI_BOSS_RAG_PRACTICE.txt)
-- [Operation, stop and recovery runbook](BOSS_STAGING_RUNBOOK.md)
-- [Verification evidence and limitations](BOSS_STAGING_VERIFICATION.md)
-
-To run the staging source in an installed workspace:
-
-```sh
-pnpm install
-pnpm run typecheck:libs
-pnpm --filter @workspace/aimm-staging run dev
-```
-
-Use the existing managed staging workflow in Replit. The current static production
-setting alone cannot host its private backend. Persistent deployment, backups,
-communication providers and any live SIE test require separate review/approval.
+- [Main workflow-policy chunks](artifacts/invoice-followup/rag/business-flow-chunks.jsonl)
+- [Additional local workflow chunks](artifacts/invoice-followup/rag/business-flow-100-chunks.jsonl)
+- [Staging operation and verification notes](artifacts/aimm-staging/BOSS_STAGING_RUNBOOK.md)

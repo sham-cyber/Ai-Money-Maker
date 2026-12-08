@@ -98,6 +98,7 @@ import CallSchedulePage from '@/pages/CallSchedulePage';
 import WelcomeMessagesPage from '@/pages/WelcomeMessagesPage';
 import CompanionPage from '@/pages/CompanionPage';
 import BusinessPage from '@/pages/BusinessPage';
+import BusinessBossPage from '@/pages/BusinessBossPage';
 import { OwnerApiSettingsPage } from '@/pages/OwnerApiSettingsPage';
 
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
@@ -285,6 +286,7 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
   const nav = [
     { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
     { href: '/business', label: 'Business', icon: Building2 },
+    { href: '/business/boss', label: 'Supervisor & Boss', icon: Sparkles },
     { href: '/invoices', label: 'Invoices', icon: FileText },
     { href: '/calls', label: 'Call schedule', icon: Phone },
     { href: '/welcome-messages', label: 'Welcome messages', icon: MessageCircle },
@@ -1477,6 +1479,7 @@ function SignedInCalls() { return <Protected><AppShell active="/calls"><CallSche
 function SignedInWelcomeMessages() { return <Protected><AppShell active="/welcome-messages"><WelcomeMessagesPage /></AppShell></Protected>; }
 function SignedInCompanion() { return <Protected><AppShell active="/companion"><CompanionPage /></AppShell></Protected>; }
 function SignedInBusiness() { return <Protected><AppShell active="/business"><BusinessPage /></AppShell></Protected>; }
+function SignedInBusinessBoss() { return <Protected><AppShell active="/business/boss"><BusinessBossPage /></AppShell></Protected>; }
 function SignedInManagerDepartment({ department }: { department: 'hr' | 'production' | 'sales' }) {
   return <Protected><AppShell active="/business"><BusinessPage departmentFilter={department} /></AppShell></Protected>;
 }
@@ -1527,6 +1530,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/business/sales" component={() => <SignedInManagerDepartment department="sales" />} />
           <Route path="/department/scrap" component={ScrapDepartmentPage} />
           <Route path="/business" component={SignedInBusiness} />
+          <Route path="/business/boss" component={SignedInBusinessBoss} />
           <Route path="/invoices" component={SignedInInvoices} />
           <Route path="/invoices/new" component={SignedInCapture} />
           <Route path="/invoices/:invoiceId" component={InvoiceRoute} />

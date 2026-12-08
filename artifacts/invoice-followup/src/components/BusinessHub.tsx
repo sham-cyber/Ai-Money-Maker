@@ -22,6 +22,7 @@ type DepartmentItem = {
 
 const departments: DepartmentItem[] = [
   { key: "owner", label: "Owner", href: "/dashboard", icon: UserRound },
+  { key: "boss", label: "Supervisor & Boss", href: "/business/boss", icon: Sparkles },
   { key: "finance", label: "Finance", href: "/invoices", icon: WalletCards },
   { key: "marketing", label: "Marketing", href: "/social-inquiries", icon: Megaphone },
   { key: "hr", label: "HR", href: "/business/hr", icon: Users },

@@ -10,6 +10,7 @@ import youtubeRouter from "./youtube";
 import aiCompanionRouter from "./ai-companion";
 import businessReportsRouter from "./business-reports";
 import businessVoiceRouter from "./business-voice";
+import businessProductsRouter from "./business-products";
 import ownerApiSettingsRouter from "./owner-api-settings";
 
 const router: IRouter = Router();
@@ -24,6 +25,7 @@ router.use(invoiceFollowupRouter);
 router.use(invoiceFollowupCallsRouter);
 router.use(aiCompanionRouter);
 router.use(businessReportsRouter);
+router.use(businessProductsRouter);
 router.use(businessVoiceRouter);
 router.use(ownerApiSettingsRouter);
 

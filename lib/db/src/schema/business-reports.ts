@@ -145,6 +145,7 @@ export const businessDailyReports = pgTable(
     requestSentAt: timestamp("request_sent_at", { withTimezone: true }),
     reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
     reportText: text("report_text").notNull().default(""),
+    ownerReviewedAt: timestamp("owner_reviewed_at", { withTimezone: true }),
     reportMessageIds: text("report_message_ids")
       .array()
       .notNull()
@@ -201,6 +202,41 @@ export const businessDailyReports = pgTable(
     index("business_daily_reports_dispatch_idx").on(
       table.status,
       table.scheduledAt,
+    ),
+  ],
+);
+
+export const businessAgentReviews = pgTable(
+  "business_agent_reviews",
+  {
+    id: serial("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    reviewDate: date("review_date", { mode: "string" }).notNull(),
+    question: text("question").notNull(),
+    sourceReportIds: integer("source_report_ids").array().notNull().default([]),
+    policyChunkIds: jsonb("policy_chunk_ids").$type<string[]>().notNull().default([]),
+    qaChunkIds: integer("qa_chunk_ids").array().notNull().default([]),
+    supervisorSignal: varchar("supervisor_signal", { length: 16 }).notNull(),
+    supervisorSummary: text("supervisor_summary").notNull(),
+    recommendations: jsonb("recommendations").$type<string[]>().notNull().default([]),
+    bossStatus: varchar("boss_status", { length: 24 }).notNull().default("not_needed"),
+    bossSummary: text("boss_summary").notNull().default(""),
+    bossQuestions: jsonb("boss_questions").$type<string[]>().notNull().default([]),
+    model: varchar("model", { length: 160 }).notNull(),
+    sieRequestCount: integer("sie_request_count").notNull().default(1),
+    supervisorInputWords: integer("supervisor_input_words").notNull().default(0),
+    supervisorOutputWords: integer("supervisor_output_words").notNull().default(0),
+    bossInputWords: integer("boss_input_words").notNull().default(0),
+    bossOutputWords: integer("boss_output_words").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("business_agent_reviews_owner_date_idx").on(
+      table.ownerId,
+      table.reviewDate,
+      table.createdAt,
     ),
   ],
 );
@@ -264,6 +300,8 @@ export type BusinessManager = typeof businessManagers.$inferSelect;
 export type NewBusinessManager = typeof businessManagers.$inferInsert;
 export type BusinessDailyReport = typeof businessDailyReports.$inferSelect;
 export type NewBusinessDailyReport = typeof businessDailyReports.$inferInsert;
+export type BusinessAgentReview = typeof businessAgentReviews.$inferSelect;
+export type NewBusinessAgentReview = typeof businessAgentReviews.$inferInsert;
 export type BusinessVoiceRecording =
   typeof businessVoiceRecordings.$inferSelect;
 export type NewBusinessVoiceRecording =
