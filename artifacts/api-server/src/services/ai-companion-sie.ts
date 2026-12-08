@@ -9,6 +9,8 @@ const MODEL = "Qwen/Qwen3-4B-Instruct-2507";
 const CALL_TRANSCRIPTION_MODEL =
   process.env.SIE_CALL_TRANSCRIPTION_MODEL?.trim() ||
   "nvidia/parakeet-tdt-0.6b-v3";
+const VOICE_TIMEOUT_MS = 20_000;
+const VOICE_BACKUP_STOP_MS = 35_000;
 const MAX_CALL_TRANSCRIPT_LENGTH = 24_000;
 
 export class AiCompanionSIEError extends Error {
@@ -165,13 +167,22 @@ async function withClient<T>(
   operation: (client: SIEClient) => Promise<T>,
   apiKey: string | undefined,
   timeoutMs = 90_000,
+  backupStopMs = timeoutMs + 15_000,
 ): Promise<T> {
   if (!apiKey) {
     throw new AiCompanionSIEError("not_configured");
   }
   const client = new SIEClient(undefined, { apiKey, timeoutMs });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const hardStop = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new AiCompanionSIEError("processing_failed")),
+      backupStopMs,
+    );
+    timer.unref?.();
+  });
   try {
-    return await operation(client);
+    return await Promise.race([operation(client), hardStop]);
   } catch (error) {
     if (error instanceof AiCompanionSIEError) {
       throw error;
@@ -186,6 +197,7 @@ async function withClient<T>(
     }
     throw new AiCompanionSIEError("processing_failed");
   } finally {
+    if (timer) clearTimeout(timer);
     await client.close();
   }
 }
@@ -278,7 +290,7 @@ export async function analyzeCallRecordingWithSIE(input: {
       throw new AiCompanionSIEError("processing_failed");
     }
     return { transcript, durationMs, ...analysis };
-  }, input.apiKey, 120_000);
+  }, input.apiKey, VOICE_TIMEOUT_MS, VOICE_BACKUP_STOP_MS);
 }
 
 export async function generateCompanionSuggestion(input: {

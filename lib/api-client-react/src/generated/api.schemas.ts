@@ -591,6 +591,36 @@ export interface SIESettingInput {
   pin?: string;
 }
 
+export type SIESettingModelUsageItem = {
+  modelId: string;
+  /** @minimum 0 */
+  callsUsedToday: number;
+};
+
+export type SIESettingCategoryUsageItemCategory = typeof SIESettingCategoryUsageItemCategory[keyof typeof SIESettingCategoryUsageItemCategory];
+
+
+export const SIESettingCategoryUsageItemCategory = {
+  supervisor: 'supervisor',
+  boss: 'boss',
+  owner_question: 'owner_question',
+  ocr: 'ocr',
+  voice: 'voice',
+  rag: 'rag',
+  product_index: 'product_index',
+  other: 'other',
+} as const;
+
+export type SIESettingCategoryUsageItem = {
+  category: SIESettingCategoryUsageItemCategory;
+  /** @minimum 0 */
+  callsUsedToday: number;
+  /** @minimum 1 */
+  dailyLimit: number;
+  /** @minimum 1 */
+  backupStop: number;
+};
+
 export interface SIESetting {
   enabled: boolean;
   /** @nullable */
@@ -601,19 +631,26 @@ export interface SIESetting {
   totalUsageSeconds: number;
   /**
      * @minimum 0
-     * @maximum 4
+     * @maximum 250
+     */
+  callsUsedToday: number;
+  /**
+     * @minimum 0
+     * @maximum 220
      */
   callsRemainingToday: number;
   /**
-     * @minimum 4
-     * @maximum 4
+     * @minimum 220
+     * @maximum 220
      */
   callsPerDayLimit: number;
   /**
-     * @minimum 6
-     * @maximum 6
+     * @minimum 250
+     * @maximum 250
      */
   hardStopCallsPerDayLimit: number;
+  modelUsage: SIESettingModelUsageItem[];
+  categoryUsage: SIESettingCategoryUsageItem[];
   quotaDate: string;
   quotaResetAt: string;
   pinConfigured: boolean;

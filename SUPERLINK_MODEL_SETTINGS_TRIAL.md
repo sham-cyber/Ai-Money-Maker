@@ -38,17 +38,22 @@ The full call-site list is in [SIE_MODELS.md](SIE_MODELS.md).
 
 ## Shared owner quota and switches
 
-- The normal allowance is **4 SIE requests per owner per IST calendar date**.
-- A separate backup hard stop is **6 requests per IST date**. The normal
-  four-request limit blocks first.
-- The signed-in owner screen shows the remaining daily allowance and its
-  midnight IST reset.
+- The normal allowance is **220 SIE request slots per owner per IST calendar date**, shared by every model and feature.
+- The absolute backup stop is **250 request slots**. The normal 220-slot limit blocks first.
+- Workflow RAG questions have a **9-slot daily limit / 12-slot backup stop**. Each question reserves three model slots: Encode, Score, and Generate, so the normal cap allows three complete questions per IST date.
+- Supervisor reviews have a **3-slot daily limit / 4-slot backup stop**. The fourth review is rate-limited.
+- Boss reviews have a **3-slot daily limit / 6-slot backup stop**. The fourth review is rate-limited; the higher backup stop is a secondary safety ceiling, not extra normal capacity.
+- OCR/extraction has a **55-slot daily limit / 60-slot backup stop**.
+- Voice has a **22-slot daily limit / 25-slot backup stop**.
+- Model and category counters appear on the signed-in Supervisor and Boss page. They count quota reservations, including failed attempts and steps reserved before a multi-request operation begins. This is intentionally conservative; it is not a provider billing report.
+- The global owner control shows the remaining allowance and midnight IST reset.
+- These are owner-wide SIE call limits. Team members do not have separate AI identities or a member-to-Boss request route in the current app, so per-member quotas are not active. Supervisor runs first; Boss runs only after the existing cited-negative check.
+- Text review timeouts are 7 seconds with a 10-second backup stop. OCR uses 30/40 seconds. Voice uses 20/35 seconds. The SDK primary timeout and app-level backup stop do not retry requests.
 - Before a live trial, verify owner sign-in, the owner AI PIN, the AI master
   switch, the Business SIE analysis switch, the owner's saved SIE credential,
   and the displayed remaining quota.
-- The workflow RAG answer reserves three quota slots before it starts. A
-  low-similarity fallback may send fewer requests but does not return the
-  unused reservation during that operation.
+- A low-similarity RAG fallback may send fewer requests but does not return
+  unused reserved slots during that operation.
 - One per-owner operation lock prevents overlapping workflow RAG, Supervisor,
   Boss, and product-index requests in one running server process.
 

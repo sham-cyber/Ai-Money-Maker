@@ -372,7 +372,13 @@ router.post(
     let sieQuotaAvailable = false;
     if (settings?.aiAnalysisEnabled && aiMasterEnabled && apiKey) {
       try {
-        sieQuotaAvailable = (await reserveSIECall(ownerId)).allowed;
+        sieQuotaAvailable = (await reserveSIECall(ownerId, 1, Date.now(), [
+          {
+            modelId: process.env.SIE_AUDIO_TRANSCRIPTION_MODEL?.trim() ||
+              "nvidia/parakeet-tdt-0.6b-v3",
+            category: "voice",
+          },
+        ])).allowed;
       } catch {
         req.log.warn("SIE usage limit could not be checked; skipping transcription");
       }

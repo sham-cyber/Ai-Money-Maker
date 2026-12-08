@@ -161,15 +161,22 @@ the best cosine similarity is below 0.35; that fallback stops after Encode.
 Otherwise it sends the candidates to SIE Score and the top three to SIE
 Generate. The server reserves three owner-quota slots before any provider
 request to prevent a partial pipeline; the UI distinguishes requests actually
-sent from quota slots reserved. Product indexing is a separate, explicitly
-approved single Encode request. User questions and private Q&A vectors are
-never persisted.
+sent from quota slots reserved. The owner quota is 220 SIE request slots per
+IST calendar date with a 250-slot absolute stop, shared across all models.
+Owner workflow questions stop at 9 slots (12 backup), which permits three
+complete three-request answers per IST date. Supervisor and Boss each allow
+three model requests; request four is blocked (backup stops: Supervisor 4,
+Boss 6). OCR stops at 55 (60 backup), and voice at 22 (25 backup). The
+signed-in Supervisor and Boss page shows daily model and category reservation
+counts. These are owner-wide limits: the current app does not authenticate team
+members as separate AI requesters, so it cannot apply a separate quota to each
+manager. Product indexing is a separate, explicitly approved single Encode
+request. User questions and private Q&A vectors are never persisted.
 The 100 short workflow statements are grouped into 30 retrieval chunks with at
 least 25 words each; six core chunks are already longer. Each owner can save up
 to 1,000 products. Manager reports are never sent by this action. SIE Generate
 is capped at 50 new tokens (approximately 38 words), with temperature 0.1 and
-top-p 0.9. There is no 250-word cap on this question or answer, and no answer
-is saved as company evidence.
+top-p 0.9. The answer is not saved as company evidence.
 
 Main’s workflow RAG is a separate `workflow_policy` index, not company facts.
 It guides report review and the India GST/bill workflow. A missing GSTIN is

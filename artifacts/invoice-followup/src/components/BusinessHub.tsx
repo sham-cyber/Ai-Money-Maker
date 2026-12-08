@@ -136,7 +136,7 @@ export function BusinessHub({
             {typeof aiCallsRemainingToday === "number" &&
               typeof aiCallsPerDayLimit === "number" && (
                 <span data-testid="global-ai-daily-quota">
-                  SIE requests {aiCallsRemainingToday}/{aiCallsPerDayLimit} left today · resets {quotaResetLabel} IST · backup stop {aiHardStopCallsPerDayLimit ?? 6}/day
+                  SIE requests {aiCallsRemainingToday}/{aiCallsPerDayLimit} left today · resets {quotaResetLabel} IST · backup stop {aiHardStopCallsPerDayLimit ?? 250}/day
                 </span>
               )}
             {aiModels.length > 0 && <span className="business-hub-models" title={aiModels.join(" · ")}>{aiModels.join(" · ")}</span>}

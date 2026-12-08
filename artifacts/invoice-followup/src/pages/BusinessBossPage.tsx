@@ -210,6 +210,12 @@ export default function BusinessBossPage() {
     (aiSetting.callsRemainingToday ?? 0) >= 1,
   );
   const requestRemaining = aiSetting?.callsRemainingToday ?? 0;
+  const ownerQuestionUsage = aiSetting?.categoryUsage.find(
+    (usage) => usage.category === "owner_question",
+  );
+  const ownerQuestionRemaining = ownerQuestionUsage
+    ? Math.max(0, ownerQuestionUsage.dailyLimit - ownerQuestionUsage.callsUsedToday)
+    : 9;
   const quotaResetLabel = aiSetting?.quotaResetAt
     ? new Intl.DateTimeFormat("en-IN", {
         timeZone: "Asia/Kolkata",
@@ -217,7 +223,16 @@ export default function BusinessBossPage() {
         minute: "2-digit",
       }).format(new Date(aiSetting.quotaResetAt))
     : "midnight IST";
-  const knowledgeReady = aiReady && requestRemaining >= 3;
+  const quotaDateLabel = aiSetting?.quotaDate
+    ? new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }).format(new Date(aiSetting.quotaDate))
+    : date;
+  const knowledgeReady =
+    aiReady && requestRemaining >= 3 && ownerQuestionRemaining >= 3;
 
   function toggleReport(id: number) {
     setSelectedReports((current) =>
@@ -427,10 +442,65 @@ export default function BusinessBossPage() {
           </p>
           <p className="mt-1 text-xs leading-5 text-[#6e7b70]">
             {receivedReports.length} received report{receivedReports.length === 1 ? "" : "s"} for {date}; AI master switch {aiSetting?.enabled ? "on" : "off"}; Business SIE analysis {workspace?.settings.aiAnalysisEnabled ? "on" : "off"}.
-            {" "}SIE allowance: {requestRemaining}/{aiSetting?.callsPerDayLimit ?? 4} requests remain today (IST), resetting at {quotaResetLabel}; the separate backup hard stop is {aiSetting?.hardStopCallsPerDayLimit ?? 6}/day. A knowledge answer uses three requests; Supervisor uses one and Boss may use one more.
+            {" "}SIE usage: {aiSetting?.callsUsedToday ?? 0}/{aiSetting?.callsPerDayLimit ?? 220} requests used today (IST); {requestRemaining} remain until {quotaResetLabel}. The absolute backup stop is {aiSetting?.hardStopCallsPerDayLimit ?? 250}. Each knowledge answer reserves Encode + Score + Generate (3 requests); Supervisor uses one, and Boss may use one more.
           </p>
         </div>
       </div>
+
+      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4 shadow-sm sm:p-5" aria-label="Daily SIE model and category usage">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-extrabold text-[#294a40]">SIE requests today</h2>
+            <p className="mt-1 text-xs leading-5 text-[#718076]">
+              The app reserves quota before sending a request. Failed attempts and reserved steps count. Every model shares the 220 normal / 250 absolute IST-day cap. Supervisor and Boss each allow three SIE calls per day; a fourth is blocked.
+            </p>
+          </div>
+          <span className="rounded-full border border-[#ded9cd] bg-white px-3 py-1 text-[11px] font-bold text-[#526b5e]">
+            {quotaDateLabel} · IST
+          </span>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {(aiSetting?.categoryUsage ?? [])
+            .filter((usage) => ["supervisor", "boss", "owner_question", "ocr", "voice"].includes(usage.category))
+            .map((usage) => (
+              <div key={usage.category} className="rounded-xl border border-[#e4dfd3] bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#718076]">
+                  {usage.category === "supervisor"
+                    ? "Supervisor reviews"
+                    : usage.category === "boss"
+                      ? "Boss reviews"
+                      : usage.category === "owner_question"
+                        ? "Owner question pipeline"
+                        : usage.category}
+                </p>
+                <p className="mt-1 text-sm font-extrabold text-[#294a40]">
+                  {usage.callsUsedToday}/{usage.dailyLimit} SIE calls
+                </p>
+                <p className="mt-1 text-[10px] text-[#718076]">
+                  {usage.category === "owner_question" ? "Three calls per question · " : ""}
+                  Backup stop {usage.backupStop}
+                </p>
+              </div>
+            ))}
+        </div>
+        <div className="mt-4 overflow-x-auto rounded-xl border border-[#e4dfd3] bg-white">
+          <table className="w-full min-w-[420px] text-left text-xs">
+            <thead className="bg-[#f5f2e9] text-[10px] uppercase tracking-[.12em] text-[#718076]">
+              <tr><th className="px-3 py-2">SIE model</th><th className="px-3 py-2">Reserved calls today</th></tr>
+            </thead>
+            <tbody>
+              {(aiSetting?.modelUsage ?? []).length > 0 ? aiSetting?.modelUsage.map((usage) => (
+                <tr key={usage.modelId} className="border-t border-[#eee9de]">
+                  <td className="px-3 py-2 font-mono-ui text-[#526b5e]">{usage.modelId}</td>
+                  <td className="px-3 py-2 font-bold text-[#294a40]">{usage.callsUsedToday}</td>
+                </tr>
+              )) : (
+                <tr><td colSpan={2} className="px-3 py-3 text-[#718076]">No SIE request slots used on this IST date.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {workspaceQuery.isError && <div role="alert" className="rounded-xl border border-[#e4c5b8] bg-[#fbede5] p-3 text-sm text-[#a04c3b]">Business reports could not be loaded. Try again before starting a review.</div>}
       {aiQuery.isError && <div role="alert" className="rounded-xl border border-[#e4c5b8] bg-[#fbede5] p-3 text-sm text-[#a04c3b]">Owner AI status could not be verified. No AI request can be started.</div>}

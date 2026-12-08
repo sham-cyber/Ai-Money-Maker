@@ -2,6 +2,20 @@ import { createInsertSchema } from "drizzle-zod";
 import { boolean, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
 
+export type PersistedSIECallUsage = {
+  timestamp: number;
+  modelId: string;
+  category:
+    | "supervisor"
+    | "boss"
+    | "owner_question"
+    | "ocr"
+    | "voice"
+    | "rag"
+    | "product_index"
+    | "other";
+};
+
 export const invoiceFollowupSettings = pgTable("invoice_followup_settings", {
   ownerId: text("owner_id").primaryKey(),
   sieEnabled: boolean("sie_enabled").notNull().default(false),
@@ -13,6 +27,10 @@ export const invoiceFollowupSettings = pgTable("invoice_followup_settings", {
     .$type<number[]>()
     .notNull()
     .default([]),
+  sieCallUsageLedger: jsonb("sie_call_usage_ledger")
+    .$type<PersistedSIECallUsage[]>()
+    .notNull()
+    .default([]),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()
@@ -21,7 +39,7 @@ export const invoiceFollowupSettings = pgTable("invoice_followup_settings", {
 
 export const insertInvoiceFollowupSettingsSchema = createInsertSchema(
   invoiceFollowupSettings,
-).omit({ sieCallTimestamps: true, updatedAt: true });
+).omit({ sieCallTimestamps: true, sieCallUsageLedger: true, updatedAt: true });
 
 export type InsertInvoiceFollowupSettings = z.infer<
   typeof insertInvoiceFollowupSettingsSchema

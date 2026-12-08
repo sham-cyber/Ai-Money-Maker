@@ -590,7 +590,11 @@ router.post("/business/knowledge-answer", async (req: Request, res: Response) =>
       BUSINESS_EMBEDDING_MODEL,
       workflowChunks.map(getWorkflowVectorContentHash),
     );
-    const allowance = await reserveSIECall(ownerId, 3);
+    const allowance = await reserveSIECall(ownerId, 3, Date.now(), [
+      { modelId: BUSINESS_EMBEDDING_MODEL, category: "owner_question" },
+      { modelId: BUSINESS_RERANKER_MODEL, category: "owner_question" },
+      { modelId: BUSINESS_KNOWLEDGE_MODEL, category: "owner_question" },
+    ]);
     if (!allowance.allowed) {
       res.setHeader("Retry-After", String(allowance.retryAfterSeconds));
       res.status(429).json({ error: "Three SIE requests are needed for Encode → cosine retrieval → Score → Generate. Nothing was sent because the full pipeline does not fit today's remaining IST allowance." });
@@ -736,7 +740,9 @@ router.post("/business/supervisor-review", async (req: Request, res: Response) =
       res.status(429).json({ error: "No SIE requests remain in the owner’s allowance for this IST calendar day. Local retrieval made no provider request." });
       return;
     }
-    const supervisorAllowance = await reserveSIECall(ownerId);
+    const supervisorAllowance = await reserveSIECall(ownerId, 1, Date.now(), [
+      { modelId: BUSINESS_AGENT_MODEL, category: "supervisor" },
+    ]);
     if (!supervisorAllowance.allowed) {
       res.setHeader("Retry-After", String(supervisorAllowance.retryAfterSeconds));
       res.status(429).json({ error: "The owner’s SIE daily limit has been reached. Local retrieval made no provider request." });
@@ -758,7 +764,9 @@ router.post("/business/supervisor-review", async (req: Request, res: Response) =
       question: parsed.data.question,
       sources,
       allowBoss: async () => {
-        const allowance = await reserveSIECall(ownerId);
+      const allowance = await reserveSIECall(ownerId, 1, Date.now(), [
+        { modelId: BUSINESS_AGENT_MODEL, category: "boss" },
+      ]);
         bossAllowanceGranted = allowance.allowed;
         return allowance.allowed;
       },

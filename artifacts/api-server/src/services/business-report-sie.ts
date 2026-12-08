@@ -17,6 +17,11 @@ const MODEL = "Qwen/Qwen3-4B-Instruct-2507";
 const VOICE_TRANSCRIPTION_MODEL =
   process.env.SIE_CALL_TRANSCRIPTION_MODEL?.trim() ||
   "nvidia/parakeet-tdt-0.6b-v3";
+const BUSINESS_REVIEW_TIMEOUT_MS = 7_000;
+const BUSINESS_REVIEW_BACKUP_STOP_MS = 10_000;
+const BUSINESS_REVIEW_OUTPUT_TOKENS = 50;
+const VOICE_TIMEOUT_MS = 20_000;
+const VOICE_BACKUP_STOP_MS = 35_000;
 const MAX_REPORT_LENGTH = 8_000;
 const MAX_VOICE_TRANSCRIPT_LENGTH = 24_000;
 
@@ -136,7 +141,7 @@ export async function analyzeBusinessManagerReport(input: {
           }),
         },
         ],
-        max_completion_tokens: 650,
+        max_completion_tokens: BUSINESS_REVIEW_OUTPUT_TOKENS,
         temperature: 0,
         response_format: {
         type: "json_schema",
@@ -186,7 +191,7 @@ export async function analyzeBusinessManagerReport(input: {
       throw new AiCompanionSIEError("processing_failed");
     }
     return analysis;
-  }, input.apiKey, 90_000);
+  }, input.apiKey, BUSINESS_REVIEW_TIMEOUT_MS, BUSINESS_REVIEW_BACKUP_STOP_MS);
 }
 
 export async function assessBusinessManagerReply(input: {
@@ -221,7 +226,7 @@ export async function assessBusinessManagerReply(input: {
           }),
         },
         ],
-        max_completion_tokens: 250,
+        max_completion_tokens: BUSINESS_REVIEW_OUTPUT_TOKENS,
         temperature: 0,
         response_format: {
         type: "json_schema",
@@ -270,7 +275,7 @@ export async function assessBusinessManagerReply(input: {
       assessment: parsed.assessment as BusinessFollowupAssessment,
       note,
     };
-  }, input.apiKey);
+  }, input.apiKey, BUSINESS_REVIEW_TIMEOUT_MS, BUSINESS_REVIEW_BACKUP_STOP_MS);
 }
 
 export async function transcribeBusinessVoiceWithSIE(input: {
@@ -309,6 +314,7 @@ export async function transcribeBusinessVoiceWithSIE(input: {
       };
     },
     input.apiKey,
-    120_000,
+    VOICE_TIMEOUT_MS,
+    VOICE_BACKUP_STOP_MS,
   );
 }

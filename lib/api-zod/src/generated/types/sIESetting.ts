@@ -5,6 +5,8 @@
  * API for the Invoice Follow-up app
  * OpenAPI spec version: 0.1.0
  */
+import type { SIESettingCategoryUsageItem } from './sIESettingCategoryUsageItem';
+import type { SIESettingModelUsageItem } from './sIESettingModelUsageItem';
 
 export interface SIESetting {
   enabled: boolean;
@@ -16,19 +18,26 @@ export interface SIESetting {
   totalUsageSeconds: number;
   /**
      * @minimum 0
-     * @maximum 4
+     * @maximum 250
+     */
+  callsUsedToday: number;
+  /**
+     * @minimum 0
+     * @maximum 220
      */
   callsRemainingToday: number;
   /**
-     * @minimum 4
-     * @maximum 4
+     * @minimum 220
+     * @maximum 220
      */
   callsPerDayLimit: number;
   /**
-     * @minimum 6
-     * @maximum 6
+     * @minimum 250
+     * @maximum 250
      */
   hardStopCallsPerDayLimit: number;
+  modelUsage: SIESettingModelUsageItem[];
+  categoryUsage: SIESettingCategoryUsageItem[];
   quotaDate: Date;
   quotaResetAt: Date;
   pinConfigured: boolean;

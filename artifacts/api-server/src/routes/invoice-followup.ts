@@ -945,7 +945,9 @@ router.post("/invoice-followup/extract", async (req, res): Promise<void> => {
   }
   const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
   if (!apiKey) return;
-  if (!(await requireSIECallAllowance(ownerIdFrom(res), res))) return;
+  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 1, [
+    { modelId: "urchade/gliner_multi-v2.1", category: "ocr" },
+  ]))) return;
   try {
     const fields = await extractInvoiceTextWithSIE(
       input.sourceText,
@@ -991,7 +993,15 @@ router.post("/invoice-followup/extract-document", async (req, res): Promise<void
   }
   const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
   if (!apiKey) return;
-  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 2))) return;
+  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 2, [
+    {
+      modelId: input.contentType === "application/pdf"
+        ? "docling"
+        : "zai-org/GLM-OCR",
+      category: "ocr",
+    },
+    { modelId: "urchade/gliner_multi-v2.1", category: "ocr" },
+  ]))) return;
 
   try {
     const fields = await extractInvoiceDocumentWithSIE(
@@ -1062,7 +1072,14 @@ router.post("/invoice-followup/extract-audio", async (req, res): Promise<void> =
   }
   const apiKey = await ownerSIEKeyOrRespond(ownerIdFrom(res), res);
   if (!apiKey) return;
-  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 2))) return;
+  if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 2, [
+    {
+      modelId: process.env.SIE_AUDIO_TRANSCRIPTION_MODEL?.trim() ||
+        "nvidia/parakeet-tdt-0.6b-v3",
+      category: "voice",
+    },
+    { modelId: "urchade/gliner_multi-v2.1", category: "ocr" },
+  ]))) return;
 
   try {
     const { transcript, fields } = await transcribeInvoiceAudioWithSIE(
@@ -1123,9 +1140,12 @@ router.get("/invoice-followup/sie-setting", async (_req, res): Promise<void> => 
         enabledUntil: state.enabledUntil?.toISOString() ?? null,
         hardStopAt: state.hardStopAt?.toISOString() ?? null,
         totalUsageSeconds: state.totalUsageSeconds,
+        callsUsedToday: state.callsUsedToday,
         callsRemainingToday: state.callsRemainingToday,
         callsPerDayLimit: state.callsPerDayLimit,
         hardStopCallsPerDayLimit: state.hardStopCallsPerDayLimit,
+        modelUsage: state.modelUsage,
+        categoryUsage: state.categoryUsage,
         quotaDate: state.quotaDate,
         quotaResetAt: state.quotaResetAt.toISOString(),
         pinConfigured: Boolean(security?.aiPinHash),
@@ -1171,9 +1191,12 @@ router.patch("/invoice-followup/sie-setting", async (req, res): Promise<void> =>
         enabledUntil: state.enabledUntil?.toISOString() ?? null,
         hardStopAt: state.hardStopAt?.toISOString() ?? null,
         totalUsageSeconds: state.totalUsageSeconds,
+        callsUsedToday: state.callsUsedToday,
         callsRemainingToday: state.callsRemainingToday,
         callsPerDayLimit: state.callsPerDayLimit,
         hardStopCallsPerDayLimit: state.hardStopCallsPerDayLimit,
+        modelUsage: state.modelUsage,
+        categoryUsage: state.categoryUsage,
         quotaDate: state.quotaDate,
         quotaResetAt: state.quotaResetAt.toISOString(),
         pinConfigured: Boolean(security?.aiPinHash),

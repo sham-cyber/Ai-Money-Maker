@@ -122,7 +122,9 @@ async function indexProduct(
     return { ready: false, message: "Product saved. AI was stopped before indexing; no SIE request was sent." };
   }
 
-  const allowance = await reserveSIECall(ownerId, 1);
+  const allowance = await reserveSIECall(ownerId, 1, Date.now(), [
+    { modelId: BUSINESS_EMBEDDING_MODEL, category: "product_index" },
+  ]);
   if (!allowance.allowed) {
     return {
       ready: false,

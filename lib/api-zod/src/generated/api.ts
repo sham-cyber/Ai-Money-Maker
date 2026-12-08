@@ -753,14 +753,23 @@ export const ExtractInvoiceFollowupAudioResponse = zod.object({
  */
 export const getInvoiceFollowupSIESettingResponseTotalUsageSecondsMin = 0;
 
+export const getInvoiceFollowupSIESettingResponseCallsUsedTodayMin = 0;
+export const getInvoiceFollowupSIESettingResponseCallsUsedTodayMax = 250;
+
 export const getInvoiceFollowupSIESettingResponseCallsRemainingTodayMin = 0;
-export const getInvoiceFollowupSIESettingResponseCallsRemainingTodayMax = 4;
+export const getInvoiceFollowupSIESettingResponseCallsRemainingTodayMax = 220;
 
-export const getInvoiceFollowupSIESettingResponseCallsPerDayLimitMin = 4;
-export const getInvoiceFollowupSIESettingResponseCallsPerDayLimitMax = 4;
+export const getInvoiceFollowupSIESettingResponseCallsPerDayLimitMin = 220;
+export const getInvoiceFollowupSIESettingResponseCallsPerDayLimitMax = 220;
 
-export const getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin = 6;
-export const getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax = 6;
+export const getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin = 250;
+export const getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax = 250;
+
+export const getInvoiceFollowupSIESettingResponseModelUsageItemCallsUsedTodayMin = 0;
+
+export const getInvoiceFollowupSIESettingResponseCategoryUsageItemCallsUsedTodayMin = 0;
+
+
 
 
 
@@ -769,9 +778,20 @@ export const GetInvoiceFollowupSIESettingResponse = zod.object({
   "enabledUntil": zod.coerce.date().nullable(),
   "hardStopAt": zod.coerce.date().nullable(),
   "totalUsageSeconds": zod.int().min(getInvoiceFollowupSIESettingResponseTotalUsageSecondsMin),
+  "callsUsedToday": zod.int().min(getInvoiceFollowupSIESettingResponseCallsUsedTodayMin).max(getInvoiceFollowupSIESettingResponseCallsUsedTodayMax),
   "callsRemainingToday": zod.int().min(getInvoiceFollowupSIESettingResponseCallsRemainingTodayMin).max(getInvoiceFollowupSIESettingResponseCallsRemainingTodayMax),
   "callsPerDayLimit": zod.int().min(getInvoiceFollowupSIESettingResponseCallsPerDayLimitMin).max(getInvoiceFollowupSIESettingResponseCallsPerDayLimitMax),
   "hardStopCallsPerDayLimit": zod.int().min(getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin).max(getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax),
+  "modelUsage": zod.array(zod.object({
+  "modelId": zod.string(),
+  "callsUsedToday": zod.int().min(getInvoiceFollowupSIESettingResponseModelUsageItemCallsUsedTodayMin)
+})),
+  "categoryUsage": zod.array(zod.object({
+  "category": zod.enum(['supervisor', 'boss', 'owner_question', 'ocr', 'voice', 'rag', 'product_index', 'other']),
+  "callsUsedToday": zod.int().min(getInvoiceFollowupSIESettingResponseCategoryUsageItemCallsUsedTodayMin),
+  "dailyLimit": zod.int().min(1),
+  "backupStop": zod.int().min(1)
+})),
   "quotaDate": zod.coerce.date(),
   "quotaResetAt": zod.coerce.date(),
   "pinConfigured": zod.boolean(),
@@ -797,14 +817,23 @@ export const UpdateInvoiceFollowupSIESettingBody = zod.object({
 
 export const updateInvoiceFollowupSIESettingResponseTotalUsageSecondsMin = 0;
 
+export const updateInvoiceFollowupSIESettingResponseCallsUsedTodayMin = 0;
+export const updateInvoiceFollowupSIESettingResponseCallsUsedTodayMax = 250;
+
 export const updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMin = 0;
-export const updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMax = 4;
+export const updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMax = 220;
 
-export const updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMin = 4;
-export const updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMax = 4;
+export const updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMin = 220;
+export const updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMax = 220;
 
-export const updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin = 6;
-export const updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax = 6;
+export const updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin = 250;
+export const updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax = 250;
+
+export const updateInvoiceFollowupSIESettingResponseModelUsageItemCallsUsedTodayMin = 0;
+
+export const updateInvoiceFollowupSIESettingResponseCategoryUsageItemCallsUsedTodayMin = 0;
+
+
 
 
 
@@ -813,9 +842,20 @@ export const UpdateInvoiceFollowupSIESettingResponse = zod.object({
   "enabledUntil": zod.coerce.date().nullable(),
   "hardStopAt": zod.coerce.date().nullable(),
   "totalUsageSeconds": zod.int().min(updateInvoiceFollowupSIESettingResponseTotalUsageSecondsMin),
+  "callsUsedToday": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsUsedTodayMin).max(updateInvoiceFollowupSIESettingResponseCallsUsedTodayMax),
   "callsRemainingToday": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMin).max(updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMax),
   "callsPerDayLimit": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMin).max(updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMax),
   "hardStopCallsPerDayLimit": zod.int().min(updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin).max(updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax),
+  "modelUsage": zod.array(zod.object({
+  "modelId": zod.string(),
+  "callsUsedToday": zod.int().min(updateInvoiceFollowupSIESettingResponseModelUsageItemCallsUsedTodayMin)
+})),
+  "categoryUsage": zod.array(zod.object({
+  "category": zod.enum(['supervisor', 'boss', 'owner_question', 'ocr', 'voice', 'rag', 'product_index', 'other']),
+  "callsUsedToday": zod.int().min(updateInvoiceFollowupSIESettingResponseCategoryUsageItemCallsUsedTodayMin),
+  "dailyLimit": zod.int().min(1),
+  "backupStop": zod.int().min(1)
+})),
   "quotaDate": zod.coerce.date(),
   "quotaResetAt": zod.coerce.date(),
   "pinConfigured": zod.boolean(),

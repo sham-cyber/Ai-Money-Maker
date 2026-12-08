@@ -2539,18 +2539,51 @@ components:
         totalUsageSeconds:
           type: integer
           minimum: 0
+        callsUsedToday:
+          type: integer
+          minimum: 0
+          maximum: 250
         callsRemainingToday:
           type: integer
           minimum: 0
-          maximum: 4
+          maximum: 220
         callsPerDayLimit:
           type: integer
-          minimum: 4
-          maximum: 4
+          minimum: 220
+          maximum: 220
         hardStopCallsPerDayLimit:
           type: integer
-          minimum: 6
-          maximum: 6
+          minimum: 250
+          maximum: 250
+        modelUsage:
+          type: array
+          items:
+            type: object
+            properties:
+              modelId:
+                type: string
+              callsUsedToday:
+                type: integer
+                minimum: 0
+            required: [modelId, callsUsedToday]
+        categoryUsage:
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+                enum: [supervisor, boss, owner_question, ocr, voice, rag, product_index, other]
+              callsUsedToday:
+                type: integer
+                minimum: 0
+              dailyLimit:
+                type: integer
+                minimum: 1
+              backupStop:
+                type: integer
+                minimum: 1
+            required: [category, callsUsedToday, dailyLimit, backupStop]
         quotaDate:
           type: string
           format: date
@@ -2570,9 +2603,12 @@ components:
         - enabledUntil
         - hardStopAt
         - totalUsageSeconds
+        - callsUsedToday
         - callsRemainingToday
         - callsPerDayLimit
         - hardStopCallsPerDayLimit
+        - modelUsage
+        - categoryUsage
         - quotaDate
         - quotaResetAt
         - pinConfigured

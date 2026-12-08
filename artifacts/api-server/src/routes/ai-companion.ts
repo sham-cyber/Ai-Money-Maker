@@ -424,7 +424,9 @@ router.post(
       });
       return;
     }
-    if (!(await requireSIECallAllowance(ownerId, res))) return;
+    if (!(await requireSIECallAllowance(ownerId, res, 1, [
+      { modelId: "Qwen/Qwen3-4B-Instruct-2507", category: "other" },
+    ]))) return;
 
     try {
       const draft = await generateCompanionSuggestion({
@@ -523,7 +525,9 @@ router.post(
       }
       throw error;
     }
-    if (!(await requireSIECallAllowance(ownerId, res))) return;
+    if (!(await requireSIECallAllowance(ownerId, res, 1, [
+      { modelId: "urchade/gliner_multi-v2.1", category: "ocr" },
+    ]))) return;
 
     try {
       const extraction = await extractBankMessageWithSIE(
@@ -758,7 +762,14 @@ router.post(
       });
       return;
     }
-    if (!(await requireSIECallAllowance(ownerId, res, 2))) return;
+    if (!(await requireSIECallAllowance(ownerId, res, 2, [
+      {
+        modelId: process.env.SIE_CALL_TRANSCRIPTION_MODEL?.trim() ||
+          "nvidia/parakeet-tdt-0.6b-v3",
+        category: "voice",
+      },
+      { modelId: "Qwen/Qwen3-4B-Instruct-2507", category: "other" },
+    ]))) return;
     inFlightCallReviewOwners.add(ownerId);
 
     try {

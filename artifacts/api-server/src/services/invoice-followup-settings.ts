@@ -14,6 +14,10 @@ import {
   getSIEQuotaSnapshot,
   SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
   SIE_CALLS_PER_OWNER_PER_IST_DAY,
+  type SIECallRequestTag,
+  type SIEQuotaCategory,
+  type SIEQuotaCategoryUsage,
+  type SIEQuotaModelUsage,
 } from "./sie-ai-guardrails";
 
 export const AI_MASTER_OFF_MESSAGE =
@@ -21,6 +25,9 @@ export const AI_MASTER_OFF_MESSAGE =
 export const AI_ON_WINDOW_MS = 2 * 60 * 1000;
 export const AI_HARD_STOP_MS = 3 * 60 * 1000;
 export const AI_MODEL_LABELS = [
+  "BAAI/bge-m3 · Encode workflow and product vectors",
+  "BAAI/bge-reranker-v2-m3 · Score workflow and product candidates",
+  "Qwen/Qwen3.5-4B · workflow answers and Supervisor/Boss review",
   "Qwen/Qwen3-4B-Instruct-2507 · existing text workflows (availability unverified)",
   "Qwen/Qwen3.5-4B · Supervisor/Boss text review",
   "zai-org/GLM-OCR · invoice images",
@@ -49,21 +56,28 @@ export type AIMasterSettingState = {
   enabledUntil: Date | null;
   hardStopAt: Date | null;
   totalUsageSeconds: number;
+  callsUsedToday: number;
   callsRemainingToday: number;
   callsPerDayLimit: number;
   hardStopCallsPerDayLimit: number;
   quotaDate: string;
   quotaResetAt: Date;
+  modelUsage: SIEQuotaModelUsage[];
+  categoryUsage: SIEQuotaCategoryUsage[];
 };
 
 export type SIECallQuotaState = {
   allowed: boolean;
   retryAfterSeconds: number;
+  callsUsedToday: number;
   callsRemainingToday: number;
   callsPerDayLimit: number;
   hardStopCallsPerDayLimit: number;
   quotaDate: string;
   quotaResetAt: Date;
+  modelUsage: SIEQuotaModelUsage[];
+  categoryUsage: SIEQuotaCategoryUsage[];
+  blockedCategory: SIEQuotaCategory | null;
 };
 
 export function shouldForceAIMasterOff(
@@ -122,7 +136,11 @@ export async function getAIMasterState(
   return db.transaction(async (tx) => {
     const row = await getOrCreateSetting(tx, ownerId);
     const now = new Date();
-    const quota = getSIEQuotaSnapshot(row.sieCallTimestamps ?? [], now.getTime());
+    const quota = getSIEQuotaSnapshot(
+      row.sieCallTimestamps ?? [],
+      row.sieCallUsageLedger ?? [],
+      now.getTime(),
+    );
     const [sieCredential] = await tx
       .select({ id: ownerApiCredentials.id })
       .from(ownerApiCredentials)
@@ -163,11 +181,14 @@ export async function getAIMasterState(
         enabledUntil: null,
         hardStopAt: null,
         totalUsageSeconds: stopped?.aiTotalUsageSeconds ?? row.aiTotalUsageSeconds,
+        callsUsedToday: quota.callsUsedToday,
         callsRemainingToday: quota.callsRemainingToday,
         callsPerDayLimit: SIE_CALLS_PER_OWNER_PER_IST_DAY,
         hardStopCallsPerDayLimit: SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
         quotaDate: quota.quotaDate,
         quotaResetAt: quota.quotaResetAt,
+        modelUsage: quota.modelUsage,
+        categoryUsage: quota.categoryUsage,
       };
     }
     return {
@@ -175,11 +196,14 @@ export async function getAIMasterState(
       enabledUntil: row.sieEnabled && hasSIECredential ? row.aiEnabledUntil : null,
       hardStopAt: row.sieEnabled && hasSIECredential ? row.aiHardStopAt : null,
       totalUsageSeconds: row.aiTotalUsageSeconds,
+      callsUsedToday: quota.callsUsedToday,
       callsRemainingToday: quota.callsRemainingToday,
       callsPerDayLimit: SIE_CALLS_PER_OWNER_PER_IST_DAY,
       hardStopCallsPerDayLimit: SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
       quotaDate: quota.quotaDate,
       quotaResetAt: quota.quotaResetAt,
+      modelUsage: quota.modelUsage,
+      categoryUsage: quota.categoryUsage,
     };
   });
 }
@@ -194,29 +218,37 @@ export async function reserveSIECall(
   ownerId: string,
   requestedCalls = 1,
   nowMs = Date.now(),
+  requestTags?: SIECallRequestTag[],
 ): Promise<SIECallQuotaState> {
   return db.transaction(async (tx) => {
     const row = await getOrCreateSetting(tx, ownerId);
     const quota = evaluateSIECallQuota(
       row.sieCallTimestamps ?? [],
+      row.sieCallUsageLedger ?? [],
       nowMs,
       requestedCalls,
+      requestTags,
     );
     await tx
       .update(invoiceFollowupSettings)
       .set({
         sieCallTimestamps: quota.recentCallTimestamps,
+        sieCallUsageLedger: quota.recentCallRecords,
         updatedAt: new Date(nowMs),
       })
       .where(eq(invoiceFollowupSettings.ownerId, ownerId));
     return {
       allowed: quota.allowed,
       retryAfterSeconds: quota.retryAfterSeconds,
+      callsUsedToday: quota.callsUsedToday,
       callsRemainingToday: quota.callsRemainingToday,
       callsPerDayLimit: SIE_CALLS_PER_OWNER_PER_IST_DAY,
       hardStopCallsPerDayLimit: SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY,
       quotaDate: quota.quotaDate,
       quotaResetAt: quota.quotaResetAt,
+      modelUsage: quota.modelUsage,
+      categoryUsage: quota.categoryUsage,
+      blockedCategory: quota.blockedCategory,
     };
   });
 }
@@ -225,10 +257,11 @@ export async function requireSIECallAllowance(
   ownerId: string,
   res: Response,
   requestedCalls = 1,
+  requestTags?: SIECallRequestTag[],
 ): Promise<boolean> {
   let quota: SIECallQuotaState;
   try {
-    quota = await reserveSIECall(ownerId, requestedCalls);
+    quota = await reserveSIECall(ownerId, requestedCalls, Date.now(), requestTags);
   } catch {
     res.status(500).json({
       error: "Could not check the SIE usage limit. No AI request was sent.",
@@ -242,9 +275,11 @@ export async function requireSIECallAllowance(
     retryAfterSeconds: quota.retryAfterSeconds,
     quotaDate: quota.quotaDate,
     quotaResetAt: quota.quotaResetAt.toISOString(),
+    callsUsedToday: quota.callsUsedToday,
     callsRemainingToday: quota.callsRemainingToday,
     callsPerDayLimit: quota.callsPerDayLimit,
     hardStopCallsPerDayLimit: quota.hardStopCallsPerDayLimit,
+    blockedCategory: quota.blockedCategory,
   });
   return false;
 }

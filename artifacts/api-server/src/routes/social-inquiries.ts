@@ -216,7 +216,9 @@ router.post(
       });
       return;
     }
-    if (!(await requireSIECallAllowance(ownerIdFrom(res), res))) return;
+    if (!(await requireSIECallAllowance(ownerIdFrom(res), res, 1, [
+      { modelId: "Qwen/Qwen3-4B-Instruct-2507", category: "other" },
+    ]))) return;
 
     try {
       const suggestion = await analyzeSocialInquiryWithSIE(

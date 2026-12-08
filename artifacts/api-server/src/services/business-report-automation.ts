@@ -695,7 +695,9 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
         if (!row.ownerQuestion || !row.followupReplyText.trim()) {
           throw new AiCompanionSIEError("processing_failed");
         }
-        const quota = await reserveSIECall(row.ownerId);
+        const quota = await reserveSIECall(row.ownerId, 1, Date.now(), [
+          { modelId: "Qwen/Qwen3-4B-Instruct-2507", category: "supervisor" },
+        ]);
         if (!quota.allowed) {
           await db
             .update(businessDailyReports)
@@ -733,7 +735,9 @@ async function analyzeReceivedReports(now: Date): Promise<void> {
       }
 
       const facts = await financialFacts(row.ownerId, todayInIndia(now));
-      const quota = await reserveSIECall(row.ownerId);
+      const quota = await reserveSIECall(row.ownerId, 1, Date.now(), [
+        { modelId: "Qwen/Qwen3-4B-Instruct-2507", category: "supervisor" },
+      ]);
       if (!quota.allowed) {
         await db
           .update(businessDailyReports)

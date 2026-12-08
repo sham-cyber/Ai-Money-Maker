@@ -282,7 +282,30 @@ async function createDraft(
   if (canUseSIE) {
     try {
       sieInputText = prepareInboundSIEMessage(sieInputText);
-      canUseSIE = (await reserveSIECall(ownerId, media?.id ? 2 : 1)).allowed;
+      const isPdf = document?.mime_type?.toLowerCase() === "application/pdf";
+      const requestTags = media?.id
+        ? [
+            {
+              modelId: isPdf ? "docling" : "zai-org/GLM-OCR",
+              category: "ocr" as const,
+            },
+            {
+              modelId: "urchade/gliner_multi-v2.1",
+              category: "ocr" as const,
+            },
+          ]
+        : [
+            {
+              modelId: "urchade/gliner_multi-v2.1",
+              category: "ocr" as const,
+            },
+          ];
+      canUseSIE = (await reserveSIECall(
+        ownerId,
+        requestTags.length,
+        Date.now(),
+        requestTags,
+      )).allowed;
     } catch {
       logger.warn(
         { ownerId },
