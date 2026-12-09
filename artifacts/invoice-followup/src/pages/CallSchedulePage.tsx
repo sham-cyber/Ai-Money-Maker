@@ -52,13 +52,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { localeTag, translateTemplate, useLocale } from '@/lib/locale';
 
 const invoiceLimit = { limit: 100 } as const;
 
 const money = (amount?: number | null) =>
   amount == null
     ? 'Amount not recorded'
-    : new Intl.NumberFormat('en-IN', {
+    : new Intl.NumberFormat(localeTag(), {
         style: 'currency',
         currency: 'INR',
         maximumFractionDigits: 0,
@@ -66,7 +67,7 @@ const money = (amount?: number | null) =>
 
 const dateTime = (value?: string | null) =>
   value
-    ? `${new Intl.DateTimeFormat('en-IN', {
+    ? `${new Intl.DateTimeFormat(localeTag(), {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -242,7 +243,7 @@ function ScheduleDialog({
                     <SelectContent>
                       {invoices.map((invoice) => (
                         <SelectItem key={invoice.id} value={String(invoice.id)} data-testid={`option-call-invoice-${invoice.id}`}>
-                          {invoice.customerName} · {invoice.invoiceNumber || `Invoice ${invoice.id}`} · {invoice.customerPhone}
+                          <span data-user-content="true">{invoice.customerName}</span> · {invoice.invoiceNumber || `Invoice ${invoice.id}`} · <span data-user-content="true">{invoice.customerPhone}</span>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -372,7 +373,7 @@ function OutcomeDialog({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#193e35]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" data-testid={`dialog-outcome-${call.id}`}>
       <section className="page-enter w-full max-w-[520px] rounded-t-[1.6rem] border border-[#e4dfd3] bg-[#fbfaf5] shadow-[0_28px_90px_-35px_rgba(20,48,39,.45)] sm:rounded-[1.6rem]">
         <div className="flex items-start justify-between border-b border-[#ebe6da] px-5 py-5 sm:px-7">
-          <div><p className="font-mono-ui text-[10px] uppercase tracking-[.19em] text-[#d07156]">Close the loop</p><h2 className="font-display mt-1 text-xl font-extrabold">Record the call outcome</h2><p className="mt-1 text-xs text-[#78867d]">{call.contactName} · {call.contactPhone}</p></div>
+          <div><p className="font-mono-ui text-[10px] uppercase tracking-[.19em] text-[#d07156]">Close the loop</p><h2 className="font-display mt-1 text-xl font-extrabold">Record the call outcome</h2><p className="mt-1 text-xs text-[#78867d]"><span data-user-content="true">{call.contactName}</span> · <span data-user-content="true">{call.contactPhone}</span></p></div>
           <button onClick={onClose} type="button" data-testid="button-close-outcome" aria-label="Close outcome form" className="rounded-lg p-2 text-[#718077] hover:bg-[#f0eee5]"><X size={18} /></button>
         </div>
         <Form {...form}>
@@ -420,7 +421,7 @@ function CallRow({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 data-testid={`text-call-contact-${call.id}`} className="truncate text-sm font-bold text-[#294a40]">{call.contactName}</h3>
+              <h3 data-user-content="true" data-testid={`text-call-contact-${call.id}`} className="truncate text-sm font-bold text-[#294a40]">{call.contactName}</h3>
               <StatusPill call={call} />
             </div>
             <p className="mt-1 font-mono-ui text-[11px] text-[#61766b]">{call.contactPhone}</p>
@@ -430,11 +431,11 @@ function CallRow({
               <div className="mt-3 rounded-xl border border-[#ead7c5] bg-[#fbf2e9] px-3 py-2.5 text-[11px] leading-5 text-[#806a58]" data-testid={`notice-ai-call-${call.id}`}>
                 AI voice calls are paused while calling media setup is unavailable. No contact has been called.
                 {call.callPermissionType && <span className="block">Permission: {call.callPermissionType === 'temporary' ? 'temporary (7 days)' : 'permanent'}{call.callPermissionGrantedAt ? ` · recorded ${dateTime(call.callPermissionGrantedAt)}` : ''}</span>}
-                {call.callPermissionEvidence && <span className="mt-1 block text-[#6f5d4e]">“{call.callPermissionEvidence}”</span>}
+                {call.callPermissionEvidence && <span data-user-content="true" className="mt-1 block text-[#6f5d4e]">“{call.callPermissionEvidence}”</span>}
                 {call.ownerApprovedAt && <span className="mt-1 block">Owner approved {dateTime(call.ownerApprovedAt)}. Approval did not place a call.</span>}
               </div>
             )}
-            {call.status === 'completed' && call.outcome && <p data-testid={`text-call-outcome-${call.id}`} className="mt-3 rounded-xl bg-[#edf2e9] px-3 py-2.5 text-xs leading-5 text-[#506d5e]">{call.outcome}</p>}
+            {call.status === 'completed' && call.outcome && <p data-user-content="true" data-testid={`text-call-outcome-${call.id}`} className="mt-3 rounded-xl bg-[#edf2e9] px-3 py-2.5 text-xs leading-5 text-[#506d5e]">{call.outcome}</p>}
             {call.status === 'cancelled' && <p className="mt-2 text-[11px] text-[#849087]">This task was cancelled.</p>}
           </div>
         </div>
@@ -458,6 +459,7 @@ function CallRow({
 }
 
 export default function CallSchedulePage() {
+  useLocale();
   const queryClient = useQueryClient();
   const callsQuery = useListInvoiceFollowupCalls({
     query: { queryKey: getListInvoiceFollowupCallsQueryKey() },
@@ -552,7 +554,10 @@ export default function CallSchedulePage() {
   };
 
   const doCancel = async (call: InvoiceFollowupCall) => {
-    if (!window.confirm(`Cancel the follow-up task for ${call.contactName}?`)) return;
+    if (!window.confirm(translateTemplate(
+      'Cancel the follow-up task for {name}?',
+      { name: call.contactName },
+    ))) return;
     setCancelingCallId(call.id);
     try {
       await performMutation(() => cancelCall.mutateAsync({ callId: call.id }), 'Follow-up task cancelled.');

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Check, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { translateTemplate } from "@/lib/locale";
 
 type BusinessProduct = {
   id: number;
@@ -129,7 +130,10 @@ export default function BusinessProductsPanel() {
   }
 
   async function removeProduct(product: BusinessProduct) {
-    if (!window.confirm(`Remove ${product.name} and its saved vector from this account?`)) return;
+    if (!window.confirm(translateTemplate(
+      'Remove {name} and its saved vector from this account?',
+      { name: product.name },
+    ))) return;
     setSaving(true);
     setError("");
     setMessage("");
@@ -294,23 +298,23 @@ export default function BusinessProductsPanel() {
             <div className="flex flex-wrap items-start gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-[#355d4d]">{product.name}</h3>
+                  <h3 data-user-content="true" className="text-sm font-extrabold text-[#355d4d]">{product.name}</h3>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold ${product.vectorReady ? "bg-[#edf6ed] text-[#356a49]" : "bg-[#f5f1e9] text-[#7d6e5d]"}`}>
                     {product.vectorReady && <Check size={10} />}
                     {product.vectorReady ? "Indexed" : "Not indexed"}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-5 text-[#718076]">
+                <p data-user-content="true" className="mt-1 text-[11px] leading-5 text-[#718076]">
                   {[product.category, product.spec, product.material, product.price].filter(Boolean).join(" · ") || "No optional details"}
                 </p>
-                {product.notes && <p className="mt-1 text-[11px] text-[#718076]">{product.notes}</p>}
+                {product.notes && <p data-user-content="true" className="mt-1 text-[11px] text-[#718076]">{product.notes}</p>}
               </div>
               <div className="flex shrink-0 gap-1">
                 <button
                   type="button"
                   onClick={() => editProduct(product)}
                   disabled={saving}
-                  aria-label={`Edit ${product.name}`}
+                  aria-label={translateTemplate('Edit {name}', { name: product.name })}
                   className="rounded-lg p-2 text-[#526b5e] hover:bg-[#f4f2ec] disabled:opacity-50"
                 >
                   <Pencil size={15} />
@@ -319,7 +323,7 @@ export default function BusinessProductsPanel() {
                   type="button"
                   onClick={() => void removeProduct(product)}
                   disabled={saving}
-                  aria-label={`Remove ${product.name}`}
+                  aria-label={translateTemplate('Remove {name}', { name: product.name })}
                   className="rounded-lg p-2 text-[#a04c3b] hover:bg-[#fff0ef] disabled:opacity-50"
                 >
                   <Trash2 size={15} />

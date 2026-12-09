@@ -4,6 +4,7 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from 'react';
+import { getLocale, translate } from '@/lib/locale';
 
 export interface ErrorFallbackProps {
   error: Error;
@@ -36,15 +37,16 @@ function toError(value: unknown): Error {
 }
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
+  const t = (value: string) => translate(value, getLocale());
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-[#f7f5ee] p-4 text-[#193e35]">
       <div className="w-full max-w-lg rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-6 text-center shadow-sm sm:p-8">
-        <p className="font-mono-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#c2694f]">Temporary page error</p>
+        <p className="font-mono-ui text-[10px] font-bold uppercase tracking-[.2em] text-[#c2694f]">{t('Temporary page error')}</p>
         <h1 className="mt-2 text-xl font-semibold text-[#193e35]">
-          This page couldn’t load
+          {t('This page couldn’t load')}
         </h1>
         <p className="mt-2 text-sm leading-6 text-[#64766c]">
-          This is an unexpected loading error, not a “Coming soon” notice. Retry, go back, or return to the overview. If an action was in progress, check its status before repeating it.
+          {t('This is an unexpected loading error, not a “Coming soon” notice. Retry, go back, or return to the overview. If an action was in progress, check its status before repeating it.')}
         </p>
         {/* Dev only: messages can carry API responses and other internals. */}
         {import.meta.env.DEV ? (
@@ -59,7 +61,7 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
             data-testid="button-error-retry"
             className="min-h-11 rounded-xl bg-[#286252] px-4 py-2 text-sm font-semibold text-[#fbf7ec] hover:bg-[#1e5144]"
           >
-            Try again
+            {t('Try again')}
           </button>
           <button
             type="button"
@@ -67,14 +69,14 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
             data-testid="button-error-back"
             className="min-h-11 rounded-xl border border-[#d8d2c4] px-4 py-2 text-sm font-semibold text-[#42675c] hover:bg-[#f0eee5]"
           >
-            Go back
+            {t('Go back')}
           </button>
           <a
             href={import.meta.env.BASE_URL}
             data-testid="link-error-home"
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#d8d2c4] px-4 py-2 text-sm font-semibold text-[#42675c] hover:bg-[#f0eee5]"
           >
-            Overview
+            {t('Overview')}
           </a>
         </div>
       </div>

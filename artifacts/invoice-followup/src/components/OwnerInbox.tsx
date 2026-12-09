@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { CallExperiencePanel } from "./CallExperiencePanel";
+import { localeTag, translateTemplate, useLocale } from "@/lib/locale";
 
 type ContactKey =
   | "owner"
@@ -102,13 +103,13 @@ async function readJson(response: Response) {
 function formatTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(localeTag(), { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(date);
 }
 
 function formatDate(value: string) {
   const date = new Date(`${value}T12:00:00`);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(date);
+  return new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(date);
 }
 
 function roleKey(role: string) {
@@ -137,6 +138,7 @@ function StatusTag({ children, tone = "green" }: { children: React.ReactNode; to
 }
 
 export default function OwnerInbox() {
+  useLocale();
   const { user } = useUser();
   const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? "signed-out"];
   const workspaceQuery = useGetBusinessWorkspace({ query: { queryKey: getGetBusinessWorkspaceQueryKey() } });
@@ -527,7 +529,7 @@ export default function OwnerInbox() {
         <div className="oi-side-foot"><div className="oi-lock"><ShieldCheck size={13} />Private owner inbox</div><div style={{ marginTop: 5 }}>Notes stay in this app. They do not notify employees.</div></div>
       </aside>
 
-      <section className="oi-main" aria-label={`${activeContact.name} inbox`}>
+      <section className="oi-main" aria-label={translateTemplate('Inbox for {name}', { name: activeContact.name })}>
         <header className="oi-chat-head">
           <button type="button" className="oi-back" aria-label="Back to conversations" onClick={() => setMobileChatOpen(false)}><ArrowLeft /></button>
           <Avatar contact={activeContact} small />
@@ -566,7 +568,7 @@ export default function OwnerInbox() {
             <>
               {messages.map((message) => (
                 <article className="oi-message oi-message-owner" key={message.id} data-testid={`inbox-message-${message.id}`}>
-                  {message.body && <div>{message.body}</div>}
+                  {message.body && <div data-user-content="true">{message.body}</div>}
                   {message.attachment && <a className="oi-attachment" href={`/api/business/inbox/attachments/${message.id}`} target="_blank" rel="noreferrer" data-testid={`inbox-attachment-${message.id}`}>
                     {message.attachment.contentType === "application/pdf" ? <File /> : <FileImage />}
                     <span>{message.attachment.fileName}</span><span>Open saved file</span>
@@ -588,12 +590,12 @@ export default function OwnerInbox() {
                       {report.financialSignal === "clear" ? "Clear" : report.financialSignal === "needs_review" ? "Needs review" : report.financialSignal === "insufficient_data" ? "Not enough data" : report.summary ? "Analyzed" : "Received"}
                     </StatusTag>
                   </div>
-                  <div className="oi-report-body">{report.reportText}</div>
+                  <div data-user-content="true" className="oi-report-body">{report.reportText}</div>
                   {(report.summary || report.ownerNote) && <div className="oi-report-meta" style={{ marginTop: 10 }}>
-                    {report.summary && <div><strong>Saved report summary:</strong> {report.summary}</div>}
-                    {report.ownerNote && <div style={{ marginTop: 5 }}><strong>Owner note:</strong> {report.ownerNote}</div>}
+                    {report.summary && <div><strong>Saved report summary:</strong> <span data-user-content="true">{report.summary}</span></div>}
+                    {report.ownerNote && <div style={{ marginTop: 5 }}><strong>Owner note:</strong> <span data-user-content="true">{report.ownerNote}</span></div>}
                   </div>}
-                  {report.financialReason && <div className="oi-report-meta" style={{ marginTop: 8 }}><strong>Signal reason:</strong> {report.financialReason}</div>}
+                  {report.financialReason && <div className="oi-report-meta" style={{ marginTop: 8 }}><strong>Signal reason:</strong> <span data-user-content="true">{report.financialReason}</span></div>}
                   {report.financialSignal && <div className="oi-report-meta" style={{ marginTop: 8 }}>Report signal: <StatusTag tone={report.financialSignal === "needs_review" ? "pink" : report.financialSignal === "insufficient_data" ? "amber" : "muted"}>{report.financialSignal.replaceAll("_", " ")}</StatusTag></div>}
                 </article>
               ))}
@@ -615,9 +617,9 @@ export default function OwnerInbox() {
                       ? review.bossStatus === "failed" || review.bossStatus === "budget_blocked" ? "Attention" : "Reviewed"
                       : review.supervisorSignal === "negative" ? "Attention" : review.supervisorSignal === "uncertain" ? "Uncertain" : "Reviewed"}
                   </StatusTag></div>
-                  <div className="oi-review-text"><strong>Question:</strong> {review.question}<br />{activeKey === "boss" ? review.bossSummary || (review.bossStatus === "budget_blocked" ? "Boss review was blocked by available quota." : "No Boss summary was saved.") : review.supervisorSummary}</div>
-                  {review.recommendations?.length > 0 && activeKey === "supervisor" && <ul className="oi-review-rec">{review.recommendations.map((item, index) => <li key={`${review.id}-${index}`}>{item}</li>)}</ul>}
-                  {review.bossQuestions?.length > 0 && activeKey === "boss" && <ul className="oi-review-rec">{review.bossQuestions.map((item, index) => <li key={`${review.id}-boss-${index}`}>{item}</li>)}</ul>}
+                  <div className="oi-review-text"><strong>Question:</strong> <span data-user-content="true">{review.question}</span><br /><span data-user-content="true">{activeKey === "boss" ? review.bossSummary || (review.bossStatus === "budget_blocked" ? "Boss review was blocked by available quota." : "No Boss summary was saved.") : review.supervisorSummary}</span></div>
+                  {review.recommendations?.length > 0 && activeKey === "supervisor" && <ul className="oi-review-rec" data-user-content="true">{review.recommendations.map((item, index) => <li key={`${review.id}-${index}`}>{item}</li>)}</ul>}
+                  {review.bossQuestions?.length > 0 && activeKey === "boss" && <ul className="oi-review-rec" data-user-content="true">{review.bossQuestions.map((item, index) => <li key={`${review.id}-boss-${index}`}>{item}</li>)}</ul>}
                   <div className="oi-report-meta" style={{ marginTop: 9 }}>Saved {formatTime(review.createdAt)} · source report {review.sourceReportIds.join(", ") || "not recorded"}</div>
                 </article>
               ))}
@@ -657,7 +659,7 @@ export default function OwnerInbox() {
           {activeContact.type === "manager" && <p className="oi-compose-hint"><CircleAlert size={12} />Private owner note for this manager record; not delivered to their stored phone.</p>}
           {activeContact.type === "ai" && <p className="oi-compose-hint"><CircleAlert size={12} />This is not a live chat. No automatic AI answer or external message is sent.</p>}
           <form className="oi-compose" onSubmit={(event) => void sendMessage(event)}>
-            <textarea aria-label={`Write a private note for ${activeContact.name}`} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} placeholder={activeContact.type === "department" || activeContact.type === "manager" ? "Add a private owner note…" : activeContact.type === "ai" ? "Save an owner note in this app…" : "Write a private note…"} data-testid="input-inbox-message" />
+            <textarea aria-label={translateTemplate('Write a private note for {name}', { name: activeContact.name })} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2000} placeholder={activeContact.type === "department" || activeContact.type === "manager" ? "Add a private owner note…" : activeContact.type === "ai" ? "Save an owner note in this app…" : "Write a private note…"} data-testid="input-inbox-message" />
             <button type="submit" className="oi-send" aria-label="Save in-app note" disabled={sending || draftWordCount > 30 || (!draft.trim() && !attachment)} data-testid="button-send-inbox-message">{sending ? <LoaderCircle /> : <Send />}</button>
           </form>
           <p className="oi-compose-hint" aria-live="polite" data-testid="inbox-word-count">

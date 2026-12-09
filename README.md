@@ -69,6 +69,15 @@ See [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md) for the December 5, 2026 work summary a
 - SIE runs directly and its result/error is returned unchanged. Monitoring and database writes are asynchronous and fail-open. When the global gate is off, SIE bypasses the monitor entirely with no FraudGuard database lookup, SDK import, or network request. The receiver accepted a manual one-minute anomaly summary, but ordinary app delivery remains paused/disconnected. Keep the global gate off. The SDK guard policies are not proven by the manual trial; see the report for its separate 2-second abort, 3-second backup and explicit pacing exceptions.
 - Configured workspace credentials were used in the accepted request; this does not verify the published runtime's credentials or tenant attribution. Publishing these reports makes no AI request, sends no event, changes no secret and does not deploy.
 
+## Languages
+
+Public Main offers English and Hindi interface controls from the landing page and
+signed-in app header. Each browser remembers its own selection. Navigation,
+forms, Clerk sign-in/sign-up, dates, numbers, and INR display follow the selected
+locale. User-entered records and source documents remain in their original
+language; invoice OCR language selection stays separate. Switching the interface
+language makes no SIE or other provider request.
+
 ## Superlinked SIE models and where they execute
 
 The backend uses `SIEClient` from `@superlinked/sie-sdk`. The implemented calls are:

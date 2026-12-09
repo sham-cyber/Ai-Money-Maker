@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getGetInvoiceFollowupCallReadinessQueryKey, useGetInvoiceFollowupCallReadiness } from "@workspace/api-client-react";
 import { Camera, CameraOff, Mic, MicOff, Phone, PhoneOff, Radio, Volume2, VolumeX } from "lucide-react";
+import { useLocale } from "@/lib/locale";
 
 type CallMode = "voice" | "video";
 type CallState = "idle" | "connected" | "ended";
@@ -11,6 +12,7 @@ type CallExperiencePanelProps = {
 };
 
 export function CallExperiencePanel({ contactName, phone }: CallExperiencePanelProps) {
+  useLocale();
   const [mode, setMode] = useState<CallMode>("voice");
   const [callState, setCallState] = useState<CallState>("idle");
   const [number, setNumber] = useState(phone ?? "");

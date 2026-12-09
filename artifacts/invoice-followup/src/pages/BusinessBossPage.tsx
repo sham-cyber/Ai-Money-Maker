@@ -20,6 +20,7 @@ import {
   getGetBusinessWorkspaceQueryKey,
   getGetInvoiceFollowupSIESettingQueryKey,
 } from "@workspace/api-client-react";
+import { localeTag, translateTemplate, useLocale } from "@/lib/locale";
 
 type AgentReview = {
   id: number;
@@ -111,6 +112,7 @@ function roleLabel(role: string) {
 }
 
 export default function BusinessBossPage() {
+  useLocale();
   const { user } = useUser();
   const workspaceQuery = useGetBusinessWorkspace({
     query: { queryKey: getGetBusinessWorkspaceQueryKey() },
@@ -217,14 +219,14 @@ export default function BusinessBossPage() {
     ? Math.max(0, ownerQuestionUsage.dailyLimit - ownerQuestionUsage.callsUsedToday)
     : 9;
   const quotaResetLabel = aiSetting?.quotaResetAt
-    ? new Intl.DateTimeFormat("en-IN", {
+     ? new Intl.DateTimeFormat(localeTag(), {
         timeZone: "Asia/Kolkata",
         hour: "numeric",
         minute: "2-digit",
       }).format(new Date(aiSetting.quotaResetAt))
     : "midnight IST";
   const quotaDateLabel = aiSetting?.quotaDate
-    ? new Intl.DateTimeFormat("en-IN", {
+     ? new Intl.DateTimeFormat(localeTag(), {
         timeZone: "Asia/Kolkata",
         year: "numeric",
         month: "short",
@@ -533,24 +535,24 @@ export default function BusinessBossPage() {
           {knowledgeMatches.workflowChunks.map((chunk) => (
             <article key={chunk.chunkId} className="rounded-xl border border-[#e5e0d5] bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[.08em] text-[#698071]">{chunk.page} · {chunk.chunkId}</p>
-              <p className="mt-1 text-xs leading-5 text-[#526b5e]">{chunk.flow}</p>
+              <p data-user-content="true" className="mt-1 text-xs leading-5 text-[#526b5e]">{chunk.flow}</p>
               <p className="mt-1 text-[10px] text-[#8a938b]">Sources: {chunk.sourceRefs.join(", ")}</p>
             </article>
           ))}
           {knowledgeMatches.ownerQaChunks.map((chunk) => (
             <article key={chunk.id} className="rounded-xl border border-[#e5e0d5] bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[.08em] text-[#698071]">Your private approved Q&A</p>
-              <p className="mt-1 text-xs font-bold text-[#526b5e]">Q: {chunk.question}</p>
-              <p className="mt-1 text-xs leading-5 text-[#718076]">A: {chunk.answer}</p>
+              <p className="mt-1 text-xs font-bold text-[#526b5e]">Q: <span data-user-content="true">{chunk.question}</span></p>
+              <p className="mt-1 text-xs leading-5 text-[#718076]">A: <span data-user-content="true">{chunk.answer}</span></p>
             </article>
           ))}
           {knowledgeMatches.productMatches.map((product) => (
             <article key={product.productId} className="rounded-xl border border-[#e5e0d5] bg-white p-3">
               <p className="text-[10px] font-bold uppercase tracking-[.08em] text-[#698071]">
-                Your product · {product.name} · {product.vectorReady ? "indexed" : "not indexed"}
+                Your product · <span data-user-content="true">{product.name}</span> · {product.vectorReady ? "indexed" : "not indexed"}
               </p>
               <p className="mt-1 text-xs leading-5 text-[#526b5e]">
-                {[product.category, product.spec, product.material, product.price, product.notes].filter(Boolean).join(" · ")}
+                <span data-user-content="true">{[product.category, product.spec, product.material, product.price, product.notes].filter(Boolean).join(" · ")}</span>
               </p>
               {!product.vectorReady && <p className="mt-1 text-[10px] text-[#8a6a45]">Use the product panel below and explicitly approve indexing before SIE can retrieve this product.</p>}
             </article>
@@ -642,7 +644,7 @@ export default function BusinessBossPage() {
                         <input type="radio" name="supervisor-report" checked={selectedReports.includes(report.id)} onChange={() => toggleReport(report.id)} className="mt-0.5 accent-[#286252]" />
                         <span className="min-w-0">
                           <span className="block text-xs font-bold">{report.managerName} · {roleLabel(report.managerRole)}</span>
-                          <span className="mt-1 block line-clamp-2 text-[11px] leading-4 text-[#718076]">{report.reportText}</span>
+                          <span data-user-content="true" className="mt-1 block line-clamp-2 text-[11px] leading-4 text-[#718076]">{report.reportText}</span>
                         </span>
                       </label>
                     ))}
@@ -663,11 +665,11 @@ export default function BusinessBossPage() {
                     <p className="text-xs font-extrabold text-[#294a40]">Supervisor AI</p>
                     <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${review.supervisorSignal === "negative" ? "bg-[#fae4df] text-[#a04c3b]" : review.supervisorSignal === "positive" ? "bg-[#e3efe5] text-[#3d7059]" : "bg-[#eeeae0] text-[#726c60]"}`}>{review.supervisorSignal}</span>
                   </div>
-                  <p className="text-sm leading-5 text-[#435b50]">{review.supervisorSummary}</p>
-                  {review.recommendations.length > 0 && <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-[#66756b]">{review.recommendations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>}
+                  <p data-user-content="true" className="text-sm leading-5 text-[#435b50]">{review.supervisorSummary}</p>
+                  {review.recommendations.length > 0 && <ul data-user-content="true" className="list-disc space-y-1 pl-4 text-xs leading-5 text-[#66756b]">{review.recommendations.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>}
                   {review.bossStatus === "completed" && review.bossSummary && <div className="rounded-xl bg-[#eef2e9] p-3">
                     <p className="text-xs font-extrabold text-[#315c4c]">Boss AI · improvement options</p>
-                    <p className="mt-1 text-sm leading-5 text-[#435b50]">{review.bossSummary}</p>
+                    <p data-user-content="true" className="mt-1 text-sm leading-5 text-[#435b50]">{review.bossSummary}</p>
                     {review.bossQuestions.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[#66756b]">{review.bossQuestions.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>}
                   </div>}
                   {review.bossStatus === "budget_blocked" && <p className="rounded-lg bg-[#fff2e8] p-2 text-xs text-[#8c6042]">Supervisor found a negative item, but the remaining SIE quota did not permit the separate Boss review. The finding remains for owner review.</p>}
@@ -742,10 +744,10 @@ export default function BusinessBossPage() {
           {qaChunks.map((chunk) => (
             <li key={chunk.id} className="flex items-start gap-3 p-3">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-[#38594d]">{chunk.question}</p>
-                <p className="mt-1 text-xs leading-5 text-[#718076]">{chunk.answer}</p>
+                <p data-user-content="true" className="text-xs font-bold text-[#38594d]">{chunk.question}</p>
+                <p data-user-content="true" className="mt-1 text-xs leading-5 text-[#718076]">{chunk.answer}</p>
               </div>
-              <button type="button" onClick={() => void deleteOwnerQa(chunk.id)} disabled={qaBusy} aria-label={`Remove saved question: ${chunk.question}`} className="rounded-lg p-2 text-[#9a6550] hover:bg-[#f8eae2] disabled:opacity-50">
+              <button type="button" onClick={() => void deleteOwnerQa(chunk.id)} disabled={qaBusy} aria-label={translateTemplate('Remove saved question: {question}', { question: chunk.question })} className="rounded-lg p-2 text-[#9a6550] hover:bg-[#f8eae2] disabled:opacity-50">
                 <Trash2 size={14} />
               </button>
             </li>

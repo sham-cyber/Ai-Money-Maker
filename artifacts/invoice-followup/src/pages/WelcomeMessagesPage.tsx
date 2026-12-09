@@ -38,6 +38,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { localeTag, translateTemplate, useLocale } from '@/lib/locale';
 
 const welcomeSchema = z.object({
   recipientName: z.string().trim().min(1, 'Enter the recipient’s name.').max(120, 'Keep the name under 120 characters.'),
@@ -71,7 +72,7 @@ const defaultScheduleTime = () => {
 };
 
 const dateTimeLabel = (value?: string | null) => value
-  ? `${new Intl.DateTimeFormat('en-IN', {
+  ? `${new Intl.DateTimeFormat(localeTag(), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -281,14 +282,14 @@ function WelcomeCard({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 data-testid={`text-welcome-recipient-${message.id}`} className="truncate text-sm font-bold text-[#294a40]">{message.recipientName}</h3>
+              <h3 data-user-content="true" data-testid={`text-welcome-recipient-${message.id}`} className="truncate text-sm font-bold text-[#294a40]">{message.recipientName}</h3>
               <span data-testid={`status-welcome-message-${message.id}`} className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold ${status.tone}`}>{status.label}</span>
             </div>
             <p data-testid={`text-welcome-phone-${message.id}`} className="mt-1 font-mono-ui text-[11px] text-[#61766b]">+{message.recipientPhone}</p>
             <p data-testid={`text-welcome-scheduled-${message.id}`} className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#64786e]"><Clock3 size={13} />{dateTimeLabel(message.scheduledAt)}</p>
             <p data-testid={`text-welcome-status-detail-${message.id}`} className="mt-2 text-[11px] leading-5 text-[#7b877f]">{status.detail}</p>
-            <div data-testid={`text-welcome-consent-record-${message.id}`} className="mt-3 rounded-xl border border-[#e9e4d9] bg-[#f7f5ee] px-3 py-2.5 text-[11px] leading-5 text-[#748077]">
-              Permission recorded {dateTimeLabel(message.consentGrantedAt)}<span className="mx-1">·</span>{message.consentEvidence}
+              <div data-testid={`text-welcome-consent-record-${message.id}`} className="mt-3 rounded-xl border border-[#e9e4d9] bg-[#f7f5ee] px-3 py-2.5 text-[11px] leading-5 text-[#748077]">
+              Permission recorded {dateTimeLabel(message.consentGrantedAt)}<span className="mx-1">·</span><span data-user-content="true">{message.consentEvidence}</span>
             </div>
             {message.sentAt && (
               <p data-testid={`text-welcome-sent-at-${message.id}`} className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#3d7059]"><Check size={13} />Accepted by WhatsApp {dateTimeLabel(message.sentAt)}</p>
@@ -300,7 +301,7 @@ function WelcomeCard({
               <p data-testid={`text-welcome-read-at-${message.id}`} className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#286252]"><Check size={13} />Read {dateTimeLabel(message.readAt)}</p>
             )}
             {message.status === 'failed' && message.lastError && (
-              <p data-testid={`text-welcome-last-error-${message.id}`} role="status" className="mt-2 rounded-lg bg-[#fbede5] px-3 py-2 text-[11px] leading-5 text-[#a04c3b]">{message.lastError}</p>
+              <p data-user-content="true" data-testid={`text-welcome-last-error-${message.id}`} role="status" className="mt-2 rounded-lg bg-[#fbede5] px-3 py-2 text-[11px] leading-5 text-[#a04c3b]">{message.lastError}</p>
             )}
           </div>
         </div>
@@ -318,6 +319,7 @@ function WelcomeCard({
 }
 
 export default function WelcomeMessagesPage() {
+  useLocale();
   const queryClient = useQueryClient();
   const listQuery = useListInvoiceFollowupWelcomeMessages({
     query: {
@@ -376,7 +378,10 @@ export default function WelcomeMessagesPage() {
 
   const cancel = async (message: WhatsAppWelcomeMessage) => {
     if (message.status === 'sent' || message.status === 'sending' || message.status === 'cancelled') return;
-    if (!window.confirm(`Cancel the welcome message scheduled for ${message.recipientName}?`)) return;
+    if (!window.confirm(translateTemplate(
+      'Cancel the welcome message scheduled for {name}?',
+      { name: message.recipientName },
+    ))) return;
     setMutationError('');
     setMutationSuccess('');
     setCancelingId(message.id);

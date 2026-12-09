@@ -1,4 +1,5 @@
 import { AI_REQUEST_QUOTA_LIMITS } from "@workspace/api-zod";
+import { useLocale } from "@/lib/locale";
 
 const dailyRequestLimit = AI_REQUEST_QUOTA_LIMITS.global.dailyLimit;
 const dailyRequestHardStop = AI_REQUEST_QUOTA_LIMITS.global.backupStop;
@@ -31,6 +32,8 @@ const demoMetrics = [
 ] as const;
 
 export function PublicAnalyticsPreview() {
+  const { locale } = useLocale();
+  const requestValue = `${new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(dailyRequestLimit)} / ${new Intl.NumberFormat(locale === 'hi' ? 'hi-IN' : 'en-IN').format(dailyRequestHardStop)}`;
   return (
     <section
       className="mx-0 mr-12 mt-5 max-w-7xl rounded-2xl border border-[#dfe2d5] bg-[#fbfaf5] p-4 shadow-sm sm:mx-auto sm:p-6"
@@ -64,7 +67,7 @@ export function PublicAnalyticsPreview() {
               <div>
                 <h3 className="text-xs font-bold text-[#50675d]">{metric.label}</h3>
                 <p className="font-display mt-2 text-3xl font-extrabold tracking-tight text-[#193e35]">
-                  {metric.value}
+                  {metric.label === 'AI daily requests' ? requestValue : metric.value}
                 </p>
                 <p className="mt-1 text-[10px] leading-4 text-[#7b887e]">
                   {metric.detail}

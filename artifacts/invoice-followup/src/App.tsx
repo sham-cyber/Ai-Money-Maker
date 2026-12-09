@@ -101,6 +101,7 @@ import CompanionPage from '@/pages/CompanionPage';
 import BusinessPage from '@/pages/BusinessPage';
 import BusinessBossPage from '@/pages/BusinessBossPage';
 import { OwnerApiSettingsPage } from '@/pages/OwnerApiSettingsPage';
+import { LanguageSelector, LocaleProvider, localeTag, translate, translateTemplate, useLocale } from '@/lib/locale';
 
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
@@ -137,12 +138,12 @@ const appearance = {
   },
 };
 
-const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat('en-IN', {
+const money = (value?: number | null) => value == null ? '—' : new Intl.NumberFormat(localeTag(), {
   style: 'currency', currency: 'INR', maximumFractionDigits: 0,
 }).format(value);
-const dateLabel = (value?: string | null) => value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)) : 'Not set';
-const shortDate = (value?: string | null) => value ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(value)) : '—';
-const dateTimeLabel = (value?: string | null) => value ? `${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value))} IST` : 'Not set';
+const dateLabel = (value?: string | null) => value ? new Intl.DateTimeFormat(localeTag(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(value)) : 'Not set';
+const shortDate = (value?: string | null) => value ? new Intl.DateTimeFormat(localeTag(), { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value)) : '—';
+const dateTimeLabel = (value?: string | null) => value ? `${new Intl.DateTimeFormat(localeTag(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value))} IST` : 'Not set';
 const statusLabel = (status: string) => ({ draft: 'Draft', approved: 'Approved', reported_paid: 'Owner reported paid', cancelled: 'Cancelled' }[status] || status.replaceAll('_', ' '));
 const reminderDeliveryLabel = (status: string, mock: boolean, reminderStatus: string) => {
   const label = ({
@@ -184,7 +185,7 @@ function Mark({ small = false }: { small?: boolean }) {
 }
 
 function Brand({ light = false }: { light?: boolean }) {
-  return <Link href="/" data-testid="link-brand" className={`flex items-center gap-3 font-display text-lg font-extrabold tracking-tight ${light ? 'text-[#f8f2e7]' : 'text-[#183e35]'}`}><Mark />Ai Money Maker</Link>;
+  return <Link href="/" aria-label="Ai Money Maker" data-testid="link-brand" className={`flex items-center gap-3 font-display text-lg font-extrabold tracking-tight ${light ? 'text-[#f8f2e7]' : 'text-[#183e35]'}`}><Mark />Ai Money Maker</Link>;
 }
 
 function ButtonLink({ href, children, variant = 'primary', testId }: { href: string; children: ReactNode; variant?: 'primary' | 'outline'; testId: string }) {
@@ -192,17 +193,19 @@ function ButtonLink({ href, children, variant = 'primary', testId }: { href: str
 }
 
 function Landing() {
+  const { locale } = useLocale();
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   return <main className="min-h-[100dvh] bg-[#f7f4eb] text-[#193e35]">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
+    <header className="mx-auto flex max-w-7xl flex-col items-start gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-10">
       <Brand />
-      <nav className="flex items-center gap-3">
+      <nav className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-3">
+        <LanguageSelector compact />
         <button
           type="button"
           onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-          title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+          aria-label={locale === 'hi' ? (isDark ? 'लाइट मोड में बदलें' : 'डार्क मोड में बदलें') : `Switch to ${isDark ? 'light' : 'dark'} mode`}
+          title={locale === 'hi' ? (isDark ? 'लाइट मोड में बदलें' : 'डार्क मोड में बदलें') : `Switch to ${isDark ? 'light' : 'dark'} mode`}
           data-testid="button-theme-toggle"
           className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#d8d2c4] bg-[#fbfaf5] text-[#42675c] transition-colors hover:bg-[#f0eee5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#286252] focus-visible:ring-offset-2"
         >
@@ -285,6 +288,7 @@ function useSafeSignOut() {
 }
 
 function AppShell({ children, active }: { children: ReactNode; active: string }) {
+  useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useUser();
   const safeSignOut = useSafeSignOut();
@@ -316,15 +320,16 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
       <p className="mt-9 px-3 font-mono-ui text-[9px] uppercase tracking-[.2em] text-[#8ba69b]">Your workspace</p>
       <nav className="mt-3 space-y-1">{nav.map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} data-testid={`nav-${item.label.toLowerCase()}`} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${active === item.href ? 'bg-[#2b594c] text-[#fff8eb]' : 'text-[#b9c9c0] hover:bg-[#234b40] hover:text-white'}`}><Icon size={17} />{item.label}{active === item.href && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#ed8d70]" />}</Link>; })}</nav>
       <div className="mt-auto rounded-2xl border border-[#34594e] bg-[#21483e] p-4"><div className="flex items-center gap-2 text-[#ed987b]"><MessageCircle size={15} /><span className="text-xs font-bold">WhatsApp, when ready</span></div><p className="mt-2 text-xs leading-5 text-[#b5c5bc]">Reminders wait for your schedule and approved setup.</p><Link href="/settings" data-testid="link-sidebar-whatsapp-settings" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#f5d6bf]">View readiness <ArrowRight size={13} /></Link></div>
-      <div className="mt-5 flex items-center gap-3 border-t border-[#34594e] pt-5"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed8d70] font-display text-xs font-extrabold text-[#193e35]">{user?.firstName?.slice(0, 1) || 'O'}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{user?.fullName || 'Your account'}</p><p className="truncate text-[10px] text-[#9ab0a5]">{user?.primaryEmailAddress?.emailAddress || 'Owner workspace'}</p></div><button onClick={() => void safeSignOut.run()} disabled={safeSignOut.pending} data-testid="button-sign-out-sidebar" aria-label="Turn off AI and sign out" title={safeSignOut.pending ? 'Turning AI off…' : 'Turn off AI and sign out'} className="rounded-lg p-2 text-[#b9c9c0] hover:bg-[#34594e] disabled:opacity-50"><LogOut size={15} /></button></div>
+      <div className="mt-5 flex items-center gap-3 border-t border-[#34594e] pt-5"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ed8d70] font-display text-xs font-extrabold text-[#193e35]">{user?.firstName?.slice(0, 1) || 'O'}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{user?.fullName ? <span data-user-content="true">{user.fullName}</span> : 'Your account'}</p><p className="truncate text-[10px] text-[#9ab0a5]">{user?.primaryEmailAddress?.emailAddress ? <span data-user-content="true">{user.primaryEmailAddress.emailAddress}</span> : 'Owner workspace'}</p></div><button onClick={() => void safeSignOut.run()} disabled={safeSignOut.pending} data-testid="button-sign-out-sidebar" aria-label="Turn off AI and sign out" title={safeSignOut.pending ? 'Turning AI off…' : 'Turn off AI and sign out'} className="rounded-lg p-2 text-[#b9c9c0] hover:bg-[#34594e] disabled:opacity-50"><LogOut size={15} /></button></div>
       {safeSignOut.error && <p role="alert" data-testid="status-sign-out-error-sidebar" className="mt-2 text-[10px] leading-4 text-[#ffd2c3]">{safeSignOut.error}</p>}
     </aside>
     <div className="relative min-w-0 flex-1">
-      <header className="sticky top-0 z-20 flex h-[66px] items-center justify-between border-b border-[#e4dfd3] bg-[#f7f5ee]/95 px-4 backdrop-blur md:px-9">
+      <header className="sticky top-0 z-20 flex min-h-[66px] flex-wrap items-center justify-between gap-y-2 border-b border-[#e4dfd3] bg-[#f7f5ee]/95 px-4 py-2 backdrop-blur md:px-9">
         <div className="flex items-center gap-3 md:hidden"><button onClick={() => setMenuOpen(!menuOpen)} data-testid="button-mobile-menu" aria-label={menuOpen ? 'Close workspace menu' : 'Open workspace menu'} aria-expanded={menuOpen} aria-controls="mobile-workspace-menu" className="rounded-lg p-2 text-[#315b4f]"><Menu size={19} /></button><Brand /></div>
         <div className="hidden text-xs text-[#839087] md:block">Owner desk <span className="mx-2 text-[#c7c2b6]">/</span><span className="font-semibold text-[#49655c]">{nav.find(n => n.href === active)?.label || 'Invoices'}</span></div>
-        <div className="ml-auto flex items-center gap-3">
-          <Link href="/dashboard" data-testid="link-global-ai-status" aria-label="Open Owner dashboard to manage business AI" className={`inline-flex items-center gap-1 rounded-full border bg-[#fbfaf5] px-2.5 py-2 text-[9px] font-bold sm:gap-1.5 sm:px-3 sm:text-[10px] ${aiSettingQuery.data?.enabled ? "border-[#8ab592] text-[#33784a] shadow-[0_0_12px_rgba(68,150,87,.28)]" : "border-[#df9a90] text-[#ae4036]"}`}>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+          <LanguageSelector compact />
+          <Link href="/dashboard" data-testid="link-global-ai-status" aria-label="Open Owner dashboard to manage business AI" className={`inline-flex items-center gap-1 rounded-full border bg-[#fbfaf5] px-2 py-1.5 text-[9px] font-bold sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[10px] ${aiSettingQuery.data?.enabled ? "border-[#8ab592] text-[#33784a] shadow-[0_0_12px_rgba(68,150,87,.28)]" : "border-[#df9a90] text-[#ae4036]"}`}>
             <Sparkles size={13} className={aiSettingQuery.data?.enabled ? "text-[#2f9d4d] drop-shadow-[0_0_5px_rgba(47,157,77,.65)]" : "text-[#cc4035]"} />
             AI {aiSettingQuery.isLoading ? "…" : aiSettingQuery.isError ? "?" : aiSettingQuery.data?.enabled ? "ON" : "OFF"}
           </Link>
@@ -355,10 +360,11 @@ function ErrorNotice({ message }: { message: string }) { return <div className="
 
 function InvoiceRows({ invoices, compact = false }: { invoices?: Invoice[]; compact?: boolean }) {
   if (!invoices?.length) return <div className="px-5 py-12 text-center" data-testid="empty-recent-invoices"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><FilePlus2 size={21} /></div><h3 className="font-display mt-4 font-bold">A clean slate, for now.</h3><p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-[#77857b]">Add your first invoice when one lands. Paper, a call, a message — all welcome.</p><ButtonLink href="/invoices/new" testId="empty-add-invoice" ><Plus size={14} /> Add an invoice</ButtonLink></div>;
-  return <div className="divide-y divide-[#eeeadf]">{invoices.map(invoice => <Link href={`/invoices/${invoice.id}`} key={invoice.id} data-testid={`row-invoice-${invoice.id}`} className="group flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#f5f2e9] md:px-5"><div className="flex min-w-0 items-center gap-3"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-extrabold ${invoice.status === 'reported_paid' ? 'bg-[#e6eee4] text-[#52735e]' : 'bg-[#f4e3d8] text-[#a45d42]'}`}>{(invoice.customerName || 'IN').slice(0, 2).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#294a40]">{invoice.customerName}</p><p className="mt-0.5 truncate font-mono-ui text-[10px] text-[#839087]">{invoice.invoiceNumber || `Invoice ${invoice.id}`} <span className="mx-1">·</span>{sourceLabel(invoice.sourceChannel)}</p></div></div><div className="flex shrink-0 items-center gap-4"><div className="hidden text-right sm:block"><p className="font-mono-ui text-xs font-medium text-[#395d50]">{money(invoice.totalAmount)}</p><p className="mt-1 text-[10px] text-[#859087]">{compact ? `Due ${shortDate(invoice.dueDate)}` : dateLabel(invoice.invoiceDate)}</p></div><Pill tone={invoice.status === 'reported_paid' ? 'green' : invoice.status === 'cancelled' ? 'neutral' : invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? 'orange' : 'neutral'}>{invoice.reminderStatus === 'scheduled' ? 'Reminder set' : invoice.reminderStatus === 'awaiting_setup' ? 'Awaiting setup' : statusLabel(invoice.status)}</Pill><ArrowRight size={15} className="text-[#a6afa6] transition-transform group-hover:translate-x-1" /></div></Link>)}</div>;
+  return <div className="divide-y divide-[#eeeadf]">{invoices.map(invoice => <Link href={`/invoices/${invoice.id}`} key={invoice.id} data-testid={`row-invoice-${invoice.id}`} className="group flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#f5f2e9] md:px-5"><div className="flex min-w-0 items-center gap-3"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-extrabold ${invoice.status === 'reported_paid' ? 'bg-[#e6eee4] text-[#52735e]' : 'bg-[#f4e3d8] text-[#a45d42]'}`} data-user-content="true">{(invoice.customerName || 'IN').slice(0, 2).toUpperCase()}</div><div className="min-w-0"><p data-user-content="true" className="truncate text-sm font-semibold text-[#294a40]">{invoice.customerName}</p><p className="mt-0.5 truncate font-mono-ui text-[10px] text-[#839087]"><span data-user-content="true">{invoice.invoiceNumber || `Invoice ${invoice.id}`}</span> <span className="mx-1">·</span>{sourceLabel(invoice.sourceChannel)}</p></div></div><div className="flex shrink-0 items-center gap-4"><div className="hidden text-right sm:block"><p className="font-mono-ui text-xs font-medium text-[#395d50]">{money(invoice.totalAmount)}</p><p className="mt-1 text-[10px] text-[#859087]">{compact ? `Due ${shortDate(invoice.dueDate)}` : dateLabel(invoice.invoiceDate)}</p></div><Pill tone={invoice.status === 'reported_paid' ? 'green' : invoice.status === 'cancelled' ? 'neutral' : invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? 'orange' : 'neutral'}>{invoice.reminderStatus === 'scheduled' ? 'Reminder set' : invoice.reminderStatus === 'awaiting_setup' ? 'Awaiting setup' : statusLabel(invoice.status)}</Pill><ArrowRight size={15} className="text-[#a6afa6] transition-transform group-hover:translate-x-1" /></div></Link>)}</div>;
 }
 
 function Dashboard() {
+  useLocale();
   const { user } = useUser();
   const client = useQueryClient();
   const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
@@ -452,6 +458,7 @@ function Dashboard() {
 }
 
 function InvoiceListPage() {
+  useLocale();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -506,7 +513,7 @@ const invoiceLanguageOptions: { value: InvoiceLanguageCode; label: string }[] = 
   { value: 'te', label: 'Telugu' }, { value: 'ur', label: 'Urdu' },
 ];
 const invoiceLanguageName = (code: string) =>
-  invoiceLanguageOptions.find(language => language.value === code)?.label ?? code;
+  translate(invoiceLanguageOptions.find(language => language.value === code)?.label ?? code);
 
 function languageDetectionSummary(detection: InvoiceLanguageDetection) {
   if (detection.status === 'manual_override') {
@@ -525,6 +532,7 @@ function languageDetectionSummary(detection: InvoiceLanguageDetection) {
 }
 
 function CapturePage() {
+  useLocale();
   const [, setLocation] = useLocation();
   const { user } = useUser();
   const [error, setError] = useState('');
@@ -763,6 +771,7 @@ function CapturePage() {
 }
 
 function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
+  useLocale();
   const query = useGetInvoiceFollowupInvoice(invoiceId);
   const invoice = query.data;
   const qc = useQueryClient();
@@ -839,7 +848,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
       <div className="space-y-5">
         <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5 md:p-6"><div className="flex items-center justify-between"><div><h2 className="font-display text-base font-bold">Invoice details</h2><p className="mt-1 text-xs text-[#859087]">Make corrections here before approval.</p></div><Pill>{sourceLabel(invoice.sourceChannel)}</Pill></div>
           <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">{summary.map(([label,value])=><div key={label}><p className="text-[10px] font-semibold uppercase tracking-[.11em] text-[#879188]">{label}</p><p className="mt-1.5 text-sm font-medium text-[#35584c]" data-testid={`detail-${label.toLowerCase().replaceAll(' ','-')}`}>{value}</p></div>)}</div>
-          {invoice.whatsappMarketingConsentText && <details className="mt-5 rounded-xl bg-[#f4f1e8] p-4" data-testid="details-whatsapp-marketing-consent"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Recorded consent statement</summary><p className="mt-3 text-xs leading-5 text-[#718077]">{invoice.whatsappMarketingConsentText}</p><p className="mt-2 text-[10px] text-[#849087]">Phone snapshot: {invoice.whatsappMarketingConsentPhone || 'Not available'}{invoice.whatsappMarketingOptOutAt ? ` · Opt-out source: ${invoice.whatsappMarketingOptOutSource || 'WhatsApp STOP'}` : ''}</p></details>}
+          {invoice.whatsappMarketingConsentText && <details className="mt-5 rounded-xl bg-[#f4f1e8] p-4" data-testid="details-whatsapp-marketing-consent"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Recorded consent statement</summary><p data-user-content="true" className="mt-3 text-xs leading-5 text-[#718077]">{invoice.whatsappMarketingConsentText}</p><p className="mt-2 text-[10px] text-[#849087]">Phone snapshot: <span data-user-content="true">{invoice.whatsappMarketingConsentPhone || 'Not available'}</span>{invoice.whatsappMarketingOptOutAt ? <> · Opt-out source: <span data-user-content="true">{invoice.whatsappMarketingOptOutSource || 'WhatsApp STOP'}</span></> : ''}</p></details>}
           {invoice.sourceText && <details className="mt-6 rounded-xl bg-[#f4f1e8] p-4"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Original note</summary><p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#718077]">{invoice.sourceText}</p></details>}
           {(invoice.reminderStatus === 'sent' || invoice.reminderDeliveryMock) && <div className="mt-5 rounded-xl border border-[#dce5da] bg-[#f0f4eb] p-4" data-testid="panel-whatsapp-delivery"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-[#426653]">WhatsApp delivery status</p><p className="mt-1 text-[10px] leading-4 text-[#738276]">{invoice.reminderDeliveryMock ? 'Demo status only — no WhatsApp message was sent.' : 'Status updates come from Meta. The recipient controls whether read receipts are available.'}</p></div><button type="button" onClick={() => query.refetch()} disabled={query.isFetching} data-testid="button-refresh-whatsapp-status" className="rounded-lg border border-[#cbd9c8] bg-[#fbfaf5] px-3 py-2 text-[10px] font-bold text-[#4d6e59] disabled:opacity-50">{query.isFetching ? 'Refreshing…' : 'Refresh status'}</button></div><p className="mt-3 text-xs font-semibold text-[#355d49]" data-testid="text-whatsapp-delivery-status">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus) || 'Waiting for WhatsApp status'}</p></div>}
           {import.meta.env.DEV && invoice.status === 'approved' && invoice.whatsappOptIn && <div className="mt-5 rounded-xl border border-dashed border-[#ddc6a8] bg-[#fcf5e8] p-4" data-testid="panel-whatsapp-status-mock"><p className="text-xs font-bold text-[#80603e]">Development status mock</p><p className="mt-1 text-[10px] leading-4 text-[#8c7357]">Test the grey delivered state and blue read tick without sending a WhatsApp message.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'delivered' } }, { onSuccess: () => { invalidate(); setSuccess('Demo delivered status saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && ['delivered','read'].includes(invoice.reminderDeliveryStatus)) || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-delivered" className="rounded-lg border border-[#d9c6ae] bg-[#fffdf8] px-3 py-2 text-[10px] font-bold text-[#6f624f] disabled:opacity-50">Simulate delivered</button><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'read' } }, { onSuccess: () => { invalidate(); setSuccess('Demo read receipt saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus === 'read') || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-read" className="rounded-lg bg-[#286252] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">Simulate read · blue ticks</button></div></div>}
@@ -860,7 +869,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           {invoice.status === 'approved' && <button onClick={() => setShowPaid(!showPaid)} data-testid="button-open-mark-paid" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d3c6] px-4 py-2.5 text-xs font-bold text-[#496b5c] hover:bg-[#f5f2e9]"><HandCoins size={15} />Mark owner-reported paid</button>}
           {showPaid && <div className="rounded-xl bg-[#edf2e9] p-3"><p className="text-[10px] leading-4 text-[#627966]">Record what you know. This does not verify a payment.</p><textarea value={paymentNote} onChange={e => setPaymentNote(e.target.value)} maxLength={500} data-testid="input-payment-note" placeholder="Optional note" className="mt-2 min-h-16 w-full rounded-lg border border-[#d8dfd2] bg-[#fffdf8] p-2 text-xs" /><button disabled={paid.isPending} onClick={() => { run(({onSuccess,onError}) => paid.mutate({invoiceId,data:{note:paymentNote || undefined}},{onSuccess,onError}), 'Payment marked as owner-reported.'); setShowPaid(false); }} data-testid="button-confirm-mark-paid" className="mt-2 w-full rounded-lg bg-[#4e765c] px-3 py-2 text-xs font-bold text-white">Confirm report</button></div>}
           {invoice.status === 'draft' && <button onClick={openEdit} data-testid="button-edit-invoice" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d3c6] px-4 py-2.5 text-xs font-bold text-[#496b5c] hover:bg-[#f5f2e9]"><MoreHorizontal size={15} />Edit invoice details</button>}
-          {invoice.status !== 'cancelled' && invoice.status !== 'reported_paid' && <button disabled={isBusy} onClick={() => { if (window.confirm('Cancel this invoice? This cannot be undone.')) run(({onSuccess,onError}) => cancel.mutate({invoiceId},{onSuccess,onError}), 'Invoice cancelled.'); }} data-testid="button-cancel-invoice" className="mt-1 w-full rounded-xl px-4 py-2.5 text-xs font-semibold text-[#a05d4c] hover:bg-[#f8ebe5]">Cancel invoice</button>}
+          {invoice.status !== 'cancelled' && invoice.status !== 'reported_paid' && <button disabled={isBusy} onClick={() => { if (window.confirm(translateTemplate('Cancel this invoice? This cannot be undone.', {}))) run(({onSuccess,onError}) => cancel.mutate({invoiceId},{onSuccess,onError}), 'Invoice cancelled.'); }} data-testid="button-cancel-invoice" className="mt-1 w-full rounded-xl px-4 py-2.5 text-xs font-semibold text-[#a05d4c] hover:bg-[#f8ebe5]">Cancel invoice</button>}
         </div></section>
         {showEdit && <section className="rounded-2xl border border-[#d9d3c6] bg-[#fbfaf5] p-5"><div className="flex items-center justify-between"><h2 className="font-display font-bold">Edit this draft</h2><button onClick={() => setShowEdit(false)} data-testid="button-close-edit" className="rounded-lg p-1 text-[#806b5d]"><X size={17} /></button></div><div className="mt-4 grid gap-3 sm:grid-cols-2">{([
           ['customerName','Customer name','text'],['customerPhone','Customer phone','tel'],
@@ -875,6 +884,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
 }
 
 function SettingsPage() {
+  useLocale();
   const [pairingCode, setPairingCode] = useState<WhatsAppPairingCode | null>(null);
   const query = useGetInvoiceFollowupWhatsAppStatus({ query: { queryKey: getGetInvoiceFollowupWhatsAppStatusQueryKey() } });
   const intake = useGetInvoiceFollowupWhatsAppIntake({
@@ -986,6 +996,7 @@ const channelIcon: Record<SocialInquiryChannel, ElementType> = {
 };
 
 function SocialInquiriesPage() {
+  useLocale();
   const queryClient = useQueryClient();
   const { user } = useUser();
   const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
@@ -1106,7 +1117,7 @@ function SocialInquiriesPage() {
     });
   };
   const disconnectYouTubeAccount = () => {
-    if (!window.confirm('Disconnect YouTube and remove the saved authorization?')) return;
+    if (!window.confirm(translateTemplate('Disconnect YouTube and remove the saved authorization?', {}))) return;
     setYoutubeError('');
     disconnectYouTube.mutate(undefined, {
       onSuccess: () => {
@@ -1129,7 +1140,7 @@ function SocialInquiriesPage() {
     });
   };
   const disconnectMeta = () => {
-    if (!window.confirm('Stop capturing messages from all connected Instagram and WhatsApp business accounts?')) return;
+    if (!window.confirm(translateTemplate('Stop capturing messages from all connected Instagram and WhatsApp business accounts?', {}))) return;
     setMetaError('');
     disconnectMetaAccounts.mutate(undefined, {
       onSuccess: status => refreshMetaStatus(status),
@@ -1345,13 +1356,13 @@ function SocialInquiriesPage() {
               {metaStatusQuery.isLoading ? 'Checking Meta setup…' :
                 metaStatusQuery.isError ? 'Meta connection status could not be loaded.' :
                   !metaStatus?.configured ? 'Meta app details and the signed webhook settings are not configured on the server yet.' :
-                    metaStatus.connected ? `${metaStatus.accounts.length} connected business account${metaStatus.accounts.length === 1 ? '' : 's'} send messages to this review queue.` :
+                    metaStatus.connected ? `Connected business accounts: ${metaStatus.accounts.length}. New messages enter this review queue.` :
                       'Connect Instagram professional accounts linked to your Facebook Pages and WhatsApp business numbers that you manage. Only signed Meta events are accepted.'}
             </p>
             {!metaStatusQuery.isLoading && !metaStatusQuery.isError && metaStatus?.configured && metaStatus.connected &&
               <ul className="mt-3 flex flex-wrap gap-2" data-testid="list-meta-social-accounts">
                 {metaStatus.accounts.map(account => <li key={`${account.channel}:${account.providerAccountId}`} className="rounded-full bg-[#edf2e9] px-3 py-1 text-[10px] font-semibold text-[#47695a]">
-                  {account.channel === 'instagram' ? 'Instagram' : 'WhatsApp'} · {account.displayName}
+                  {account.channel === 'instagram' ? 'Instagram' : 'WhatsApp'} · <span data-user-content="true">{account.displayName}</span>
                 </li>)}
               </ul>}
             {metaNotice && <p className="mt-3 text-xs text-[#53745f]" role="status" data-testid="status-meta-social-notice">{metaNotice}</p>}
@@ -1429,16 +1440,16 @@ function SocialInquiriesPage() {
             <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter inquiries">{(['all', 'awaiting_review', 'reviewed', 'dismissed'] as const).map(value => <button key={value} role="tab" aria-selected={filter === value} onClick={() => setFilter(value)} data-testid={`tab-social-${value}`} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold capitalize ${filter === value ? 'bg-[#285e50] text-[#fff8eb]' : 'bg-[#f0eee5] text-[#69796f] hover:bg-[#e9e6db]'}`}>{value === 'all' ? 'All messages' : socialStatusLabel[value]}</button>)}</div>
           </div>
           {!visibleItems.length ? <div className="px-5 py-14 text-center" data-testid="empty-social-inquiries"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#5f7e70]"><MessageSquareText size={20} /></span><h3 className="font-display mt-4 font-bold">{items.length ? 'Nothing in this view.' : 'Your message queue is clear.'}</h3><p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-[#77857b]">{items.length ? 'Choose another review status to see captured messages.' : 'Capture a customer message to make the next step easier to see.'}</p></div> :
-            <div className="divide-y divide-[#eeeadf]">{visibleItems.map(item => { const Icon = channelIcon[item.channel]; return <button key={item.id} onClick={() => { setSelectedId(item.id); setConsent(item.whatsappOptIn); setConsentEvidence(item.consentEvidence || ''); setActionError(''); }} data-testid={`row-social-inquiry-${item.id}`} aria-current={selected?.id === item.id ? 'true' : undefined} className={`block w-full px-4 py-4 text-left transition-colors hover:bg-[#f5f2e9] ${selected?.id === item.id ? 'bg-[#f0f2e9]' : ''}`}><div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7eee5] text-[#527464]"><Icon size={16} /></span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-bold text-[#294a40]">{item.senderLabel || socialChannelLabel[item.channel]}</p><span className="shrink-0 text-[10px] text-[#879187]">{shortDate(item.createdAt)}</span></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-[#718077]">{item.messageText}</p><div className="mt-2 flex flex-wrap gap-1.5"><Pill tone={item.reviewStatus === 'reviewed' ? 'green' : item.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'}>{socialStatusLabel[item.reviewStatus]}</Pill><Pill>{item.sourceMode === 'demo' ? 'Development demo' : socialChannelLabel[item.channel]}</Pill></div></div></div></button>; })}</div>}
+            <div className="divide-y divide-[#eeeadf]">{visibleItems.map(item => { const Icon = channelIcon[item.channel]; return <button key={item.id} onClick={() => { setSelectedId(item.id); setConsent(item.whatsappOptIn); setConsentEvidence(item.consentEvidence || ''); setActionError(''); }} data-testid={`row-social-inquiry-${item.id}`} aria-current={selected?.id === item.id ? 'true' : undefined} className={`block w-full px-4 py-4 text-left transition-colors hover:bg-[#f5f2e9] ${selected?.id === item.id ? 'bg-[#f0f2e9]' : ''}`}><div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e7eee5] text-[#527464]"><Icon size={16} /></span><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p data-user-content="true" className="truncate text-sm font-bold text-[#294a40]">{item.senderLabel || socialChannelLabel[item.channel]}</p><span className="shrink-0 text-[10px] text-[#879187]">{shortDate(item.createdAt)}</span></div><p data-user-content="true" className="mt-1 line-clamp-2 text-xs leading-5 text-[#718077]">{item.messageText}</p><div className="mt-2 flex flex-wrap gap-1.5"><Pill tone={item.reviewStatus === 'reviewed' ? 'green' : item.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'}>{socialStatusLabel[item.reviewStatus]}</Pill><Pill>{item.sourceMode === 'demo' ? 'Development demo' : socialChannelLabel[item.channel]}</Pill></div></div></div></button>; })}</div>}
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="panel-social-inquiry-detail">
-          {selected ? <><div className="border-b border-[#ece8de] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Inquiry / {selected.id}</p><h2 className="font-display mt-1 text-lg font-bold">{selected.senderLabel || socialChannelLabel[selected.channel]}</h2></div><Pill tone={selected.reviewStatus === 'reviewed' ? 'green' : selected.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'} testId={`status-social-review-${selected.id}`}>{socialStatusLabel[selected.reviewStatus]}</Pill></div></div>
+          {selected ? <><div className="border-b border-[#ece8de] px-5 py-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Inquiry / {selected.id}</p><h2 data-user-content="true" className="font-display mt-1 text-lg font-bold">{selected.senderLabel || socialChannelLabel[selected.channel]}</h2></div><Pill tone={selected.reviewStatus === 'reviewed' ? 'green' : selected.reviewStatus === 'awaiting_review' ? 'orange' : 'neutral'} testId={`status-social-review-${selected.id}`}>{socialStatusLabel[selected.reviewStatus]}</Pill></div></div>
             <div className="space-y-5 p-5">
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-[#7d8a80]"><span data-testid={`text-social-channel-${selected.id}`}>Channel: <b className="text-[#49675a]">{socialChannelLabel[selected.channel]}</b></span><span>Captured {dateTimeLabel(selected.createdAt)}</span><span>Source: {selected.sourceMode === 'demo' ? 'Development demo' : selected.sourceMode === 'telegram' ? 'Telegram webhook' : selected.sourceMode === 'meta' ? 'Meta webhook' : selected.sourceMode === 'youtube' ? 'YouTube import' : 'Manual'}</span></div>
-              <div className="rounded-xl border border-[#e7e2d7] bg-[#f7f5ee] p-4"><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#8a958c]">Original message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#39584c]" data-testid={`text-social-message-${selected.id}`}>{selected.messageText}</p>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer" data-testid={`link-social-source-${selected.id}`} className="mt-3 inline-flex text-xs font-bold text-[#397061] underline underline-offset-2">Open source reference</a>}</div>
+              <div className="rounded-xl border border-[#e7e2d7] bg-[#f7f5ee] p-4"><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#8a958c]">Original message</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#39584c]" data-user-content="true" data-testid={`text-social-message-${selected.id}`}>{selected.messageText}</p>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer" data-testid={`link-social-source-${selected.id}`} className="mt-3 inline-flex text-xs font-bold text-[#397061] underline underline-offset-2">Open source reference</a>}</div>
               <div className="rounded-xl border border-[#ead9c6] bg-[#fbf3e8] p-4" data-testid={`panel-social-suggestion-${selected.id}`}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.16em] text-[#a56749]">SIE suggestion</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">AI-generated details are suggestions only. Verify against the original message before deciding.</p>{selected.channel === 'telegram' && selected.reviewStatus !== 'reviewed' && <p className="mt-2 text-xs leading-5 text-[#895b3d]">Review this Telegram message before preparing a suggestion.</p>}</div><button disabled={!aiEnabled || aiSettingQuery.isLoading || aiSettingQuery.isError || analyzeInquiry.isPending || (selected.channel === 'telegram' && selected.reviewStatus !== 'reviewed')} onClick={() => analyze(selected)} data-testid={`button-analyze-social-${selected.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#e0c7ae] bg-[#fffaf2] px-3 py-2 text-xs font-bold text-[#895b3d] disabled:opacity-60"><Sparkles size={14} />{analyzeInquiry.isPending ? 'Preparing…' : !aiEnabled ? 'AI is off' : selected.analyzedAt ? 'Refresh suggestion' : 'Prepare suggestion'}</button></div>
-                {selected.summary || selected.intent || selected.keyDetails.length ? <div className="mt-4 border-t border-[#eadfce] pt-4" data-testid={`content-social-suggestion-${selected.id}`}>{selected.summary && <p className="text-sm leading-6 text-[#4f6255]" data-testid={`text-social-summary-${selected.id}`}>{selected.summary}</p>}<div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wide text-[#8b8d7c]">Possible intent</span><Pill tone="orange" testId={`text-social-intent-${selected.id}`}>{selected.intent ? socialIntentLabel[selected.intent] || selected.intent : 'Not classified'}</Pill></div>{selected.keyDetails.length > 0 && <ul className="mt-3 space-y-1.5">{selected.keyDetails.map((detail, index) => <li key={`${index}-${detail}`} data-testid={`text-social-detail-${selected.id}-${index}`} className="flex gap-2 text-xs leading-5 text-[#657569]"><span className="text-[#bd795c]">—</span>{detail}</li>)}</ul>}<p className="mt-3 text-[10px] text-[#9a8d7b]">Prepared {dateTimeLabel(selected.analyzedAt)}</p></div> : <p className="mt-4 border-t border-[#eadfce] pt-3 text-xs text-[#8b8273]" data-testid={`text-social-not-analyzed-${selected.id}`}>No suggestion prepared yet.</p>}
+                {selected.summary || selected.intent || selected.keyDetails.length ? <div className="mt-4 border-t border-[#eadfce] pt-4" data-testid={`content-social-suggestion-${selected.id}`}>{selected.summary && <p className="text-sm leading-6 text-[#4f6255]" data-user-content="true" data-testid={`text-social-summary-${selected.id}`}>{selected.summary}</p>}<div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-wide text-[#8b8d7c]">Possible intent</span><Pill tone="orange" testId={`text-social-intent-${selected.id}`}>{selected.intent ? socialIntentLabel[selected.intent] || selected.intent : 'Not classified'}</Pill></div>{selected.keyDetails.length > 0 && <ul className="mt-3 space-y-1.5">{selected.keyDetails.map((detail, index) => <li key={`${index}-${detail}`} data-user-content="true" data-testid={`text-social-detail-${selected.id}-${index}`} className="flex gap-2 text-xs leading-5 text-[#657569]"><span className="text-[#bd795c]">—</span>{detail}</li>)}</ul>}<p className="mt-3 text-[10px] text-[#9a8d7b]">Prepared {dateTimeLabel(selected.analyzedAt)}</p></div> : <p className="mt-4 border-t border-[#eadfce] pt-3 text-xs text-[#8b8273]" data-testid={`text-social-not-analyzed-${selected.id}`}>No suggestion prepared yet.</p>}
               </div>
               {selected.reviewStatus === 'awaiting_review' && <div className="rounded-xl border border-[#e4dfd3] p-4" data-testid={`section-owner-review-${selected.id}`}><div className="flex items-start gap-3"><Checkbox id={`social-opt-in-${selected.id}`} checked={consent} onCheckedChange={value => { setConsent(value === true); setActionError(''); }} data-testid={`checkbox-social-opt-in-${selected.id}`} /><div><label htmlFor={`social-opt-in-${selected.id}`} className="cursor-pointer text-xs font-bold text-[#496357]">Owner recorded WhatsApp opt-in</label><p className="mt-1 text-[10px] leading-4 text-[#879087]">Only select this when the customer has explicitly agreed. This does not send a message.</p></div></div>
                 {consent && <div className="mt-3"><label htmlFor={`social-consent-evidence-${selected.id}`} className="mb-1.5 block text-xs font-semibold text-[#607268]">Consent evidence <span className="text-[#ae5e48]">required</span></label><Textarea id={`social-consent-evidence-${selected.id}`} value={consentEvidence} onChange={event => { setConsentEvidence(event.target.value); setActionError(''); }} maxLength={500} rows={2} data-testid={`input-social-consent-evidence-${selected.id}`} placeholder="Note how and when the customer agreed" /><p className="mt-1 text-[10px] text-[#92998f]">Record the source of consent, not an assumption.</p></div>}
@@ -1518,8 +1529,60 @@ function ClerkQueryClientCacheInvalidator() {
 }
 
 function ClerkProviderWithRoutes() {
+  const { locale } = useLocale();
   const [, setLocation] = useLocation();
-  return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} localization={{ signIn: { start: { title: 'Welcome back', subtitle: 'Your invoice desk is right where you left it.' } }, signUp: { start: { title: 'Set up your owner desk', subtitle: 'A simpler way to stay on top of what is due.' } } }} routerPush={to => setLocation(stripBase(to))} routerReplace={to => setLocation(stripBase(to), { replace: true })}>
+  const localization = locale === 'hi'
+    ? {
+        locale: 'hi-IN',
+        socialButtonsBlockButton: '{{provider|titleize}} से जारी रखें',
+        formFieldLabel__emailAddress: 'ईमेल पता',
+        formFieldLabel__password: 'पासवर्ड',
+        formFieldLabel__firstName: 'पहला नाम',
+        formFieldLabel__lastName: 'उपनाम',
+        formFieldInputPlaceholder__emailAddress: 'अपना ईमेल पता दर्ज करें',
+        formFieldInputPlaceholder__password: 'पासवर्ड दर्ज करें',
+        formFieldInputPlaceholder__signUpPassword: 'पासवर्ड बनाएँ',
+        formFieldAction__forgotPassword: 'पासवर्ड भूल गए?',
+        formFieldInput__emailAddress_format: 'मान्य ईमेल पता दर्ज करें',
+        formButtonPrimary: 'जारी रखें',
+        dividerText: 'या',
+        signIn: {
+          start: { title: 'वापसी पर स्वागत है', subtitle: 'आपका इनवॉइस डेस्क वहीं है जहाँ आपने छोड़ा था।', actionText: 'खाता नहीं है?', actionLink: 'साइन अप करें' },
+          password: { title: 'अपना पासवर्ड दर्ज करें', subtitle: 'अपने खाते में जारी रखें' },
+          emailCode: { title: 'अपना ईमेल देखें', subtitle: 'सत्यापन कोड आपके ईमेल पर भेजा गया है।' },
+          forgotPassword: { title: 'पासवर्ड भूल गए?', subtitle: 'पासवर्ड रीसेट करने के लिए ईमेल दर्ज करें।' },
+          formFieldLabel__emailAddress: 'ईमेल पता',
+          formFieldLabel__password: 'पासवर्ड',
+          formFieldAction__forgotPassword: 'पासवर्ड भूल गए?',
+          formButtonPrimary: 'जारी रखें',
+          dividerText: 'या',
+          socialButtonsBlockButton: '{{provider}} से जारी रखें',
+          footerActionText: 'खाता नहीं है?',
+          footerActionLink__signUp: 'साइन अप करें',
+        },
+        signUp: {
+          start: { title: 'मालिक का डेस्क सेट करें', subtitle: 'बकाया चीज़ों पर नज़र रखने का सरल तरीका।', actionText: 'पहले से खाता है?', actionLink: 'साइन इन करें' },
+          continue: { title: 'अपने ईमेल की पुष्टि करें', subtitle: 'आपके ईमेल पर एक सत्यापन कोड भेजा गया है।' },
+          formFieldLabel__emailAddress: 'ईमेल पता',
+          formFieldLabel__password: 'पासवर्ड',
+          formFieldLabel__firstName: 'पहला नाम',
+          formFieldLabel__lastName: 'उपनाम',
+          formButtonPrimary: 'खाता बनाएँ',
+          dividerText: 'या',
+          socialButtonsBlockButton: '{{provider}} से जारी रखें',
+          footerActionText: 'पहले से खाता है?',
+          footerActionLink__signIn: 'साइन इन करें',
+        },
+      }
+    : {
+        signIn: {
+          start: { title: 'Welcome back', subtitle: 'Your invoice desk is right where you left it.' },
+        },
+        signUp: {
+          start: { title: 'Set up your owner desk', subtitle: 'A simpler way to stay on top of what is due.' },
+        },
+      };
+  return <ClerkProvider publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={appearance} signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} localization={localization} routerPush={to => setLocation(stripBase(to))} routerReplace={to => setLocation(stripBase(to), { replace: true })}>
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
         <Switch>
@@ -1549,7 +1612,7 @@ function ClerkProviderWithRoutes() {
 }
 
 function App() {
-  return <WouterRouter base={basePath}><><ClerkProviderWithRoutes /><PwaInstallButton /></></WouterRouter>;
+  return <LocaleProvider><WouterRouter base={basePath}><><ClerkProviderWithRoutes /><PwaInstallButton /></></WouterRouter></LocaleProvider>;
 }
 
 export default App;

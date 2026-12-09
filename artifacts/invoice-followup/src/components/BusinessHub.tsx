@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "wouter";
+import { localeTag, useLocale } from "@/lib/locale";
 
 type DepartmentItem = {
   key: string;
@@ -65,6 +66,7 @@ export function BusinessHub({
   aiError?: string;
   onToggleAI?: (enabled: boolean) => void;
 }) {
+  useLocale();
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     if (publicMode) return;
@@ -77,7 +79,7 @@ export function BusinessHub({
   const displayEnabled = aiEnabled && remainingSeconds > 0;
   const countdown = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")}`;
   const quotaResetLabel = aiQuotaResetAt
-    ? new Intl.DateTimeFormat("en-IN", {
+     ? new Intl.DateTimeFormat(localeTag(), {
         timeZone: "Asia/Kolkata",
         hour: "numeric",
         minute: "2-digit",

@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   WalletCards,
 } from "lucide-react";
+import { translate, useLocale } from "@/lib/locale";
 
 type OwnerApiSettings = {
   passwordConfigured: boolean;
@@ -60,6 +61,7 @@ async function requestJson<T>(path: string, method = "GET", body?: unknown): Pro
 }
 
 export function OwnerApiSettingsPage() {
+  useLocale();
   const [settings, setSettings] = useState<OwnerApiSettings | null>(null);
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -162,7 +164,7 @@ export function OwnerApiSettingsPage() {
     const prompt = provider === "sie"
       ? "Emergency shutdown: permanently delete this account's saved SIE key and turn Business AI off now? The app cannot recover the key; you must enter it again and use your AI PIN to turn AI back on."
       : "Remove the saved WhatsApp credentials from this account? Scheduled sends will remain paused until you save credentials again.";
-    if (!window.confirm(prompt)) return;
+    if (!window.confirm(translate(prompt))) return;
     void run(async () => {
       await requestJson(`/api/owner/api-settings/credentials/${provider}`, "DELETE");
     }, provider === "sie"

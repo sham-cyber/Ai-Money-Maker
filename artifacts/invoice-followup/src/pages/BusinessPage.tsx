@@ -31,6 +31,7 @@ import {
   ShieldCheck, Sparkles, Trash2, Users, X,
 } from 'lucide-react';
 import { analyzeBusinessVoiceFile } from '../lib/business-voice-features';
+import { localeTag, translateTemplate, useLocale } from '@/lib/locale';
 
 const VOICE_TYPES: BusinessVoiceUploadUrlInputContentType[] = [
   'audio/wav', 'audio/mpeg', 'audio/mp4', 'audio/webm', 'audio/aac', 'audio/ogg',
@@ -58,7 +59,7 @@ const statusTone: Record<string, string> = {
 
 function dateTime(value?: string | null) {
   if (!value) return 'Not recorded';
-  return `${new Intl.DateTimeFormat('en-IN', {
+  return `${new Intl.DateTimeFormat(localeTag(), {
     day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata',
   }).format(new Date(value))} IST`;
 }
@@ -71,7 +72,7 @@ function friendlyError(error: unknown) {
 }
 function todayLabel(value?: string) {
   const date = value ? new Date(`${value}T12:00:00`) : new Date();
-  return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(date);
+  return new Intl.DateTimeFormat(localeTag(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(date);
 }
 function Skeleton() {
   return <div aria-label="Loading business workspace" className="space-y-5" data-testid="business-loading">
@@ -145,7 +146,7 @@ function ManagerRow({ manager, busy, onEdit, onDeactivate }: {
 }) {
   return <article className={`flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between ${!manager.active ? 'opacity-60' : ''}`} data-testid={`manager-row-${manager.id}`}>
     <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e9eee4] font-display text-xs font-extrabold text-[#4a6b59]">{manager.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</span>
-      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate text-sm font-bold">{manager.name}</h3><span className="rounded-full bg-[#eeece3] px-2 py-0.5 text-[10px] font-bold text-[#6c776e]">{roleNames[manager.role]}</span>{!manager.active && <span className="text-[10px] font-bold text-[#8a8175]">Inactive</span>}</div>
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 data-user-content="true" className="truncate text-sm font-bold">{manager.name}</h3><span className="rounded-full bg-[#eeece3] px-2 py-0.5 text-[10px] font-bold text-[#6c776e]">{roleNames[manager.role]}</span>{!manager.active && <span className="text-[10px] font-bold text-[#8a8175]">Inactive</span>}</div>
         <p className="mt-1 font-mono-ui text-[10px] text-[#7b877e]">{manager.phone} <span className="mx-1">·</span>{manager.whatsappConsentConfirmed ? 'Opt-in recorded' : 'No opt-in'}</p>
       </div>
     </div>
@@ -165,24 +166,24 @@ function ReportCard({ report, busy, onFollowup, onCall, onClose }: {
   return <article data-testid={`report-card-${report.id}`} className="border-b border-[#eeeadf] px-4 py-5 last:border-0 sm:px-5">
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2"><h3 className="font-display text-base font-extrabold">{report.managerName}</h3><span className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#819087]">{roleNames[report.managerRole]}</span>
+        <div className="flex flex-wrap items-center gap-2"><h3 data-user-content="true" className="font-display text-base font-extrabold">{report.managerName}</h3><span className="text-[10px] font-semibold uppercase tracking-[.12em] text-[#819087]">{roleNames[report.managerRole]}</span>
           <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusTone[status] || 'bg-[#eeece3] text-[#68766c]'}`} data-testid={`report-status-${report.id}`}>{statusNames[status] || status.replaceAll('_', ' ')}</span>
           {attention && <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#a45c3e]"><AlertTriangle size={12} />Human review</span>}
         </div>
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono-ui text-[10px] text-[#859087]"><span>{report.managerPhone}</span><span>Report · {dateTime(report.reportReceivedAt)}</span>{report.requestSentAt && <span>Request · {dateTime(report.requestSentAt)}</span>}</div>
         {report.lastError && <p role="status" className="mt-3 rounded-lg bg-[#fbede5] px-3 py-2 text-xs text-[#a04c3b]">{report.lastError}</p>}
         {report.reportText ? <div className="mt-4 rounded-xl border border-[#ebe7dc] bg-[#faf8f1] p-3.5"><div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-[#7e887e]"><FileText size={12} />Manager report</div><p className="whitespace-pre-wrap text-sm leading-6 text-[#425a4f]">{report.reportText}</p></div> : <p className="mt-3 text-xs text-[#8a9188]">No report text received yet.</p>}
-        {report.summary && <div className="mt-3 rounded-xl bg-[#edf2e8] px-3.5 py-3"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#66806f]">SIE reading · suggestion only</p><p className="mt-1 text-sm leading-5 text-[#455f51]">{report.summary}</p></div>}
+        {report.summary && <div className="mt-3 rounded-xl bg-[#edf2e8] px-3.5 py-3"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#66806f]">SIE reading · suggestion only</p><p data-user-content="true" className="mt-1 text-sm leading-5 text-[#455f51]">{report.summary}</p></div>}
         {report.financialSignal && <div className={`mt-3 rounded-xl border px-3.5 py-3 ${report.financialSignal === 'needs_review' ? 'border-[#ecd4bf] bg-[#fbf1e6]' : 'border-[#e7e4d8] bg-[#f7f5ed]'}`}>
           <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#86694e]">Finance signal · {report.financialSignal.replaceAll('_', ' ')}</p>
-          {report.financialReason && <p className="mt-1 text-xs leading-5 text-[#6e6659]">{report.financialReason}</p>}
+          {report.financialReason && <p data-user-content="true" className="mt-1 text-xs leading-5 text-[#6e6659]">{report.financialReason}</p>}
           {report.financialEvidenceRefs.length > 0 && <p className="mt-2 text-[10px] text-[#7f7769]">Evidence: {report.financialEvidenceRefs.join(', ')}</p>}
           <p className="mt-1.5 text-[10px] leading-4 text-[#8b8071]">Unverified suggestion from the manager’s report—not an account or verified comparison.</p>
         </div>}
-        {report.ownerQuestion && <div className="mt-3 rounded-xl border border-[#dfe6d9] bg-[#f4f6ef] px-3.5 py-3"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#708272]">Owner-approved question sent</p><p className="mt-1 text-sm leading-5">{report.ownerQuestion}</p><p className="mt-1.5 text-[10px] text-[#849087]">{dateTime(report.followupSentAt)}</p></div>}
-        {report.followupReplyText && <div className="mt-3 rounded-xl border border-[#e7dfcf] bg-[#fbf7ed] px-3.5 py-3"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#8a7457]">Manager’s reply · {dateTime(report.followupReplyReceivedAt)}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-5">{report.followupReplyText}</p>{report.followupAssessmentNote && <p className="mt-2 border-t border-[#e9e1d2] pt-2 text-xs leading-5 text-[#756a59]">Assessment suggestion: {report.followupAssessmentNote}</p>}</div>}
-        {report.manualCallCompletedAt && <p className="mt-3 rounded-xl bg-[#e8efe5] px-3.5 py-3 text-xs leading-5 text-[#4e6e57]">Manual call logged · {Math.floor((report.manualCallDurationSeconds ?? 0) / 60)}m {(report.manualCallDurationSeconds ?? 0) % 60}s · {dateTime(report.manualCallCompletedAt)}<br />{report.manualCallOutcome}</p>}
-        {report.ownerNote && <p className="mt-2 text-xs leading-5 text-[#79847b]">Owner note: {report.ownerNote}</p>}
+        {report.ownerQuestion && <div className="mt-3 rounded-xl border border-[#dfe6d9] bg-[#f4f6ef] px-3.5 py-3"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#708272]">Owner-approved question sent</p><p data-user-content="true" className="mt-1 text-sm leading-5">{report.ownerQuestion}</p><p className="mt-1.5 text-[10px] text-[#849087]">{dateTime(report.followupSentAt)}</p></div>}
+        {report.followupReplyText && <div className="mt-3 rounded-xl border border-[#e7dfcf] bg-[#fbf7ed] px-3.5 py-3"><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#8a7457]">Manager’s reply · {dateTime(report.followupReplyReceivedAt)}</p><p data-user-content="true" className="mt-1 whitespace-pre-wrap text-sm leading-5">{report.followupReplyText}</p>{report.followupAssessmentNote && <p className="mt-2 border-t border-[#e9e1d2] pt-2 text-xs leading-5 text-[#756a59]">Assessment suggestion: <span data-user-content="true">{report.followupAssessmentNote}</span></p>}</div>}
+        {report.manualCallCompletedAt && <p className="mt-3 rounded-xl bg-[#e8efe5] px-3.5 py-3 text-xs leading-5 text-[#4e6e57]">Manual call logged · {Math.floor((report.manualCallDurationSeconds ?? 0) / 60)}m {(report.manualCallDurationSeconds ?? 0) % 60}s · {dateTime(report.manualCallCompletedAt)}<br /><span data-user-content="true">{report.manualCallOutcome}</span></p>}
+        {report.ownerNote && <p className="mt-2 text-xs leading-5 text-[#79847b]"><span>Owner note:</span> <span data-user-content="true">{report.ownerNote}</span></p>}
       </div>
       <div className="flex shrink-0 flex-wrap gap-2 lg:w-[190px] lg:flex-col">
         {canFollowup && <button onClick={onFollowup} disabled={busy} data-testid={`button-review-question-${report.id}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#286252] px-3 py-2.5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]"><MessageSquareText size={14} />Review question</button>}
@@ -214,7 +215,7 @@ function PrivateVoicePlayback({ recording }: { recording: BusinessVoiceRecording
     {!open ? <button type="button" onClick={() => setOpen(true)} data-testid={`button-playback-${recording.id}`} className="inline-flex items-center gap-2 rounded-lg border border-[#dfe2d7] bg-[#f8f9f3] px-3 py-2 text-[11px] font-bold text-[#4e6d5a] hover:bg-[#eef2e9]"><Headphones size={14} />Load private audio</button>
       : audioQuery.isLoading ? <div className="flex items-center gap-2 py-2 text-xs text-[#78857b]" role="status"><LoaderCircle size={14} className="animate-spin" />Loading private playback…</div>
       : audioQuery.isError ? <div className="flex flex-wrap items-center gap-2 text-xs text-[#a04c3b]" role="alert">Playback unavailable<button type="button" onClick={() => audioQuery.refetch()} className="font-bold underline">Try again</button><button type="button" onClick={() => setOpen(false)} className="font-bold underline">Close</button></div>
-      : audioUrl ? <div className="flex flex-wrap items-center gap-2"><audio controls preload="none" src={audioUrl} aria-label={`Private audio recording: ${recording.fileName}`} className="h-10 w-full max-w-md" /><button type="button" onClick={() => setOpen(false)} className="text-[10px] font-bold text-[#718077] underline">Close player</button></div>
+      : audioUrl ? <div className="flex flex-wrap items-center gap-2"><audio controls preload="none" src={audioUrl} aria-label={translateTemplate('Private audio recording: {fileName}', { fileName: recording.fileName })} className="h-10 w-full max-w-md" /><button type="button" onClick={() => setOpen(false)} className="text-[10px] font-bold text-[#718077] underline">Close player</button></div>
       : <div role="status" className="text-xs text-[#78857b]">Preparing private playback…</div>}
   </div>;
 }
@@ -230,6 +231,7 @@ function VoiceFeatureGrid({ features }: { features: BusinessVoiceFeatures }) {
 }
 
 export default function BusinessPage({ departmentFilter }: { departmentFilter?: BusinessManagerRole }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const query = useGetBusinessWorkspace({ query: { queryKey: getGetBusinessWorkspaceQueryKey() } });
   const updateSettings = useUpdateBusinessSettings();
@@ -396,7 +398,10 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
     }
   };
   const removeVoiceRecording = async (recording: BusinessVoiceRecording) => {
-    const approved = window.confirm(`Permanently delete “${recording.fileName}” and its saved analysis? This cannot be undone.`);
+    const approved = window.confirm(translateTemplate(
+      'Permanently delete “{fileName}” and its saved analysis? This cannot be undone.',
+      { fileName: recording.fileName },
+    ));
     if (!approved) return;
     setVoiceError('');
     try {
@@ -412,7 +417,7 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="font-mono-ui text-[10px] uppercase tracking-[.2em] text-[#d07156]">Owner-private operations desk</p>
         <h1 className="font-display mt-2 text-3xl font-extrabold tracking-[-.04em] md:text-[2.45rem]">{departmentFilter ? `${roleNames[departmentFilter]} operations` : 'Business pulse'}</h1>
-        <p className="mt-2 text-sm text-[#718076]">{todayLabel(workspace.today)} <span className="mx-1.5 text-[#c5c0b4]">/</span>{departmentFilter ? `Showing ${roleNames[departmentFilter]} managers and their reports.` : 'Finance, sales, people, production and marketing—one clear view.'}</p>
+        <p className="mt-2 text-sm text-[#718076]">{todayLabel(workspace.today)} <span className="mx-1.5 text-[#c5c0b4]">/</span>{departmentFilter ? translateTemplate('Showing {role} managers and their reports.', { role: t(roleNames[departmentFilter]) }) : 'Finance, sales, people, production and marketing—one clear view.'}</p>
       </div>
       <div className="flex items-center gap-2 rounded-xl border border-[#e3ded2] bg-[#fbfaf5] px-3 py-2 text-[11px] font-semibold text-[#60756a]"><ShieldCheck size={14} className="text-[#4b7b5d]" />Private to your owner account</div>
     </header>
@@ -434,7 +439,10 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
       </header>
       {formManager !== undefined && <div className="border-b border-[#ece8de] p-4 sm:p-5"><ManagerForm manager={formManager ?? undefined} defaultRole={departmentFilter} pending={createManager.isPending || updateManager.isPending} onCancel={() => setFormManager(undefined)} onSubmit={submitManager} /></div>}
       {activeManagers.length ? <div className="divide-y divide-[#eeeadf]">{activeManagers.map((manager) => <ManagerRow key={manager.id} manager={manager} busy={deactivateManager.isPending || updateManager.isPending} onEdit={() => setFormManager(manager)} onDeactivate={() => {
-        if (window.confirm(`Deactivate ${manager.name}? They will no longer be part of future report requests.`)) void runMutation(() => deactivateManager.mutateAsync({ managerId: manager.id }), `${manager.name} deactivated.`);
+        if (window.confirm(translateTemplate(
+          'Deactivate {name}? They will no longer be part of future report requests.',
+          { name: manager.name },
+        ))) void runMutation(() => deactivateManager.mutateAsync({ managerId: manager.id }), translateTemplate('{name} deactivated.', { name: manager.name }));
       }} />)}</div> : <div className="px-5 py-10 text-center"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf0e7] text-[#5f7e70]"><Users size={19} /></span><h3 className="font-display mt-3 text-sm font-extrabold">Your roster starts here</h3><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-[#7b877f]">Add a manager and record their WhatsApp opt-in before they can be included in daily reporting.</p><button onClick={() => setFormManager(null)} className="mt-3 text-xs font-bold text-[#397061]">Add first manager</button></div>}
     </section>
 
@@ -469,11 +477,11 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
           {voiceKind === BusinessVoiceRecordingKind.baseline && <p className="-mt-2 text-[10px] leading-4 text-[#849087]">Use a typical, manager-only clip. This becomes the reference for later comparisons.</p>}
           {voiceKind === BusinessVoiceRecordingKind.baseline ? <label className="block text-xs font-bold text-[#496257]">Manager
             <select required disabled={Boolean(voicePhase)} value={voiceManagerId} onChange={(event) => setVoiceManagerId(event.target.value)} className="mt-1.5 h-10 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] px-3 text-sm font-normal disabled:opacity-60">
-              <option value="">Choose a manager</option>{departmentManagers.filter((manager) => manager.active).map((manager) => <option key={manager.id} value={manager.id}>{manager.name} · {roleNames[manager.role]}</option>)}
+              <option value="">Choose a manager</option>{departmentManagers.filter((manager) => manager.active).map((manager) => <option data-user-content="true" key={manager.id} value={manager.id}>{manager.name} · {t(roleNames[manager.role])}</option>)}
             </select>
           </label> : <label className="block text-xs font-bold text-[#496257]">Linked report
             <select required disabled={Boolean(voicePhase)} value={voiceReportId} onChange={(event) => setVoiceReportId(event.target.value)} className="mt-1.5 h-10 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] px-3 text-sm font-normal disabled:opacity-60">
-              <option value="">Choose a manager report</option>{departmentReports.map((report) => <option key={report.id} value={report.id}>{report.managerName} · {roleNames[report.managerRole]} · {report.reportDate}</option>)}
+              <option value="">Choose a manager report</option>{departmentReports.map((report) => <option data-user-content="true" key={report.id} value={report.id}>{report.managerName} · {t(roleNames[report.managerRole])} · {report.reportDate}</option>)}
             </select>
           </label>}
           <label className="block text-xs font-bold text-[#496257]">Audio file<input id="business-voice-file" disabled={Boolean(voicePhase)} type="file" accept="audio/wav,audio/mpeg,audio/mp4,audio/webm,audio/aac,audio/ogg" onChange={(event) => {
@@ -509,9 +517,9 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
           <div className="flex items-center justify-between gap-3"><div><h3 className="font-display text-sm font-extrabold">Saved recordings</h3><p className="mt-1 text-[11px] text-[#849087]">{workspace.voiceRecordings.length} private {workspace.voiceRecordings.length === 1 ? 'clip' : 'clips'}</p></div><span className="rounded-full bg-[#e8eee4] px-2.5 py-1 text-[10px] font-bold text-[#567564]">Owner managed</span></div>
           {workspace.voiceRecordings.length ? <div className="mt-3 space-y-3">{workspace.voiceRecordings.map((recording) => <article key={recording.id} data-testid={`voice-recording-${recording.id}`} className="rounded-xl border border-[#e7e3d8] bg-[#fffdf7] p-3.5">
             <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-2.5"><span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eaf0e7] text-[#587763]"><Headphones size={15} /></span><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><h4 className="truncate text-xs font-bold text-[#365548]">{recording.managerName}</h4><span className="rounded-full bg-[#eeece3] px-2 py-0.5 text-[9px] font-bold text-[#6e796f]">{recording.kind === BusinessVoiceRecordingKind.baseline ? 'Baseline' : 'Explanation clip'}</span>{recording.isCurrentBaseline && <span className="rounded-full bg-[#e5efdf] px-2 py-0.5 text-[9px] font-bold text-[#4a7455]">Current baseline</span>}</div>
-                <p className="mt-1 truncate text-[10px] text-[#859087]">{recording.fileName} · {Math.floor(recording.features.durationSeconds / 60)}:{String(Math.floor(recording.features.durationSeconds % 60)).padStart(2, '0')} · {recording.analysisStatus.replaceAll('_', ' ')}{recording.reportId ? ` · Linked report ${workspace.reports.find((report) => report.id === recording.reportId)?.reportDate ?? `#${recording.reportId}`}` : ' · Manager baseline'}</p>
+                <p className="mt-1 truncate text-[10px] text-[#859087]"><span data-user-content="true">{recording.fileName}</span> · {Math.floor(recording.features.durationSeconds / 60)}:{String(Math.floor(recording.features.durationSeconds % 60)).padStart(2, '0')} · {recording.analysisStatus.replaceAll('_', ' ')}{recording.reportId ? ` · Linked report ${workspace.reports.find((report) => report.id === recording.reportId)?.reportDate ?? `#${recording.reportId}`}` : ' · Manager baseline'}</p>
               </div></div>
-              <button type="button" onClick={() => void removeVoiceRecording(recording)} disabled={deleteVoiceRecording.isPending} aria-label={`Permanently delete ${recording.fileName}`} data-testid={`button-delete-voice-${recording.id}`} className="rounded-lg p-2 text-[#9b6550] hover:bg-[#f8eae2] disabled:opacity-50"><Trash2 size={15} /></button>
+              <button type="button" onClick={() => void removeVoiceRecording(recording)} disabled={deleteVoiceRecording.isPending} aria-label={translateTemplate('Permanently delete {fileName}', { fileName: recording.fileName })} data-testid={`button-delete-voice-${recording.id}`} className="rounded-lg p-2 text-[#9b6550] hover:bg-[#f8eae2] disabled:opacity-50"><Trash2 size={15} /></button>
             </div>
             <VoiceFeatureGrid features={recording.features} />
             {recording.voiceDifferencePercent != null && <div className="mt-3 rounded-lg border border-[#e8dfcf] bg-[#faf5eb] px-3 py-2.5"><p className="text-[10px] font-bold uppercase tracking-[.1em] text-[#8b704f]">Acoustic difference from baseline · {recording.voiceDifferencePercent}%</p>{recording.voiceDifferenceNote && <p className="mt-1 text-[10px] leading-4 text-[#7e735f]">{recording.voiceDifferenceNote}</p>}<p className="mt-1 text-[10px] leading-4 text-[#827768]">Not calibrated. This is not a stress, honesty, or deception score.</p></div>}
@@ -554,8 +562,8 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
 
     {callReport && <div role="presentation" className="fixed inset-0 z-50 flex items-end justify-center bg-[#1b3028]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) { setCallReport(null); setCallStartedAt(null); } }}>
       <form onSubmit={submitCall} role="dialog" aria-modal="true" aria-labelledby="call-dialog-title" className="w-full max-w-lg rounded-t-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
-        <div className="flex items-start justify-between"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Human follow-up</p><h2 id="call-dialog-title" className="font-display mt-1 text-lg font-extrabold">Two-minute explanation call</h2><p className="mt-1 text-xs text-[#77847a]">Call {callReport.managerName} to hear their explanation. This is a manual call, not an AI voice call.</p></div><button type="button" aria-label="Close call log" onClick={() => { setCallReport(null); setCallStartedAt(null); }} className="rounded-lg p-1.5 text-[#718077] hover:bg-[#eeece3]"><X size={17} /></button></div>
-        <div className="mt-5 flex items-center justify-between rounded-xl border border-[#e9e3d7] bg-[#f7f5ed] p-4"><div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#7d887e]">Call timer</p><p aria-live="off" className="font-mono-ui mt-1 text-2xl font-medium text-[#315a4c]">{String(Math.floor(elapsed / 60)).padStart(2, '0')}:{String(elapsed % 60).padStart(2, '0')}</p></div><a href={`tel:${callReport.managerPhone.replace(/[^\d+]/g, '')}`} data-testid={`link-call-manager-${callReport.id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#286252] px-4 py-3 text-xs font-bold text-[#fbf7ec]"><Phone size={14} />Call {callReport.managerName}<ArrowUpRight size={13} /></a></div>
+        <div className="flex items-start justify-between"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Human follow-up</p><h2 id="call-dialog-title" className="font-display mt-1 text-lg font-extrabold">Two-minute explanation call</h2><p className="mt-1 text-xs text-[#77847a]">Call <span data-user-content="true">{callReport.managerName}</span> to hear their explanation. This is a manual call, not an AI voice call.</p></div><button type="button" aria-label="Close call log" onClick={() => { setCallReport(null); setCallStartedAt(null); }} className="rounded-lg p-1.5 text-[#718077] hover:bg-[#eeece3]"><X size={17} /></button></div>
+        <div className="mt-5 flex items-center justify-between rounded-xl border border-[#e9e3d7] bg-[#f7f5ed] p-4"><div><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#7d887e]">Call timer</p><p aria-live="off" className="font-mono-ui mt-1 text-2xl font-medium text-[#315a4c]">{String(Math.floor(elapsed / 60)).padStart(2, '0')}:{String(elapsed % 60).padStart(2, '0')}</p></div><a href={`tel:${callReport.managerPhone.replace(/[^\d+]/g, '')}`} data-testid={`link-call-manager-${callReport.id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#286252] px-4 py-3 text-xs font-bold text-[#fbf7ec]"><Phone size={14} /><span>Call </span><span data-user-content="true">{callReport.managerName}</span><ArrowUpRight size={13} /></a></div>
         <p className="mt-2 text-[10px] leading-4 text-[#8b8174]">The timer starts when this log opens. Keep the call to about two minutes and enter the actual duration if different.</p>
         <label className="mt-4 block text-xs font-bold text-[#496257]">Duration in seconds (max 600)<input type="number" min={1} max={600} value={elapsed || ''} onChange={(e) => { const seconds = Math.max(0, Number(e.target.value)); setElapsed(seconds); if (callStartedAt !== null) setCallStartedAt(Date.now() - seconds * 1000); }} placeholder="120" className="mt-1.5 h-10 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] px-3 font-mono-ui text-sm font-normal" /></label>
         <label className="mt-3 block text-xs font-bold text-[#496257]">Call outcome<textarea required maxLength={1200} value={callOutcome} onChange={(e) => setCallOutcome(e.target.value)} placeholder="What did they clarify? What still needs a decision?" className="mt-1.5 min-h-24 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] p-3 text-sm font-normal leading-5" /></label>
@@ -565,7 +573,7 @@ export default function BusinessPage({ departmentFilter }: { departmentFilter?: 
 
     {ownerNoteReport && <div role="presentation" className="fixed inset-0 z-50 flex items-end justify-center bg-[#1b3028]/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setOwnerNoteReport(null); }}>
       <form onSubmit={submitClose} role="dialog" aria-modal="true" aria-labelledby="close-dialog-title" className="w-full max-w-md rounded-t-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
-        <div className="flex items-start justify-between"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Owner decision</p><h2 id="close-dialog-title" className="font-display mt-1 text-lg font-extrabold">Close this report?</h2><p className="mt-1 text-xs text-[#77847a]">{ownerNoteReport.managerName} · {roleNames[ownerNoteReport.managerRole]}</p></div><button type="button" aria-label="Close report form" onClick={() => setOwnerNoteReport(null)} className="rounded-lg p-1.5 text-[#718077] hover:bg-[#eeece3]"><X size={17} /></button></div>
+        <div className="flex items-start justify-between"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.18em] text-[#d07156]">Owner decision</p><h2 id="close-dialog-title" className="font-display mt-1 text-lg font-extrabold">Close this report?</h2><p className="mt-1 text-xs text-[#77847a]"><span data-user-content="true">{ownerNoteReport.managerName}</span> · {roleNames[ownerNoteReport.managerRole]}</p></div><button type="button" aria-label="Close report form" onClick={() => setOwnerNoteReport(null)} className="rounded-lg p-1.5 text-[#718077] hover:bg-[#eeece3]"><X size={17} /></button></div>
         <label className="mt-4 block text-xs font-bold text-[#496257]">Owner note <span className="font-normal text-[#879087]">optional</span><textarea maxLength={1200} value={ownerNote} onChange={(e) => setOwnerNote(e.target.value)} placeholder="Record the decision or context you want to keep." className="mt-1.5 min-h-24 w-full rounded-xl border border-[#dcd7ca] bg-[#fffdf7] p-3 text-sm font-normal leading-5" /></label>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={() => setOwnerNoteReport(null)} className="h-10 rounded-xl border border-[#dedacf] px-4 text-xs font-bold text-[#65766c]">Cancel</button><button disabled={closeReport.isPending} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 text-xs font-bold text-[#fbf7ec] disabled:opacity-50">{closeReport.isPending && <LoaderCircle size={14} className="animate-spin" />}Close report</button></div>
       </form>
