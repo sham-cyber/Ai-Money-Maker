@@ -33,6 +33,7 @@ export * from "./ai-companion-finance";
 export * from "./ai-companion-call-reviews";
 export * from "./business-reports";
 export * from "./business-qa-chunks";
+export * from "./business-answer-dictionary";
 export * from "./business-products";
 export * from "./business-product-vector-cache";
 export * from "./business-workflow-vector-cache";

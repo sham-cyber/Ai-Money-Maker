@@ -1,6 +1,6 @@
 import { getAuth } from "@clerk/express";
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import {
   Router,
   type Request,
@@ -17,6 +17,10 @@ import {
   BusinessQaChunkInput,
   BusinessQaChunkResponse,
   BusinessQaChunksResponse,
+  BusinessAnswerDictionaryEntryResponse,
+  BusinessAnswerDictionaryEntriesResponse,
+  BusinessAnswerDictionaryMetricsResponse,
+  BusinessAnswerFeedbackInput,
   BusinessKnowledgeAnswerInput,
   BusinessKnowledgeAnswerResponse,
   BusinessKnowledgeRetrieveInput,
@@ -39,6 +43,7 @@ import {
 } from "@workspace/api-zod";
 import {
   businessDailyReports,
+  businessAnswerDictionary,
   businessAgentReviews,
   businessManagers,
   businessQaChunks,
@@ -78,6 +83,13 @@ import {
   BUSINESS_RERANKER_MODEL,
   getWorkflowVectorContentHash,
 } from "../services/business-knowledge-ai";
+import {
+  BUSINESS_FIXED_ANSWER,
+  buildBusinessAnswerRequestHash,
+  countBusinessAnswerWords,
+  calculateBusinessAnswerByteSavings,
+  hashBusinessAnswer,
+} from "../services/business-answer-dictionary";
 import {
   buildBusinessProductChunk,
   hashBusinessProductChunk,
@@ -398,6 +410,110 @@ router.delete("/business/qa-chunks/:chunkId", async (req: Request, res: Response
   res.status(204).end();
 });
 
+router.get("/business/answer-dictionary", async (_req: Request, res: Response) => {
+  const ownerId = ownerIdFrom(res);
+  const rows = await db
+    .select({
+      id: businessAnswerDictionary.id,
+      question: businessAnswerDictionary.question,
+      answer: businessAnswerDictionary.answer,
+      feedbackStatus: businessAnswerDictionary.feedbackStatus,
+      createdAt: businessAnswerDictionary.createdAt,
+    })
+    .from(businessAnswerDictionary)
+    .where(eq(businessAnswerDictionary.ownerId, ownerId))
+    .orderBy(desc(businessAnswerDictionary.createdAt))
+    .limit(100);
+  res.json(BusinessAnswerDictionaryEntriesResponse.parse(rows));
+});
+
+router.get("/business/answer-dictionary/metrics", async (_req: Request, res: Response) => {
+  const [totals] = await db
+    .select({
+      savedAnswerCount: sql<number>`COUNT(*)::int`,
+      codeReuseCount: sql<number>`COALESCE(SUM(${businessAnswerDictionary.codeReuseCount}), 0)::int`,
+      answerBytesSaved: sql<number>`COALESCE(SUM(${businessAnswerDictionary.answerBytesSavedTotal}), 0)::int`,
+    })
+    .from(businessAnswerDictionary)
+    .where(eq(businessAnswerDictionary.ownerId, ownerIdFrom(res)));
+  const codeReuseCount = Number(totals?.codeReuseCount ?? 0);
+  const answerBytesSaved = Number(totals?.answerBytesSaved ?? 0);
+  res.json(BusinessAnswerDictionaryMetricsResponse.parse({
+    savedAnswerCount: Number(totals?.savedAnswerCount ?? 0),
+    codeReuseCount,
+    answerBytesSaved,
+    estimatedOutputTokensSaved: Math.floor(answerBytesSaved / 4),
+    sieRequestsSkipped: codeReuseCount * 3,
+  }));
+});
+
+router.get("/business/answer-dictionary/:answerId", async (req: Request, res: Response) => {
+  const answerId = Number(req.params.answerId);
+  if (!Number.isSafeInteger(answerId) || answerId <= 0) {
+    res.status(400).json({ error: "Choose a valid saved answer code." });
+    return;
+  }
+  const [entry] = await db
+    .select({
+      id: businessAnswerDictionary.id,
+      question: businessAnswerDictionary.question,
+      answer: businessAnswerDictionary.answer,
+      feedbackStatus: businessAnswerDictionary.feedbackStatus,
+      createdAt: businessAnswerDictionary.createdAt,
+    })
+    .from(businessAnswerDictionary)
+    .where(and(
+      eq(businessAnswerDictionary.ownerId, ownerIdFrom(res)),
+      eq(businessAnswerDictionary.id, answerId),
+    ))
+    .limit(1);
+  if (!entry) {
+    res.status(404).json({ error: "That DP code was not found for this owner." });
+    return;
+  }
+  res.json(BusinessAnswerDictionaryEntryResponse.parse(entry));
+});
+
+router.patch("/business/answer-dictionary/:answerId/feedback", async (req: Request, res: Response) => {
+  const parsed = BusinessAnswerFeedbackInput.safeParse(req.body);
+  const answerId = Number(req.params.answerId);
+  if (!parsed.success || !Number.isSafeInteger(answerId) || answerId <= 0) {
+    res.status(400).json({ error: "Choose a saved answer and select OK or Not OK." });
+    return;
+  }
+  const ownerId = ownerIdFrom(res);
+  const origin = req.get("origin");
+  let sameOrigin = false;
+  try {
+    sameOrigin = Boolean(origin && new URL(origin).host === req.get("host"));
+  } catch {
+    sameOrigin = false;
+  }
+  if (!sameOrigin) {
+    res.status(403).json({ error: "Review this answer from the signed-in Main app." });
+    return;
+  }
+  const [updated] = await db
+    .update(businessAnswerDictionary)
+    .set({
+      feedbackStatus: parsed.data.feedback,
+      feedbackAt: new Date(),
+    })
+    .where(and(
+      eq(businessAnswerDictionary.ownerId, ownerId),
+      eq(businessAnswerDictionary.id, answerId),
+    ))
+    .returning({
+      id: businessAnswerDictionary.id,
+      feedbackStatus: businessAnswerDictionary.feedbackStatus,
+    });
+  if (!updated) {
+    res.status(404).json({ error: "That answer was not found for this owner." });
+    return;
+  }
+  res.json(updated);
+});
+
 router.post("/business/knowledge-retrieve", async (req: Request, res: Response) => {
   const parsed = BusinessKnowledgeRetrieveInput.safeParse(req.body);
   if (!parsed.success) {
@@ -492,7 +608,7 @@ router.post("/business/knowledge-retrieve", async (req: Request, res: Response) 
 router.post("/business/knowledge-answer", async (req: Request, res: Response) => {
   const parsed = BusinessKnowledgeAnswerInput.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Enter a short question and approve the three-request SIE RAG pipeline." });
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Enter a short question and choose Fixed or Saving." });
     return;
   }
   const ownerId = ownerIdFrom(res);
@@ -507,6 +623,106 @@ router.post("/business/knowledge-answer", async (req: Request, res: Response) =>
     res.status(403).json({ error: "Ask from the signed-in Main app." });
     return;
   }
+
+  if (parsed.data.mode === "fixed") {
+    try {
+      const [workflowChunks, ownerQaRows, products] = await Promise.all([
+        getBusinessWorkflowPolicyChunks(),
+        db
+          .select({
+            id: businessQaChunks.id,
+            question: businessQaChunks.question,
+            answer: businessQaChunks.answer,
+            createdAt: businessQaChunks.createdAt,
+          })
+          .from(businessQaChunks)
+          .where(eq(businessQaChunks.ownerId, ownerId))
+          .orderBy(desc(businessQaChunks.createdAt))
+          .limit(100),
+        db
+          .select()
+          .from(businessProducts)
+          .where(eq(businessProducts.ownerId, ownerId))
+          .orderBy(desc(businessProducts.updatedAt))
+          .limit(1_000),
+      ]);
+      const requestHash = buildBusinessAnswerRequestHash({
+        ownerId,
+        question: parsed.data.question,
+        workflowChunks,
+        ownerQaChunks: ownerQaRows,
+        products,
+      });
+      const [saved] = await db
+        .select({
+          id: businessAnswerDictionary.id,
+          answer: businessAnswerDictionary.answer,
+          answerHash: businessAnswerDictionary.answerHash,
+          feedbackStatus: businessAnswerDictionary.feedbackStatus,
+        })
+        .from(businessAnswerDictionary)
+        .where(and(
+          eq(businessAnswerDictionary.ownerId, ownerId),
+          eq(businessAnswerDictionary.requestHash, requestHash),
+          eq(businessAnswerDictionary.feedbackStatus, "ok"),
+        ))
+        .orderBy(desc(businessAnswerDictionary.createdAt))
+        .limit(1);
+      const validSaved = saved && hashBusinessAnswer(saved.answer) === saved.answerHash
+        ? saved
+        : undefined;
+      const answer = validSaved?.answer ?? BUSINESS_FIXED_ANSWER;
+      res.json(BusinessKnowledgeAnswerResponse.parse({
+        answer,
+        answerCode: null,
+        encodedOutput: false,
+        mode: "fixed",
+        answerId: validSaved?.id ?? null,
+        saved: Boolean(validSaved),
+        fallback: !validSaved,
+        feedbackStatus: validSaved?.feedbackStatus ?? null,
+        workflowChunkIds: [],
+        qaChunkIds: [],
+        productIds: [],
+        embeddingModel: "not used",
+        rerankerModel: "not used",
+        model: "owner answer dictionary",
+        sieRequestCount: 0,
+        sieReservedCallCount: 0,
+        inputWords: 0,
+        outputWords: countBusinessAnswerWords(answer),
+        cosineCandidateCount: 0,
+      }));
+    } catch (error) {
+      req.log.error(
+        { errorKind: error instanceof Error ? error.name : "UnknownError" },
+        "Fixed business answer lookup failed",
+      );
+      res.json(BusinessKnowledgeAnswerResponse.parse({
+        answer: BUSINESS_FIXED_ANSWER,
+        answerCode: null,
+        encodedOutput: false,
+        mode: "fixed",
+        answerId: null,
+        saved: false,
+        fallback: true,
+        feedbackStatus: null,
+        workflowChunkIds: [],
+        qaChunkIds: [],
+        productIds: [],
+        embeddingModel: "not used",
+        rerankerModel: "not used",
+        model: "owner answer dictionary",
+        sieRequestCount: 0,
+        sieReservedCallCount: 0,
+        inputWords: 0,
+        outputWords: countBusinessAnswerWords(BUSINESS_FIXED_ANSWER),
+        cosineCandidateCount: 0,
+      }));
+    }
+    return;
+  }
+
   if (isBusinessAIOperationActive(ownerId)) {
     res.status(409).json({ error: "Another owner-triggered AI request is running. Wait for it to finish." });
     return;
@@ -517,6 +733,95 @@ router.post("/business/knowledge-answer", async (req: Request, res: Response) =>
     return;
   }
   try {
+    const workflowChunks = await getBusinessWorkflowPolicyChunks();
+    const ownerQaRows = await db
+      .select({
+        id: businessQaChunks.id,
+        question: businessQaChunks.question,
+        answer: businessQaChunks.answer,
+        createdAt: businessQaChunks.createdAt,
+      })
+      .from(businessQaChunks)
+      .where(eq(businessQaChunks.ownerId, ownerId))
+      .orderBy(desc(businessQaChunks.createdAt))
+      .limit(100);
+    const products = await db
+      .select()
+      .from(businessProducts)
+      .where(eq(businessProducts.ownerId, ownerId))
+      .orderBy(desc(businessProducts.updatedAt))
+      .limit(1_000);
+    const answerRequestHash = buildBusinessAnswerRequestHash({
+      ownerId,
+      question: parsed.data.question,
+      workflowChunks,
+      ownerQaChunks: ownerQaRows,
+      products,
+    });
+    const [savedCode] = await db
+      .select({
+        id: businessAnswerDictionary.id,
+        answer: businessAnswerDictionary.answer,
+        answerHash: businessAnswerDictionary.answerHash,
+        feedbackStatus: businessAnswerDictionary.feedbackStatus,
+      })
+      .from(businessAnswerDictionary)
+      .where(and(
+        eq(businessAnswerDictionary.ownerId, ownerId),
+        eq(businessAnswerDictionary.requestHash, answerRequestHash),
+        or(
+          eq(businessAnswerDictionary.feedbackStatus, "ok"),
+          isNull(businessAnswerDictionary.feedbackStatus),
+        ),
+      ))
+      .orderBy(desc(businessAnswerDictionary.createdAt))
+      .limit(1);
+    if (savedCode && hashBusinessAnswer(savedCode.answer) === savedCode.answerHash) {
+      const savings = calculateBusinessAnswerByteSavings(savedCode.answer, savedCode.id);
+      const [usage] = await db
+        .update(businessAnswerDictionary)
+        .set({
+          codeReuseCount: sql`${businessAnswerDictionary.codeReuseCount} + 1`,
+          answerBytesSavedTotal: sql`${businessAnswerDictionary.answerBytesSavedTotal} + ${savings.answerBytesSaved}`,
+        })
+        .where(and(
+          eq(businessAnswerDictionary.ownerId, ownerId),
+          eq(businessAnswerDictionary.id, savedCode.id),
+          eq(businessAnswerDictionary.requestHash, answerRequestHash),
+          eq(businessAnswerDictionary.answerHash, savedCode.answerHash),
+        ))
+        .returning({ id: businessAnswerDictionary.id });
+      if (!usage) {
+        throw new Error("The exact DP code could not be recorded.");
+      }
+      res.json(BusinessKnowledgeAnswerResponse.parse({
+        answer: null,
+        answerCode: savedCode.id,
+        encodedOutput: true,
+        mode: "saving",
+        answerId: savedCode.id,
+        saved: true,
+        fallback: false,
+        feedbackStatus: savedCode.feedbackStatus,
+        workflowChunkIds: [],
+        qaChunkIds: [],
+        productIds: [],
+        embeddingModel: "not used",
+        rerankerModel: "not used",
+        model: "owner answer DP",
+        sieRequestCount: 0,
+        sieReservedCallCount: 0,
+        inputWords: 0,
+        outputWords: 0,
+        cosineCandidateCount: 0,
+      }));
+      return;
+    }
+    if (parsed.data.confirmOwnerRequest !== true) {
+      res.status(400).json({ error: "No usable DP code matches this question and current source data. Approve three SIE requests to seed a new answer." });
+      return;
+    }
+
     const aiState = await getAIMasterState(ownerId);
     if (!aiState.enabled) {
       res.status(423).json({ error: "Business AI is off. Turn it on with the owner AI PIN before requesting an answer." });
@@ -537,25 +842,7 @@ router.post("/business/knowledge-answer", async (req: Request, res: Response) =>
       return;
     }
 
-    const workflowChunks = await getBusinessWorkflowPolicyChunks();
-    const ownerQaRows = await db
-      .select({
-        id: businessQaChunks.id,
-        question: businessQaChunks.question,
-        answer: businessQaChunks.answer,
-        createdAt: businessQaChunks.createdAt,
-      })
-      .from(businessQaChunks)
-      .where(eq(businessQaChunks.ownerId, ownerId))
-      .orderBy(desc(businessQaChunks.createdAt))
-      .limit(100);
     const qaChunks = retrieveOwnerQaChunks(parsed.data.question, ownerQaRows, 2);
-    const products = await db
-      .select()
-      .from(businessProducts)
-      .where(eq(businessProducts.ownerId, ownerId))
-      .orderBy(desc(businessProducts.updatedAt))
-      .limit(1_000);
     const productsById = new Map(products.map((product) => [product.id, product]));
     const ownerProductVectors = (await listOwnerProductVectors(
       ownerId,
@@ -612,18 +899,89 @@ router.post("/business/knowledge-answer", async (req: Request, res: Response) =>
         save: saveWorkflowVectors,
       },
     });
+    let answer = result.answer;
+    let answerId: number | null = null;
+    let answerCode: number | null = null;
+    let encodedOutput = false;
+    let saved = false;
+    let fallback = result.sieRequestCount < 3;
+    let feedbackStatus: "ok" | "not_ok" | null = null;
+    if (fallback) {
+      answer = BUSINESS_FIXED_ANSWER;
+    }
+    if (result.sieRequestCount === 3) {
+      try {
+        const answerHash = hashBusinessAnswer(result.answer);
+        await db
+          .insert(businessAnswerDictionary)
+          .values({
+            ownerId,
+            requestHash: answerRequestHash,
+            question: parsed.data.question,
+            answer: result.answer,
+            answerHash,
+          })
+          .onConflictDoNothing();
+        const [dictionaryEntry] = await db
+          .select({
+            id: businessAnswerDictionary.id,
+            answer: businessAnswerDictionary.answer,
+            answerHash: businessAnswerDictionary.answerHash,
+            feedbackStatus: businessAnswerDictionary.feedbackStatus,
+          })
+          .from(businessAnswerDictionary)
+          .where(and(
+            eq(businessAnswerDictionary.ownerId, ownerId),
+            eq(businessAnswerDictionary.requestHash, answerRequestHash),
+            eq(businessAnswerDictionary.answerHash, answerHash),
+          ))
+          .limit(1);
+        if (
+          !dictionaryEntry ||
+          hashBusinessAnswer(dictionaryEntry.answer) !== dictionaryEntry.answerHash
+        ) {
+          throw new Error("Saved answer was not readable after insert.");
+        }
+        if (dictionaryEntry.feedbackStatus === "not_ok") {
+          answer = BUSINESS_FIXED_ANSWER;
+          fallback = true;
+        } else {
+          answer = dictionaryEntry.answer;
+          answerId = dictionaryEntry.id;
+          answerCode = dictionaryEntry.id;
+          encodedOutput = true;
+          feedbackStatus = dictionaryEntry.feedbackStatus;
+          saved = true;
+          fallback = false;
+        }
+      } catch (error) {
+        req.log.error(
+          { errorKind: error instanceof Error ? error.name : "UnknownError" },
+          "Generated business answer could not be saved",
+        );
+        answer = BUSINESS_FIXED_ANSWER;
+        fallback = true;
+      }
+    }
     res.json(BusinessKnowledgeAnswerResponse.parse({
-      answer: result.answer,
-      workflowChunkIds: result.workflowChunkIds,
-      qaChunkIds: result.qaChunkIds,
-      productIds: result.productIds,
+      answer: encodedOutput ? null : answer,
+      answerCode,
+      encodedOutput,
+      mode: "saving",
+      answerId,
+      saved,
+      fallback,
+      feedbackStatus: saved ? feedbackStatus ?? null : null,
+      workflowChunkIds: fallback ? [] : result.workflowChunkIds,
+      qaChunkIds: fallback ? [] : result.qaChunkIds,
+      productIds: fallback ? [] : result.productIds,
       embeddingModel: BUSINESS_EMBEDDING_MODEL,
       rerankerModel: BUSINESS_RERANKER_MODEL,
       model: BUSINESS_KNOWLEDGE_MODEL,
       sieRequestCount: result.sieRequestCount,
       sieReservedCallCount: result.sieReservedCallCount,
       inputWords: result.inputWords,
-      outputWords: result.outputWords,
+      outputWords: countBusinessAnswerWords(answer),
       cosineCandidateCount: result.cosineCandidateCount,
     }));
   } catch (error) {

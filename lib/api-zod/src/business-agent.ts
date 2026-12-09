@@ -102,7 +102,8 @@ export const BusinessProductsResponse = z.array(BusinessProductResponse).max(1_0
 export const BusinessKnowledgeAnswerInput = z
   .object({
     question: z.string().trim().min(2).max(500),
-    confirmOwnerRequest: z.literal(true),
+    confirmOwnerRequest: z.literal(true).optional(),
+    mode: z.enum(["fixed", "saving"]),
   })
   .strict();
 
@@ -137,19 +138,51 @@ export const BusinessKnowledgeRetrieveResponse = z.object({
 });
 
 export const BusinessKnowledgeAnswerResponse = z.object({
-  answer: z.string().max(3_000),
+  answer: z.string().max(3_000).nullable(),
+  answerCode: z.number().int().positive().nullable(),
+  encodedOutput: z.boolean(),
+  mode: z.enum(["fixed", "saving"]),
+  answerId: z.number().int().positive().nullable(),
+  saved: z.boolean(),
+  fallback: z.boolean(),
+  feedbackStatus: z.enum(["ok", "not_ok"]).nullable(),
   workflowChunkIds: z.array(z.string()).max(3),
   qaChunkIds: z.array(z.number().int().positive()).max(3),
   productIds: z.array(z.number().int().positive()).max(3),
   embeddingModel: z.string(),
   rerankerModel: z.string(),
   model: z.string(),
-  sieRequestCount: z.number().int().min(1).max(3),
-  sieReservedCallCount: z.literal(3),
+  sieRequestCount: z.number().int().min(0).max(3),
+  sieReservedCallCount: z.union([z.literal(0), z.literal(3)]),
   inputWords: z.number().int().min(0),
   outputWords: z.number().int().min(0),
   cosineCandidateCount: z.number().int().min(0).max(10),
 });
+
+export const BusinessAnswerDictionaryEntryResponse = z.object({
+  id: z.number().int().positive(),
+  question: z.string().max(500),
+  answer: z.string().max(3_000),
+  feedbackStatus: z.enum(["ok", "not_ok"]).nullable(),
+  createdAt: z.coerce.date(),
+});
+
+export const BusinessAnswerFeedbackInput = z.object({
+  feedback: z.enum(["ok", "not_ok"]),
+}).strict();
+
+export const BusinessAnswerDictionaryEntriesResponse = z.array(
+  BusinessAnswerDictionaryEntryResponse,
+).max(100);
+
+export const BusinessAnswerDictionaryMetricsResponse = z.object({
+  savedAnswerCount: z.number().int().nonnegative(),
+  codeReuseCount: z.number().int().nonnegative(),
+  answerBytesSaved: z.number().int().nonnegative(),
+  estimatedOutputTokensSaved: z.number().int().nonnegative(),
+  sieRequestsSkipped: z.number().int().nonnegative(),
+});
+
 export const BusinessSupervisorReviewsResponse = z.array(
   BusinessSupervisorReviewResponse,
 ).max(20);

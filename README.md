@@ -193,6 +193,7 @@ least 25 words each; six core chunks are already longer. Each owner can save up
 to 1,000 products. Manager reports are never sent by this action. SIE Generate
 is capped at 50 new tokens (approximately 38 words), with temperature 0.1 and
 top-p 0.9. The answer is not saved as company evidence.
+Saving mode auto-saves exact owner-scoped answers under DP codes, decodes repeat-code hits locally with no SIE request, and shows byte savings plus an approximate (not provider-reported) token equivalent; source workflow chunks remain in RAG. See [DP answer-saving details](docs/ANSWER_DP_TOKEN_SAVING.md).
 
 Main’s workflow RAG is a separate `workflow_policy` index, not company facts.
 It guides report review and the India GST/bill workflow. A missing GSTIN is

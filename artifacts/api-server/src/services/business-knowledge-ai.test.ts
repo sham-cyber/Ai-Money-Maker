@@ -179,6 +179,13 @@ test("low cosine similarity returns a safe fallback without Score or Generate", 
   assert.equal(result.sieReservedCallCount, 3);
   assert.doesNotThrow(() => BusinessKnowledgeAnswerResponse.parse({
     answer: result.answer,
+    answerCode: null,
+    encodedOutput: false,
+    mode: "saving",
+    answerId: null,
+    saved: false,
+    fallback: true,
+    feedbackStatus: null,
     workflowChunkIds: result.workflowChunkIds,
     qaChunkIds: result.qaChunkIds,
     productIds: result.productIds,
@@ -263,6 +270,13 @@ test("knowledge prompt has no 250-word cap and Generate is limited to 50 tokens"
   assert.ok(result.workflowChunkIds.length > 0);
   assert.doesNotThrow(() => BusinessKnowledgeAnswerResponse.parse({
     answer: longAnswer,
+    answerCode: null,
+    encodedOutput: false,
+    mode: "saving",
+    answerId: 1,
+    saved: true,
+    fallback: false,
+    feedbackStatus: null,
     workflowChunkIds: result.workflowChunkIds,
     qaChunkIds: result.qaChunkIds,
     productIds: result.productIds,
@@ -275,6 +289,34 @@ test("knowledge prompt has no 250-word cap and Generate is limited to 50 tokens"
     outputWords: result.outputWords,
     cosineCandidateCount: result.cosineCandidateCount,
   }));
+});
+
+test("Saving code responses contain only a DP code for local decoding", () => {
+  const response = BusinessKnowledgeAnswerResponse.parse({
+    answer: null,
+    answerCode: 17,
+    encodedOutput: true,
+    mode: "saving",
+    answerId: 17,
+    saved: true,
+    fallback: false,
+    feedbackStatus: "ok",
+    workflowChunkIds: [],
+    qaChunkIds: [],
+    productIds: [],
+    embeddingModel: "not used",
+    rerankerModel: "not used",
+    model: "owner answer DP",
+    sieRequestCount: 0,
+    sieReservedCallCount: 0,
+    inputWords: 0,
+    outputWords: 0,
+    cosineCandidateCount: 0,
+  });
+  assert.equal(response.answer, null);
+  assert.equal(response.answerCode, 17);
+  assert.equal(response.encodedOutput, true);
+  assert.equal(response.sieRequestCount, 0);
 });
 
 test("shared workflow vectors are saved once and reused without resending their text", async () => {

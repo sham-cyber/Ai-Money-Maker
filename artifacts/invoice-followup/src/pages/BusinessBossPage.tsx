@@ -52,7 +52,14 @@ type OwnerQaChunk = {
 };
 
 type KnowledgeAnswer = {
-  answer: string;
+  answer: string | null;
+  answerCode: number | null;
+  encodedOutput: boolean;
+  mode: "fixed" | "saving";
+  answerId: number | null;
+  saved: boolean;
+  fallback: boolean;
+  feedbackStatus: "ok" | "not_ok" | null;
   workflowChunkIds: string[];
   qaChunkIds: number[];
   productIds: number[];
@@ -64,6 +71,22 @@ type KnowledgeAnswer = {
   inputWords: number;
   outputWords: number;
   cosineCandidateCount: number;
+};
+
+type AnswerDictionaryEntry = {
+  id: number;
+  question: string;
+  answer: string;
+  feedbackStatus: "ok" | "not_ok" | null;
+  createdAt: string;
+};
+
+type AnswerDictionaryMetrics = {
+  savedAnswerCount: number;
+  codeReuseCount: number;
+  answerBytesSaved: number;
+  estimatedOutputTokensSaved: number;
+  sieRequestsSkipped: number;
 };
 
 type KnowledgeMatches = {
@@ -149,6 +172,20 @@ export default function BusinessBossPage() {
   const [knowledgeBusy, setKnowledgeBusy] = useState(false);
   const [knowledgeError, setKnowledgeError] = useState("");
   const [knowledgeAnswer, setKnowledgeAnswer] = useState<KnowledgeAnswer | null>(null);
+  const [knowledgeMode, setKnowledgeMode] = useState<"fixed" | "saving">("fixed");
+  const [answerDictionary, setAnswerDictionary] = useState<AnswerDictionaryEntry[]>([]);
+  const [answerDictionaryOwnerId, setAnswerDictionaryOwnerId] = useState<string | null>(null);
+  const [answerDictionaryError, setAnswerDictionaryError] = useState("");
+  const [answerDictionaryMetrics, setAnswerDictionaryMetrics] = useState<AnswerDictionaryMetrics>({
+    savedAnswerCount: 0,
+    codeReuseCount: 0,
+    answerBytesSaved: 0,
+    estimatedOutputTokensSaved: 0,
+    sieRequestsSkipped: 0,
+  });
+  const [answerDictionaryMetricsError, setAnswerDictionaryMetricsError] = useState("");
+  const [knowledgeFeedbackBusy, setKnowledgeFeedbackBusy] = useState(false);
+  const [knowledgeFeedbackError, setKnowledgeFeedbackError] = useState("");
 
   const qaTextLength = `Q: ${qaQuestion.trim()} A: ${qaAnswer.trim()}`.length;
 
@@ -196,6 +233,71 @@ export default function BusinessBossPage() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnswerDictionaryMetricsError("");
+    if (!user?.id) {
+      setAnswerDictionaryMetrics({
+        savedAnswerCount: 0,
+        codeReuseCount: 0,
+        answerBytesSaved: 0,
+        estimatedOutputTokensSaved: 0,
+        sieRequestsSkipped: 0,
+      });
+      return () => controller.abort();
+    }
+    void (async () => {
+      try {
+        const response = await fetch("/api/business/answer-dictionary/metrics", {
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        const payload = await response.json() as AnswerDictionaryMetrics | Record<string, unknown>;
+        if (!response.ok) throw new Error(responseMessage(payload));
+        if (!controller.signal.aborted) {
+          setAnswerDictionaryMetrics(payload as AnswerDictionaryMetrics);
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setAnswerDictionaryMetricsError(
+            cause instanceof Error ? cause.message : "Saving totals could not be loaded.",
+          );
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, [user?.id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setAnswerDictionary([]);
+    setAnswerDictionaryOwnerId(null);
+    setAnswerDictionaryError("");
+    if (!user?.id) return () => controller.abort();
+    void (async () => {
+      try {
+        const response = await fetch("/api/business/answer-dictionary", {
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        const payload = await response.json() as AnswerDictionaryEntry[] | Record<string, unknown>;
+        if (!response.ok) throw new Error(responseMessage(payload));
+        if (!controller.signal.aborted && Array.isArray(payload)) {
+          setAnswerDictionary(payload);
+          setAnswerDictionaryOwnerId(user.id);
+          setAnswerDictionaryError("");
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setAnswerDictionaryError(
+            cause instanceof Error ? cause.message : "The private Fixed/Saving table could not be loaded.",
+          );
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, [user?.id]);
+
   const receivedReports = useMemo(
     () => (workspace?.reports ?? []).filter(
       (report) => report.reportDate === date && report.reportReceivedAt && report.reportText.trim(),
@@ -235,6 +337,11 @@ export default function BusinessBossPage() {
     : date;
   const knowledgeReady =
     aiReady && requestRemaining >= 3 && ownerQuestionRemaining >= 3;
+  const awaitingAnswerFeedback = Boolean(
+    knowledgeAnswer?.mode === "saving" &&
+    knowledgeAnswer.saved &&
+    knowledgeAnswer.answerId !== null,
+  );
 
   function toggleReport(id: number) {
     setSelectedReports((current) =>
@@ -322,17 +429,8 @@ export default function BusinessBossPage() {
   }
 
   async function askKnowledge() {
-    if (!aiReady) {
-      setKnowledgeError("Turn on Business AI with your owner PIN, then enable SIE report analysis.");
-      return;
-    }
-    if (requestRemaining < 3) {
-      setKnowledgeError("This SIE RAG answer needs three remaining requests. No provider request was sent.");
-      return;
-    }
-    if (!knowledgeConfirmed || !knowledgeMatches ||
-      knowledgeMatchesFor !== knowledgeQuestion.trim()) {
-      setKnowledgeError("Preview local guidance and confirm the three-request SIE pipeline before continuing.");
+    if (!knowledgeMatches || knowledgeMatchesFor !== knowledgeQuestion.trim()) {
+      setKnowledgeError("Find local guidance for this exact question before continuing.");
       return;
     }
     setKnowledgeBusy(true);
@@ -345,17 +443,98 @@ export default function BusinessBossPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: knowledgeQuestion.trim(),
-          confirmOwnerRequest: true,
+          mode: knowledgeMode,
+          ...(knowledgeMode === "saving" && knowledgeConfirmed ? { confirmOwnerRequest: true } : {}),
         }),
       });
       const payload = await response.json() as KnowledgeAnswer | Record<string, unknown>;
       if (!response.ok) throw new Error(responseMessage(payload));
-      setKnowledgeAnswer(payload as KnowledgeAnswer);
+      const result = payload as KnowledgeAnswer;
+      if (result.saved) {
+        void refreshAnswerDictionaryMetrics();
+      }
+      let displayAnswer = result.answer;
+      if (result.encodedOutput && result.answerCode !== null) {
+        let mapping = answerDictionaryOwnerId === user?.id
+          ? answerDictionary.find((entry) => entry.id === result.answerCode)
+          : undefined;
+        if (!mapping) {
+          const mappingResponse = await fetch(`/api/business/answer-dictionary/${result.answerCode}`, {
+            credentials: "same-origin",
+          });
+          const mappingPayload = await mappingResponse.json() as AnswerDictionaryEntry | Record<string, unknown>;
+          if (!mappingResponse.ok) throw new Error(responseMessage(mappingPayload));
+          mapping = mappingPayload as AnswerDictionaryEntry;
+        }
+        if (mapping.id !== result.answerCode) {
+          throw new Error("The DP code did not match its saved answer. No text was guessed.");
+        }
+        displayAnswer = mapping.answer;
+        result.feedbackStatus = mapping.feedbackStatus;
+      }
+      if (displayAnswer === null) {
+        throw new Error("This answer has no saved DP mapping. No text was guessed.");
+      }
+      setKnowledgeAnswer({ ...result, answer: displayAnswer });
       setKnowledgeConfirmed(false);
+      if ((payload as KnowledgeAnswer).saved) {
+        const dictionaryResponse = await fetch("/api/business/answer-dictionary", {
+          credentials: "same-origin",
+        });
+        const dictionaryPayload = await dictionaryResponse.json() as AnswerDictionaryEntry[] | Record<string, unknown>;
+        if (dictionaryResponse.ok && Array.isArray(dictionaryPayload)) {
+          setAnswerDictionary(dictionaryPayload);
+          setAnswerDictionaryOwnerId(user?.id ?? null);
+          setAnswerDictionaryError("");
+        }
+      }
     } catch (cause) {
       setKnowledgeError(cause instanceof Error ? cause.message : "The local knowledge answer could not be completed.");
     } finally {
       setKnowledgeBusy(false);
+    }
+  }
+
+  async function refreshAnswerDictionaryMetrics() {
+    try {
+      const response = await fetch("/api/business/answer-dictionary/metrics", {
+        credentials: "same-origin",
+      });
+      const payload = await response.json() as AnswerDictionaryMetrics | Record<string, unknown>;
+      if (!response.ok) throw new Error(responseMessage(payload));
+      setAnswerDictionaryMetrics(payload as AnswerDictionaryMetrics);
+      setAnswerDictionaryMetricsError("");
+    } catch (cause) {
+      setAnswerDictionaryMetricsError(
+        cause instanceof Error ? cause.message : "Saving totals could not be refreshed.",
+      );
+    }
+  }
+
+  async function rateKnowledgeAnswer(feedback: "ok" | "not_ok") {
+    const answerId = knowledgeAnswer?.answerId;
+    if (!answerId || knowledgeAnswer?.mode !== "saving" || !knowledgeAnswer.saved) return;
+    setKnowledgeFeedbackBusy(true);
+    setKnowledgeFeedbackError("");
+    try {
+      const response = await fetch(`/api/business/answer-dictionary/${answerId}/feedback`, {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feedback }),
+      });
+      const payload = await response.json() as { id?: number; feedbackStatus?: "ok" | "not_ok" } | Record<string, unknown>;
+      if (!response.ok) throw new Error(responseMessage(payload));
+      setAnswerDictionary((current) => current.map((entry) =>
+        entry.id === answerId ? { ...entry, feedbackStatus: feedback } : entry,
+      ));
+      setKnowledgeAnswer(null);
+    } catch (cause) {
+      setKnowledgeFeedbackError(
+        cause instanceof Error ? cause.message : "Your answer review could not be saved.",
+      );
+    } finally {
+      setKnowledgeFeedbackBusy(false);
     }
   }
 
@@ -508,14 +687,60 @@ export default function BusinessBossPage() {
       {aiQuery.isError && <div role="alert" className="rounded-xl border border-[#e4c5b8] bg-[#fbede5] p-3 text-sm text-[#a04c3b]">Owner AI status could not be verified. No AI request can be started.</div>}
 
       <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-4 shadow-sm sm:p-5" aria-label="Ask local business guidance">
-        <div>
-          <p className="font-mono-ui text-[10px] uppercase tracking-[.16em] text-[#d07156]">Local retrieval · owner-triggered answer</p>
-          <h2 className="mt-1 font-display text-lg font-extrabold text-[#294a40]">Ask about your business workflow</h2>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-[#718076]">The preview searches local workflow text, private approved Q&As, and your private product catalog. After you approve, SIE encodes the question and any missing workflow vectors; saved workflow vectors are reused from PostgreSQL. Product vectors are created only when you separately approve indexing. SIE then ranks relevant owner-scoped product and workflow content, and Qwen generates from the top three with a 50-token maximum. Each answer uses three SIE requests; user questions and private Q&A vectors stay transient. No manager reports are included.</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="font-mono-ui text-[10px] uppercase tracking-[.16em] text-[#d07156]">Local retrieval · owner-triggered answer</p>
+            <h2 className="mt-1 font-display text-lg font-extrabold text-[#294a40]">Ask about your business workflow</h2>
+          </div>
+          <div className="inline-flex w-fit rounded-xl border border-[#d8ded3] bg-white p-1" role="group" aria-label={translateTemplate("Fixed / Saving answer mode", {})}>
+            <button type="button" aria-pressed={knowledgeMode === "fixed"} disabled={awaitingAnswerFeedback || knowledgeFeedbackBusy} onClick={() => {
+              setKnowledgeMode("fixed");
+              setKnowledgeConfirmed(false);
+              setKnowledgeAnswer(null);
+              setKnowledgeError("");
+            }} className={`min-h-9 rounded-lg px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${knowledgeMode === "fixed" ? "bg-[#286252] text-white" : "text-[#526b5e] hover:bg-[#f2f4ee]"}`} data-testid="button-answer-mode-fixed">{translateTemplate("Fixed", {})}</button>
+            <button type="button" aria-pressed={knowledgeMode === "saving"} disabled={awaitingAnswerFeedback || knowledgeFeedbackBusy} onClick={() => {
+              setKnowledgeMode("saving");
+              setKnowledgeConfirmed(false);
+              setKnowledgeAnswer(null);
+              setKnowledgeError("");
+            }} className={`min-h-9 rounded-lg px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${knowledgeMode === "saving" ? "bg-[#286252] text-white" : "text-[#526b5e] hover:bg-[#f2f4ee]"}`} data-testid="button-answer-mode-saving">{translateTemplate("Saving mode", {})}</button>
+          </div>
         </div>
+        <aside
+          role="status"
+          aria-live="polite"
+          data-testid="saving-token-savings"
+          className={`mt-3 rounded-xl border p-3 ${knowledgeMode === "saving" ? "border-[#9cc5a4] bg-[#edf7ee] text-[#28633b]" : "border-[#e2b0a8] bg-[#fff0ee] text-[#a4483c]"}`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[.12em]">
+                {translateTemplate("Cumulative DP savings vs Fixed", {})}
+              </p>
+              <p className="mt-1 text-sm font-extrabold">
+                {translateTemplate("Approx. output-token equivalent", {})}: {answerDictionaryMetrics.estimatedOutputTokensSaved.toLocaleString()}
+              </p>
+            </div>
+            <span className="rounded-full bg-white/80 px-2 py-1 text-[10px] font-extrabold">
+              {knowledgeMode === "saving" ? translateTemplate("SAVING ON", {}) : translateTemplate("FIXED · SAVING OFF", {})}
+            </span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-[10px] sm:grid-cols-4">
+            <p><strong>{answerDictionaryMetrics.answerBytesSaved.toLocaleString()}</strong> {translateTemplate("answer bytes saved", {})}</p>
+            <p><strong>{answerDictionaryMetrics.codeReuseCount.toLocaleString()}</strong> {translateTemplate("DP code reuses", {})}</p>
+            <p><strong>{answerDictionaryMetrics.sieRequestsSkipped.toLocaleString()}</strong> {translateTemplate("SIE requests skipped", {})}</p>
+            <p><strong>{answerDictionaryMetrics.savedAnswerCount.toLocaleString()}</strong> {translateTemplate("answers auto-saved to DP", {})}</p>
+          </div>
+          <p className="mt-2 text-[9px] leading-4 opacity-80">
+            {translateTemplate("Bytes compare each reused numeric code with its exact Fixed sentence. Token equivalent is an estimate (bytes ÷ 4), not provider-reported billing. First-time seeds are not counted.", {})}
+          </p>
+          {answerDictionaryMetricsError && <p className="mt-1 text-[10px] font-bold">{answerDictionaryMetricsError}</p>}
+        </aside>
+        <p className="mt-2 max-w-3xl text-xs leading-5 text-[#718076]">{translateTemplate("Fixed returns an exact saved sentence for this owner and unchanged guidance, or a ready fallback—no SIE call and no guessing. Saving checks the owner's DP first. A match returns its number code and the app decodes the exact sentence locally. On a miss, an approved three-request SIE run seeds one answer, saves it under a number, and returns that code for DP decoding. OK answers can be reused; Not OK answers cannot. Saved entries do not expire.", {})}</p>
         <form onSubmit={(event) => void previewKnowledge(event)} className="mt-4 space-y-3">
           <label className="block text-xs font-bold text-[#526b5e]">Your question
-            <textarea value={knowledgeQuestion} onChange={(event) => {
+            <textarea value={knowledgeQuestion} disabled={awaitingAnswerFeedback || knowledgeFeedbackBusy} onChange={(event) => {
               setKnowledgeQuestion(event.target.value);
               setKnowledgeMatches(null);
               setKnowledgeMatchesFor("");
@@ -524,7 +749,7 @@ export default function BusinessBossPage() {
             }} maxLength={500} required rows={2} className="mt-1.5 w-full resize-y rounded-xl border border-[#ded9cd] bg-white px-3 py-2 text-sm font-normal outline-none focus:ring-2 focus:ring-[#a8c1ae]" placeholder="Ask about an indexed workflow or your approved Q&A entries." data-testid="input-business-knowledge-question" />
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={knowledgeMatchBusy || !knowledgeQuestion.trim()} className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#bfcfc2] bg-white px-3.5 text-xs font-bold text-[#355d4d] disabled:cursor-not-allowed disabled:opacity-50" data-testid="button-preview-local-knowledge">
+            <button type="submit" disabled={knowledgeMatchBusy || awaitingAnswerFeedback || knowledgeFeedbackBusy || !knowledgeQuestion.trim()} className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[#bfcfc2] bg-white px-3.5 text-xs font-bold text-[#355d4d] disabled:cursor-not-allowed disabled:opacity-50" data-testid="button-preview-local-knowledge">
               {knowledgeMatchBusy ? "Searching locally…" : "Find local guidance"}
             </button>
             <span className="text-[10px] text-[#7d897f]">No SIE call or credit for local search.</span>
@@ -559,28 +784,99 @@ export default function BusinessBossPage() {
           ))}
           {knowledgeMatches.workflowChunks.length === 0 && knowledgeMatches.ownerQaChunks.length === 0 && knowledgeMatches.productMatches.length === 0 && <p className="rounded-xl border border-[#e9d2ca] bg-[#fff5f1] p-3 text-xs text-[#8e5146]">No local keyword matches. SIE can search indexed guidance and this owner&apos;s indexed products after approval.</p>}
           <div className="flex flex-col gap-3 rounded-xl border border-[#e4dfd3] bg-[#fffdf7] p-3 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex max-w-2xl items-start gap-2 text-[10px] leading-4 text-[#68776d]">
-              <input type="checkbox" checked={knowledgeConfirmed} onChange={(event) => setKnowledgeConfirmed(event.target.checked)} className="mt-0.5 accent-[#286252]" />
-              I approve three SIE requests. Encode receives my question, up to two matching private Q&As, and any uncached workflow chunks; Score receives the top ten matched workflow, Q&A, or my indexed product chunks; Generate receives the top three. My question and private Q&A vectors are not stored. No manager reports are sent.
-            </label>
-            <button type="button" onClick={() => void askKnowledge()} disabled={!knowledgeReady || knowledgeBusy || !knowledgeConfirmed || knowledgeMatchesFor !== knowledgeQuestion.trim()} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 text-xs font-bold text-[#fbf7ec] disabled:cursor-not-allowed disabled:opacity-50" data-testid="button-ask-business-knowledge">
-              <Sparkles size={14} />{knowledgeBusy ? "Running SIE pipeline…" : "Ask with SIE · 3 calls"}
+            {knowledgeMode === "saving" ? (
+              <label className="flex max-w-2xl items-start gap-2 text-[10px] leading-4 text-[#68776d]">
+                <input type="checkbox" checked={knowledgeConfirmed} onChange={(event) => {
+                  setKnowledgeConfirmed(event.target.checked);
+                  setKnowledgeError("");
+                }} className="mt-0.5 accent-[#286252]" />
+                {translateTemplate("I approve three SIE requests only if no exact reusable DP code exists. A new answer is generated once in words, saved privately under a number, and returned as that code for local DP decoding. Exact saved repeats return the number without SIE. My question and private Q&A vectors are not stored. No manager reports are sent.", {})}
+              </label>
+            ) : (
+              <p className="max-w-2xl text-[10px] leading-4 text-[#68776d]">{translateTemplate("Fixed checks only this owner's saved table for an exact question and unchanged source set. A miss returns the ready fallback without calling SIE.", {})}</p>
+            )}
+            <button type="button" onClick={() => void askKnowledge()} disabled={knowledgeBusy || awaitingAnswerFeedback || knowledgeFeedbackBusy || knowledgeMatchesFor !== knowledgeQuestion.trim() || !knowledgeMatches} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#286252] px-4 text-xs font-bold text-[#fbf7ec] disabled:cursor-not-allowed disabled:opacity-50" data-testid="button-ask-business-knowledge">
+              <Sparkles size={14} />{knowledgeBusy ? (knowledgeMode === "saving" ? translateTemplate("Checking DP / SIE…", {}) : translateTemplate("Checking saved answers…", {})) : knowledgeMode === "saving" ? translateTemplate("Check DP / seed if approved", {}) : translateTemplate("Use Fixed answer", {})}
             </button>
           </div>
-          {!knowledgeReady && <p className="text-[10px] text-[#9a5a45]">This pipeline needs three available SIE requests and both owner AI switches enabled.</p>}
+          {knowledgeMode === "saving" && !knowledgeReady && <p className="text-[10px] text-[#9a5a45]">{translateTemplate("An exact DP code can still work without SIE. A new answer needs three available SIE requests and both owner AI switches enabled.", {})}</p>}
         </div>}
         {knowledgeError && <p role="alert" className="mt-3 text-xs text-[#a04c3b]">{knowledgeError}</p>}
         {knowledgeAnswer && <div role="status" className="mt-4 rounded-xl border border-[#d9e2d7] bg-[#f2f7ef] p-3">
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#718076]">
+            {knowledgeAnswer.answerCode !== null
+              ? translateTemplate("DP code #{id} · {status}", { id: String(knowledgeAnswer.answerCode), status: knowledgeAnswer.feedbackStatus ?? "needs review" })
+              : knowledgeAnswer.answerId
+              ? translateTemplate("Answer #{id} · {status}", { id: String(knowledgeAnswer.answerId), status: knowledgeAnswer.saved ? translateTemplate("saved", {}) : translateTemplate("fixed lookup", {}) })
+              : knowledgeAnswer.fallback ? translateTemplate("Ready fallback · not saved", {}) : translateTemplate("Answer", {})}
+          </p>
           <p className="whitespace-pre-wrap text-sm leading-6 text-[#39594d]">{knowledgeAnswer.answer}</p>
           <p className="mt-2 text-[10px] text-[#718076]">
-            {knowledgeAnswer.sieRequestCount === 1
+            {knowledgeAnswer.mode === "fixed"
+              ? translateTemplate("Fixed {status} · no SIE request", { status: knowledgeAnswer.saved ? translateTemplate("table match", {}) : translateTemplate("fallback", {}) })
+              : knowledgeAnswer.fallback
+                ? `Saving did not produce a stored answer; ready fallback shown · ${knowledgeAnswer.sieRequestCount} SIE request${knowledgeAnswer.sieRequestCount === 1 ? "" : "s"} sent / ${knowledgeAnswer.sieReservedCallCount} quota slots reserved`
+                : knowledgeAnswer.encodedOutput
+                  ? `DP code #${knowledgeAnswer.answerCode} decoded from this owner's table · ${knowledgeAnswer.sieRequestCount === 0 ? "0 SIE requests; exact saved match" : `first seed used ${knowledgeAnswer.sieRequestCount} SIE requests and ${knowledgeAnswer.outputWords} generated words`}`
+                : knowledgeAnswer.sieRequestCount === 1
               ? `${knowledgeAnswer.embeddingModel} encode → cosine similarity below 0.35 → safe fallback · ${knowledgeAnswer.sieRequestCount} SIE request sent / ${knowledgeAnswer.sieReservedCallCount} quota slots reserved`
               : `${knowledgeAnswer.embeddingModel} encode → cosine top ${knowledgeAnswer.cosineCandidateCount} → ${knowledgeAnswer.rerankerModel} score → ${knowledgeAnswer.model} generate · ${knowledgeAnswer.sieRequestCount} SIE requests sent / ${knowledgeAnswer.sieReservedCallCount} quota slots reserved · ${knowledgeAnswer.inputWords} input / ${knowledgeAnswer.outputWords} output words`}
             {knowledgeAnswer.workflowChunkIds.length > 0 && ` · workflow ${knowledgeAnswer.workflowChunkIds.join(", ")}`}
             {knowledgeAnswer.qaChunkIds.length > 0 && ` · private Q&A ${knowledgeAnswer.qaChunkIds.join(", ")}`}
             {knowledgeAnswer.productIds.length > 0 && ` · owner products ${knowledgeAnswer.productIds.join(", ")}`}
           </p>
+          {knowledgeAnswer.mode === "saving" && knowledgeAnswer.saved && knowledgeAnswer.answerId !== null && (
+            <div className="mt-3 border-t border-[#d9e2d7] pt-3">
+              <p className="text-xs font-bold text-[#526b5e]">{translateTemplate("Was this answer OK?", {})}</p>
+              {knowledgeAnswer.feedbackStatus && <p className="mt-1 text-[10px] text-[#718076]">
+                {translateTemplate("Previously marked {status}. Choose again to close this answer.", { status: knowledgeAnswer.feedbackStatus === "ok" ? "OK" : "Not OK" })}
+              </p>}
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={() => void rateKnowledgeAnswer("ok")} disabled={knowledgeFeedbackBusy} className="min-h-9 rounded-lg border border-[#8bb398] bg-white px-4 text-xs font-bold text-[#356a49] hover:bg-[#edf6ed] disabled:opacity-50" data-testid="button-rate-answer-ok">
+                  {knowledgeFeedbackBusy ? translateTemplate("Saving review…", {}) : "OK"}
+                </button>
+                <button type="button" onClick={() => void rateKnowledgeAnswer("not_ok")} disabled={knowledgeFeedbackBusy} className="min-h-9 rounded-lg border border-[#e2b2a8] bg-white px-4 text-xs font-bold text-[#a04c3b] hover:bg-[#fff0ef] disabled:opacity-50" data-testid="button-rate-answer-not-ok">
+                  {knowledgeFeedbackBusy ? translateTemplate("Saving review…", {}) : "Not OK"}
+                </button>
+              </div>
+              {knowledgeFeedbackError && <p role="alert" className="mt-2 text-xs text-[#a04c3b]">{knowledgeFeedbackError}</p>}
+              <p className="mt-2 text-[10px] leading-4 text-[#718076]">{translateTemplate("Choose OK or Not OK to close this answer. Until then, the answer and its review buttons stay here.", {})}</p>
+            </div>
+          )}
         </div>}
+        {knowledgeFeedbackError && !(knowledgeAnswer?.mode === "saving" && knowledgeAnswer.saved) && <p role="alert" className="mt-3 text-xs text-[#a04c3b]">{knowledgeFeedbackError}</p>}
+        <section className="mt-4 overflow-hidden rounded-xl border border-[#e4dfd3] bg-white" aria-label="Fixed and Saving study table">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece8dd] bg-[#f5f2e9] px-3 py-2">
+            <div>
+              <h3 className="text-xs font-extrabold text-[#294a40]">{translateTemplate("Fixed / Saving study table", {})}</h3>
+              <p className="text-[10px] text-[#718076]">{translateTemplate("Private to this owner · {count} recent entries shown · numbered sentences are stored exactly", { count: String(answerDictionary.length) })}</p>
+            </div>
+          </div>
+          {answerDictionaryError ? (
+            <p role="alert" className="p-3 text-xs text-[#a04c3b]">{answerDictionaryError}</p>
+          ) : answerDictionary.length === 0 ? (
+            <p className="p-3 text-xs text-[#718076]">{translateTemplate("No answers have been saved yet. Choose Saving and approve an SIE request to create the first entry.", {})}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-xs">
+                <thead className="text-[10px] uppercase tracking-[.1em] text-[#718076]">
+                  <tr><th className="px-3 py-2">{translateTemplate("Number", {})}</th><th className="px-3 py-2">{translateTemplate("Your question", {})}</th><th className="px-3 py-2">{translateTemplate("Exact saved sentence", {})}</th><th className="px-3 py-2">{translateTemplate("Review", {})}</th><th className="px-3 py-2">{translateTemplate("Saved", {})}</th></tr>
+                </thead>
+                <tbody>
+                  {answerDictionary.map((entry) => (
+                    <tr key={entry.id} className="border-t border-[#eee9de] align-top">
+                      <td className="whitespace-nowrap px-3 py-2 font-mono-ui font-bold text-[#355d4d]">#{entry.id}</td>
+                      <td data-user-content="true" className="max-w-[180px] px-3 py-2 text-[#526b5e]">{entry.question}</td>
+                      <td data-user-content="true" className="max-w-[360px] whitespace-pre-wrap px-3 py-2 text-[#526b5e]">{entry.answer}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-[10px] text-[#718076]">{entry.feedbackStatus === "ok" ? "OK" : entry.feedbackStatus === "not_ok" ? "Not OK" : translateTemplate("Needs review", {})}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-[10px] text-[#718076]">{new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(entry.createdAt))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </section>
 
       <BusinessProductsPanel />
