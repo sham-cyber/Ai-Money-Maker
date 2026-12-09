@@ -1,9 +1,15 @@
+import { AI_REQUEST_QUOTA_LIMITS } from "@workspace/api-zod";
+
+const dailyRequestLimit = AI_REQUEST_QUOTA_LIMITS.global.dailyLimit;
+const dailyRequestHardStop = AI_REQUEST_QUOTA_LIMITS.global.backupStop;
+
 const demoMetrics = [
   {
-    label: "AI use",
-    value: "68%",
-    detail: "of tracked business tasks",
-    width: 68,
+    label: "AI daily requests",
+    value: `${dailyRequestLimit} / ${dailyRequestHardStop}`,
+    detail: "per IST calendar day: allowance / hard stop",
+    width: Math.round((dailyRequestLimit / dailyRequestHardStop) * 100),
+    progressLabel: "Configured AI request allowance as a share of the hard stop",
     color: "#E98E2E",
   },
   {
@@ -11,6 +17,7 @@ const demoMetrics = [
     value: "82%",
     detail: "of the sample target",
     width: 82,
+    progressLabel: "Illustrative production achievement",
     color: "#1F74AD",
   },
   {
@@ -18,6 +25,7 @@ const demoMetrics = [
     value: "+8%",
     detail: "sample change vs. prior period",
     width: 8,
+    progressLabel: "Illustrative turnover change magnitude",
     color: "#44986D",
   },
 ] as const;
@@ -38,7 +46,7 @@ export function PublicAnalyticsPreview() {
             id="public-analytics-title"
             className="font-display mt-1 text-lg font-extrabold text-[#193e35]"
           >
-            AI, production and turnover
+            AI request caps, production and turnover
           </h2>
         </div>
         <span className="rounded-full border border-[#ddd6c5] bg-[#f5f1e7] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#756b57]">
@@ -71,7 +79,7 @@ export function PublicAnalyticsPreview() {
             <div
               className="mt-4 h-2 overflow-hidden rounded-full bg-[#ecebe4]"
               role="progressbar"
-              aria-label={`${metric.label} illustrative percentage`}
+              aria-label={metric.progressLabel}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={metric.width}
@@ -86,8 +94,9 @@ export function PublicAnalyticsPreview() {
       </div>
 
       <p className="mt-3 text-[10px] leading-4 text-[#7b887e]">
-        Sample figures only—not live business results or proof that AI caused a change.
-        Owner analytics should use approved production and turnover records.
+        The AI bar shows the configured per-owner IST-day request allowance against
+        its hard stop, not live usage or token consumption. Production and turnover
+        figures are illustrative, not live business results or proof that AI caused a change.
       </p>
     </section>
   );

@@ -1998,6 +1998,24 @@ components:
         whatsappOptInAt:
           type: [string, "null"]
           format: date-time
+        whatsappMarketingOptIn:
+          type: boolean
+        whatsappMarketingOptInAt:
+          type: [string, "null"]
+          format: date-time
+        whatsappMarketingConsentPhone:
+          type: [string, "null"]
+        whatsappMarketingConsentText:
+          type: [string, "null"]
+        whatsappMarketingConsentSource:
+          type: [string, "null"]
+        whatsappMarketingConsentIp:
+          type: [string, "null"]
+        whatsappMarketingOptOutAt:
+          type: [string, "null"]
+          format: date-time
+        whatsappMarketingOptOutSource:
+          type: [string, "null"]
         status:
           $ref: "#/components/schemas/InvoiceStatus"
         reminderStatus:
@@ -2044,6 +2062,14 @@ components:
         - sourceText
         - whatsappOptIn
         - whatsappOptInAt
+        - whatsappMarketingOptIn
+        - whatsappMarketingOptInAt
+        - whatsappMarketingConsentPhone
+        - whatsappMarketingConsentText
+        - whatsappMarketingConsentSource
+        - whatsappMarketingConsentIp
+        - whatsappMarketingOptOutAt
+        - whatsappMarketingOptOutSource
         - status
         - reminderStatus
         - reminderScheduledAt
@@ -2145,6 +2171,9 @@ components:
           type: string
           maxLength: 12000
         whatsappOptIn:
+          type: boolean
+          default: false
+        whatsappMarketingOptIn:
           type: boolean
           default: false
       required: [customerName, sourceChannel]

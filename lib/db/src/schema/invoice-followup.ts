@@ -77,6 +77,24 @@ export const invoiceFollowupInvoices = pgTable(
     whatsappOptInAt: timestamp("whatsapp_opt_in_at", {
       withTimezone: true,
     }),
+    whatsappMarketingOptIn: boolean("whatsapp_marketing_opt_in")
+      .notNull()
+      .default(false),
+    whatsappMarketingOptInAt: timestamp(
+      "whatsapp_marketing_opt_in_at",
+      { withTimezone: true },
+    ),
+    whatsappMarketingConsentPhone: text(
+      "whatsapp_marketing_consent_phone",
+    ),
+    whatsappMarketingConsentText: text("whatsapp_marketing_consent_text"),
+    whatsappMarketingConsentSource: text("whatsapp_marketing_consent_source"),
+    whatsappMarketingConsentIp: text("whatsapp_marketing_consent_ip"),
+    whatsappMarketingOptOutAt: timestamp(
+      "whatsapp_marketing_opt_out_at",
+      { withTimezone: true },
+    ),
+    whatsappMarketingOptOutSource: text("whatsapp_marketing_opt_out_source"),
     status: invoiceFollowupStatus("status").notNull().default("draft"),
     reminderStatus: invoiceFollowupReminderStatus("reminder_status")
       .notNull()
@@ -187,6 +205,29 @@ export const invoiceFollowupWhatsappWebhookEvents = pgTable(
     index("invoice_followup_whatsapp_event_status_idx").on(
       table.status,
       table.updatedAt,
+    ),
+  ],
+);
+
+export const invoiceFollowupWhatsappMarketingOptOuts = pgTable(
+  "invoice_followup_whatsapp_marketing_opt_outs",
+  {
+    id: serial("id").primaryKey(),
+    businessPhoneNumberId: text("business_phone_number_id").notNull(),
+    customerPhone: text("customer_phone").notNull(),
+    optedOutAt: timestamp("opted_out_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    source: text("source").notNull().default("inbound_whatsapp_stop"),
+    sourceMessageId: text("source_message_id").notNull(),
+  },
+  (table) => [
+    uniqueIndex("invoice_followup_whatsapp_opt_out_phone_unique_idx").on(
+      table.businessPhoneNumberId,
+      table.customerPhone,
+    ),
+    uniqueIndex("invoice_followup_whatsapp_opt_out_message_unique_idx").on(
+      table.sourceMessageId,
     ),
   ],
 );

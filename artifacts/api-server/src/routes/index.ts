@@ -12,6 +12,7 @@ import businessReportsRouter from "./business-reports";
 import businessVoiceRouter from "./business-voice";
 import businessProductsRouter from "./business-products";
 import ownerApiSettingsRouter from "./owner-api-settings";
+import ownerInboxRouter from "./owner-inbox";
 
 const router: IRouter = Router();
 
@@ -28,5 +29,6 @@ router.use(businessReportsRouter);
 router.use(businessProductsRouter);
 router.use(businessVoiceRouter);
 router.use(ownerApiSettingsRouter);
+router.use(ownerInboxRouter);
 
 export default router;

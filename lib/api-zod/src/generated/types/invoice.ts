@@ -35,6 +35,21 @@ export interface Invoice {
   whatsappOptIn: boolean;
   /** @nullable */
   whatsappOptInAt: Date | null;
+  whatsappMarketingOptIn: boolean;
+  /** @nullable */
+  whatsappMarketingOptInAt: Date | null;
+  /** @nullable */
+  whatsappMarketingConsentPhone: string | null;
+  /** @nullable */
+  whatsappMarketingConsentText: string | null;
+  /** @nullable */
+  whatsappMarketingConsentSource: string | null;
+  /** @nullable */
+  whatsappMarketingConsentIp: string | null;
+  /** @nullable */
+  whatsappMarketingOptOutAt: Date | null;
+  /** @nullable */
+  whatsappMarketingOptOutSource: string | null;
   status: InvoiceStatus;
   reminderStatus: ReminderStatus;
   /** @nullable */

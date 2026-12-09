@@ -1,16 +1,20 @@
+import { AI_REQUEST_QUOTA_LIMITS } from "@workspace/api-zod";
+
 export const SIE_MESSAGE_WORD_LIMIT = 750;
 export const SIE_MESSAGE_HARD_WORD_LIMIT = 1_000;
-export const SIE_CALLS_PER_OWNER_PER_IST_DAY = 220;
-export const SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY = 250;
+export const SIE_CALLS_PER_OWNER_PER_IST_DAY =
+  AI_REQUEST_QUOTA_LIMITS.global.dailyLimit;
+export const SIE_CALLS_HARD_STOP_PER_OWNER_PER_IST_DAY =
+  AI_REQUEST_QUOTA_LIMITS.global.backupStop;
 export const SIE_IST_TIME_ZONE = "Asia/Kolkata";
 const IST_DAY_MS = 24 * 60 * 60 * 1_000;
 
 export const SIE_QUOTA_CATEGORY_LIMITS = {
-  supervisor: { dailyLimit: 3, backupStop: 4 },
-  boss: { dailyLimit: 3, backupStop: 6 },
-  owner_question: { dailyLimit: 9, backupStop: 12 },
-  ocr: { dailyLimit: 55, backupStop: 60 },
-  voice: { dailyLimit: 22, backupStop: 25 },
+  supervisor: AI_REQUEST_QUOTA_LIMITS.categories.supervisor,
+  boss: AI_REQUEST_QUOTA_LIMITS.categories.boss,
+  owner_question: AI_REQUEST_QUOTA_LIMITS.categories.ownerQuestion,
+  ocr: AI_REQUEST_QUOTA_LIMITS.categories.ocr,
+  voice: AI_REQUEST_QUOTA_LIMITS.categories.voice,
 } as const;
 
 export type SIEQuotaCategory =

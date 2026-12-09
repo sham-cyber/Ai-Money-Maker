@@ -40,3 +40,4 @@ export * from "./fraudguard-sender-usage";
 export * from "./fraudguard-sender-state";
 export * from "./fraudguard-sender-delivery-log";
 export * from "./fraudguard-anomaly-windows";
+export * from "./owner-inbox";

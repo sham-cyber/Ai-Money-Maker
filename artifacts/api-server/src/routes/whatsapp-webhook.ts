@@ -5,6 +5,7 @@ import { logger } from "../lib/logger";
 import {
   db,
   invoiceFollowupInvoices,
+  invoiceFollowupWhatsappMarketingOptOuts,
   invoiceFollowupWhatsappConnections,
   invoiceFollowupWhatsappPairingCodes,
   invoiceFollowupWhatsappWebhookEvents,
@@ -12,6 +13,7 @@ import {
   socialInquiries,
 } from "@workspace/db";
 import { normalizeWhatsAppPhoneNumber } from "../services/invoice-followup-reminders";
+import { isWhatsAppMarketingStopMessage } from "../services/invoice-whatsapp-marketing-consent";
 import {
   extractInvoiceDocumentWithSIE,
   extractInvoiceTextWithSIE,
@@ -53,8 +55,8 @@ const ACCEPTED_MEDIA_TYPES = new Set([
 
 export function isInboundWhatsAppConfigured(): boolean {
   return Boolean(
-    process.env.WHATSAPP_APP_SECRET?.trim() &&
-      process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim() &&
+    getMetaAppSecret() &&
+      getMetaWebhookVerifyToken() &&
       process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
   );
 }
@@ -378,7 +380,54 @@ async function createDraft(
   });
 }
 
-async function handleMessage(message: WhatsAppMessage): Promise<boolean> {
+async function recordWhatsAppMarketingOptOut(
+  businessPhoneNumberId: string,
+  customerPhone: string,
+  messageId: string,
+): Promise<void> {
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(invoiceFollowupWhatsappMarketingOptOuts)
+      .values({
+        businessPhoneNumberId,
+        customerPhone,
+        optedOutAt: now,
+        source: "inbound_whatsapp_stop",
+        sourceMessageId: messageId,
+      })
+      .onConflictDoUpdate({
+        target: [
+          invoiceFollowupWhatsappMarketingOptOuts.businessPhoneNumberId,
+          invoiceFollowupWhatsappMarketingOptOuts.customerPhone,
+        ],
+        set: {
+          optedOutAt: now,
+          source: "inbound_whatsapp_stop",
+          sourceMessageId: messageId,
+        },
+      });
+    await tx
+      .update(invoiceFollowupInvoices)
+      .set({
+        whatsappMarketingOptIn: false,
+        whatsappMarketingOptOutAt: now,
+        whatsappMarketingOptOutSource: "inbound_whatsapp_stop",
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(invoiceFollowupInvoices.whatsappMarketingConsentPhone, customerPhone),
+          eq(invoiceFollowupInvoices.whatsappMarketingOptIn, true),
+        ),
+      );
+  });
+}
+
+async function handleMessage(
+  message: WhatsAppMessage,
+  businessPhoneNumberId: string,
+): Promise<boolean> {
   const messageId = message.id?.trim();
   const sender = message.from
     ? normalizeWhatsAppPhoneNumber(message.from)
@@ -393,6 +442,19 @@ async function handleMessage(message: WhatsAppMessage): Promise<boolean> {
     const pairingMatch = /^LINK-[A-Z0-9]{16}$/i.exec(messageText);
     if (pairingMatch) {
       await pairOwner(sender, pairingMatch[0].toUpperCase());
+      await finishMessage(messageId, "processed");
+      return true;
+    }
+
+    if (
+      message.type === "text" &&
+      isWhatsAppMarketingStopMessage(messageText)
+    ) {
+      await recordWhatsAppMarketingOptOut(
+        businessPhoneNumberId,
+        sender,
+        messageId,
+      );
       await finishMessage(messageId, "processed");
       return true;
     }
@@ -518,6 +580,10 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     res.status(503).json({ error: "WhatsApp webhook signature verification is not configured." });
     return;
   }
+  if (!phoneNumberId) {
+    res.status(503).json({ error: "WhatsApp webhook phone number ID is not configured." });
+    return;
+  }
   if (
     !isMetaWebhookSignatureValid(
       req.body,
@@ -580,7 +646,10 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     const socialMessagesProcessed = await captureMetaSocialMessages(payload);
     let messagesProcessed = 0;
     for (const message of messages) {
-      if (await handleMessage(message)) {
+      if (
+        expectedPhoneNumberId &&
+        (await handleMessage(message, expectedPhoneNumberId))
+      ) {
         messagesProcessed += 1;
       }
     }

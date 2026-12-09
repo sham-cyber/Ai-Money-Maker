@@ -525,6 +525,10 @@ importers:
         version: 4.23.15
 
   artifacts/invoice-followup:
+    dependencies:
+      '@workspace/api-zod':
+        specifier: workspace:*
+        version: link:../../lib/api-zod
     devDependencies:
       '@clerk/react':
         specifier: ^6.0.0

@@ -45,4 +45,5 @@ export interface InvoiceCreateInput {
   /** @maxLength 12000 */
   sourceText?: string;
   whatsappOptIn?: boolean;
+  whatsappMarketingOptIn?: boolean;
 }

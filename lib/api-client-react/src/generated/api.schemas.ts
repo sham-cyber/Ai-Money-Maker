@@ -90,6 +90,21 @@ export interface Invoice {
   whatsappOptIn: boolean;
   /** @nullable */
   whatsappOptInAt: string | null;
+  whatsappMarketingOptIn: boolean;
+  /** @nullable */
+  whatsappMarketingOptInAt: string | null;
+  /** @nullable */
+  whatsappMarketingConsentPhone: string | null;
+  /** @nullable */
+  whatsappMarketingConsentText: string | null;
+  /** @nullable */
+  whatsappMarketingConsentSource: string | null;
+  /** @nullable */
+  whatsappMarketingConsentIp: string | null;
+  /** @nullable */
+  whatsappMarketingOptOutAt: string | null;
+  /** @nullable */
+  whatsappMarketingOptOutSource: string | null;
   status: InvoiceStatus;
   reminderStatus: ReminderStatus;
   /** @nullable */
@@ -189,6 +204,7 @@ export interface InvoiceCreateInput {
   /** @maxLength 12000 */
   sourceText?: string;
   whatsappOptIn?: boolean;
+  whatsappMarketingOptIn?: boolean;
 }
 
 export interface InvoiceUpdateInput {

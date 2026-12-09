@@ -15,7 +15,6 @@ import {
   useExtractInvoiceFollowupAudio,
   useExtractInvoiceFollowupDocument,
   useExtractInvoiceFollowupFields,
-  useGetInvoiceFollowupDashboard,
   useGetInvoiceFollowupInvoice,
   useGetInvoiceFollowupSIESetting,
   useGetInvoiceFollowupWhatsAppStatus,
@@ -87,6 +86,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { BusinessHub } from '@/components/BusinessHub';
+import OwnerInbox from '@/components/OwnerInbox';
 import { PublicAnalyticsPreview } from '@/components/PublicAnalyticsPreview';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -343,14 +343,7 @@ function InvoiceRows({ invoices, compact = false }: { invoices?: Invoice[]; comp
   return <div className="divide-y divide-[#eeeadf]">{invoices.map(invoice => <Link href={`/invoices/${invoice.id}`} key={invoice.id} data-testid={`row-invoice-${invoice.id}`} className="group flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#f5f2e9] md:px-5"><div className="flex min-w-0 items-center gap-3"><div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-xs font-extrabold ${invoice.status === 'reported_paid' ? 'bg-[#e6eee4] text-[#52735e]' : 'bg-[#f4e3d8] text-[#a45d42]'}`}>{(invoice.customerName || 'IN').slice(0, 2).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#294a40]">{invoice.customerName}</p><p className="mt-0.5 truncate font-mono-ui text-[10px] text-[#839087]">{invoice.invoiceNumber || `Invoice ${invoice.id}`} <span className="mx-1">·</span>{sourceLabel(invoice.sourceChannel)}</p></div></div><div className="flex shrink-0 items-center gap-4"><div className="hidden text-right sm:block"><p className="font-mono-ui text-xs font-medium text-[#395d50]">{money(invoice.totalAmount)}</p><p className="mt-1 text-[10px] text-[#859087]">{compact ? `Due ${shortDate(invoice.dueDate)}` : dateLabel(invoice.invoiceDate)}</p></div><Pill tone={invoice.status === 'reported_paid' ? 'green' : invoice.status === 'cancelled' ? 'neutral' : invoice.reminderStatus === 'scheduled' || invoice.reminderStatus === 'awaiting_setup' ? 'orange' : 'neutral'}>{invoice.reminderStatus === 'scheduled' ? 'Reminder set' : invoice.reminderStatus === 'awaiting_setup' ? 'Awaiting setup' : statusLabel(invoice.status)}</Pill><ArrowRight size={15} className="text-[#a6afa6] transition-transform group-hover:translate-x-1" /></div></Link>)}</div>;
 }
 
-function StatCard({ label, value, caption, icon: Icon, accent = false, testId }: { label: string; value: string | number; caption: string; icon: ElementType; accent?: boolean; testId: string }) {
-  return <div data-testid={testId} className={`rounded-2xl border p-5 ${accent ? 'border-[#285e50] bg-[#24594b] text-[#f8f3e7]' : 'border-[#e4dfd3] bg-[#fbfaf5]'}`}><div className="flex items-start justify-between"><span className={`text-xs font-semibold ${accent ? 'text-[#bfd2c6]' : 'text-[#75837a]'}`}>{label}</span><span className={`flex h-8 w-8 items-center justify-center rounded-xl ${accent ? 'bg-[#397262] text-[#f1a184]' : 'bg-[#eef0e7] text-[#567466]'}`}><Icon size={16} /></span></div><p className="font-display mt-4 text-3xl font-extrabold tracking-tight">{value}</p><p className={`mt-1 text-[11px] ${accent ? 'text-[#bdd0c5]' : 'text-[#8a958c]'}`}>{caption}</p></div>;
-}
-
 function Dashboard() {
-  const query = useGetInvoiceFollowupDashboard();
-  const dash = query.data;
-  const t = dash?.totals;
   const { user } = useUser();
   const client = useQueryClient();
   const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
@@ -359,8 +352,6 @@ function Dashboard() {
   const [aiSettingError, setAISettingError] = useState('');
   const [aiPinDialogOpen, setAiPinDialogOpen] = useState(false);
   const [aiPin, setAiPin] = useState('');
-  const { data: whatsapp } = useGetInvoiceFollowupWhatsAppStatus({ query: { queryKey: getGetInvoiceFollowupWhatsAppStatusQueryKey() } });
-  const isLoading = query.isLoading;
   const aiEnabled = aiSettingQuery.data?.enabled ?? false;
   const toggleAI = (enable: boolean) => {
     setAISettingError('');
@@ -400,7 +391,6 @@ function Dashboard() {
   };
   return <>
   <AppShell active="/dashboard"><div className="page-enter">
-    <PageHeading eyebrow="Tuesday, your desk is ready" title="Good work starts with a clear view."><span className="inline-flex items-center gap-2 rounded-xl border border-[#e3ded2] bg-[#fbfaf5] px-3 py-2 text-xs text-[#708077]"><CalendarDays size={14} />{new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span></PageHeading>
     <BusinessHub
       active="owner"
       aiEnabled={aiEnabled}
@@ -415,24 +405,7 @@ function Dashboard() {
       aiError={aiSettingError || (aiSettingQuery.isError ? 'AI status could not load. Refresh to try again.' : undefined)}
       onToggleAI={aiSettingQuery.isError ? undefined : toggleAI}
     />
-    {isLoading ? <LoadingState /> : query.isError ? <QueryError retry={() => query.refetch()} /> : <div className="space-y-6">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Outstanding" value={money(t?.outstandingAmount)} caption="Approved, not marked paid" icon={WalletCards} accent testId="metric-outstanding" />
-        <StatCard label="Needs a look" value={t?.drafts ?? 0} caption="Draft invoices to review" icon={FileText} testId="metric-drafts" />
-        <StatCard label="Past due" value={t?.overdue ?? 0} caption="Owner follow-up may help" icon={Clock3} testId="metric-overdue" />
-        <StatCard label="Reminders scheduled" value={t?.scheduledReminders ?? 0} caption="Only on the dates you chose" icon={Bell} testId="metric-reminders" />
-      </section>
-      <section className="grid gap-5 xl:grid-cols-[1.55fr_.8fr]">
-        <div className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]"><div className="flex items-center justify-between border-b border-[#ece8de] px-5 py-4"><div><h2 className="font-display text-base font-bold">Recently captured</h2><p className="mt-1 text-xs text-[#849087]">A quick pulse on your latest invoices</p></div><Link href="/invoices" data-testid="link-all-invoices" className="flex items-center gap-1 text-xs font-bold text-[#397061]">All invoices <ArrowRight size={14} /></Link></div><InvoiceRows invoices={dash?.recentInvoices} compact /></div>
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5"><div className="flex items-start justify-between"><div><p className="font-mono-ui text-[9px] uppercase tracking-[.19em] text-[#d07156]">Coming up</p><h2 className="font-display mt-2 text-lg font-bold">Your reminders</h2></div><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f6e8dd] text-[#ae654a]"><Bell size={17} /></span></div>
-            {dash?.upcomingReminders?.length ? <div className="mt-4 space-y-2">{dash.upcomingReminders.slice(0, 4).map(item => <Link href={`/invoices/${item.id}`} key={item.id} data-testid={`reminder-upcoming-${item.id}`} className="flex items-center justify-between gap-2 rounded-xl bg-[#f5f2e9] px-3 py-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.customerName}</p><p className="mt-1 text-[10px] text-[#839087]">{dateTimeLabel(item.reminderScheduledAt)}</p></div><span className="font-mono-ui text-[10px] text-[#55766a]">{money(item.totalAmount)}</span></Link>)}</div> : <div className="mt-4 rounded-xl bg-[#f5f2e9] px-3 py-4"><p className="text-xs font-semibold">No dates on the calendar.</p><p className="mt-1 text-[11px] leading-5 text-[#818c83]">Schedule a reminder from an approved invoice whenever it suits you.</p></div>}
-          </div>
-          <div className="rounded-2xl border border-[#e3dacb] bg-[#f3eadc] p-5"><div className="flex items-center gap-2 text-[#a86146]"><MessageCircle size={16} /><p className="text-xs font-bold">WhatsApp readiness</p></div><p className="font-display mt-2 text-lg font-bold">{whatsapp?.ready ? 'Ready to send' : 'Setup is still in progress'}</p><p className="mt-1 text-xs leading-5 text-[#806d5d]">{whatsapp?.ready ? whatsapp.message : 'You can schedule now. Sends stay paused until server credentials and an approved Meta template are configured.'}</p><Link href="/settings" data-testid="link-whatsapp-status" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#8b563d]">See setup details <ArrowRight size={13} /></Link></div>
-        </div>
-      </section>
-      <p className="text-[11px] leading-5 text-[#89938a]">Payment status is recorded as reported by you. No payment verification, GST filing, or calls are performed here.</p>
-    </div>}
+    <OwnerInbox />
   </div></AppShell>
   <Dialog open={aiPinDialogOpen} onOpenChange={(open) => { if (!open) setAiPin(''); setAiPinDialogOpen(open); }}>
     <DialogContent className="border-[#ded8cc] bg-[#fbfaf5] text-[#193e35] sm:max-w-sm">
@@ -494,10 +467,18 @@ const invoiceSchema = z.object({
   customerPhone: z.string().optional(), sourceChannel: z.enum(['manual','paper','whatsapp','phone']),
   invoiceDate: z.string().optional(), dueDate: z.string().optional(),
   taxableAmount: z.string().optional(), gstAmount: z.string().optional(), totalAmount: z.string().optional(),
-  sourceText: z.string().optional(), whatsappOptIn: z.boolean(),
+  sourceText: z.string().optional(), whatsappOptIn: z.boolean(), whatsappMarketingOptIn: z.boolean(),
+}).superRefine((values, context) => {
+  if (values.whatsappMarketingOptIn && !values.customerPhone?.trim()) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['customerPhone'],
+      message: 'Add the customer phone number to record WhatsApp updates consent.',
+    });
+  }
 });
 type InvoiceFormValues = z.infer<typeof invoiceSchema>;
-const formDefaults: InvoiceFormValues = { invoiceNumber: '', supplierGstin: '', customerName: '', customerPhone: '', sourceChannel: 'manual', invoiceDate: todayIso(), dueDate: '', taxableAmount: '', gstAmount: '', totalAmount: '', sourceText: '', whatsappOptIn: false };
+const formDefaults: InvoiceFormValues = { invoiceNumber: '', supplierGstin: '', customerName: '', customerPhone: '', sourceChannel: 'manual', invoiceDate: todayIso(), dueDate: '', taxableAmount: '', gstAmount: '', totalAmount: '', sourceText: '', whatsappOptIn: false, whatsappMarketingOptIn: false };
 const toNumber = (value?: string) => value?.trim() ? Number(value) : undefined;
 const invoiceLanguageOptions: { value: InvoiceLanguageCode; label: string }[] = [
   { value: 'en', label: 'English' }, { value: 'as', label: 'Assamese' }, { value: 'bn', label: 'Bengali' },
@@ -682,12 +663,13 @@ function CapturePage() {
       dueDate: values.dueDate || null, taxableAmount: toNumber(values.taxableAmount) ?? null,
       gstAmount: toNumber(values.gstAmount) ?? null, totalAmount: toNumber(values.totalAmount) ?? null,
       sourceText: values.sourceText || undefined, whatsappOptIn: values.whatsappOptIn,
+      whatsappMarketingOptIn: values.whatsappMarketingOptIn,
     };
     create.mutate({ data }, { onSuccess: invoice => {
       qc.invalidateQueries({ queryKey: getGetInvoiceFollowupDashboardQueryKey() });
       qc.invalidateQueries({ queryKey: getListInvoiceFollowupInvoicesQueryKey() });
       setLocation(`/invoices/${invoice.id}`);
-    }, onError: () => setError('We could not save this draft. Check the details and try again.') });
+    }, onError: error => setError(apiErrorMessage(error) || 'We could not save this draft. Check the details and try again.') });
   };
   const Field = ({ name, label, type = 'text', placeholder, required = false }: { name: keyof InvoiceFormValues; label: string; type?: string; placeholder?: string; required?: boolean }) => <FormField control={form.control} name={name as never} render={({ field }) => <FormItem><FormLabel className="text-xs font-semibold text-[#50685d]">{label}{required && <span className="ml-1 text-[#ca7356]">*</span>}</FormLabel><FormControl><Input {...field} type={type} placeholder={placeholder} value={String(field.value ?? '')} data-testid={`input-${name}`} className="h-11 rounded-xl border-[#e0dbcf] bg-[#fffdf8] placeholder:text-[#a1a89e]" /></FormControl><FormMessage /></FormItem>} />;
   return <AppShell active="/invoices"><div className="page-enter mx-auto max-w-4xl">
@@ -757,6 +739,7 @@ function CapturePage() {
           <div className="grid gap-4 sm:grid-cols-2"><Field name="invoiceDate" label="Invoice date" type="date" /><Field name="dueDate" label="Due date" type="date" /></div>
           <div className="grid gap-4 sm:grid-cols-3"><Field name="taxableAmount" label="Taxable amount (₹)" type="number" placeholder="0.00" /><Field name="gstAmount" label="GST amount (₹)" type="number" placeholder="0.00" /><Field name="totalAmount" label="Invoice total (₹)" type="number" placeholder="0.00" /></div>
           <FormField control={form.control} name="whatsappOptIn" render={({ field }) => <FormItem className="flex items-start gap-3 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-whatsapp-opt-in" className="mt-0.5" /></FormControl><div className="space-y-1"><FormLabel className="text-xs font-semibold text-[#48665b]">Customer has opted in to WhatsApp reminders</FormLabel><p className="text-[10px] leading-4 text-[#849087]">Only schedule if the customer has explicitly agreed. Sends remain paused until setup is complete.</p></div></FormItem>} />
+          <FormField control={form.control} name="whatsappMarketingOptIn" render={({ field }) => <FormItem className="flex items-start gap-3 rounded-xl border border-[#e8e2d6] bg-[#f6f4ec] p-3"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} data-testid="checkbox-whatsapp-marketing-opt-in" className="mt-0.5" /></FormControl><div className="space-y-1"><FormLabel className="text-xs font-semibold text-[#48665b]">I confirm the customer explicitly agreed to receive WhatsApp updates and offers at this phone number, separately from invoice reminders.</FormLabel><p className="text-[10px] leading-4 text-[#849087]">Optional. Leave unchecked unless you have explicit permission. No WhatsApp message or OTP is sent when saving.</p></div></FormItem>} />
           <div className="flex flex-col-reverse gap-2 border-t border-[#ece7dc] pt-5 sm:flex-row sm:justify-end"><Link href="/invoices" data-testid="button-cancel-capture" className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-xs font-semibold text-[#718077] hover:bg-[#f1efe7]">Cancel</Link><Button type="submit" disabled={create.isPending} data-testid="button-save-draft" className="h-11 rounded-xl bg-[#286252] px-5 text-xs font-bold text-[#fbf7ec] hover:bg-[#1e5144]">{create.isPending ? 'Saving draft…' : 'Save draft and review'} <ArrowRight size={14} className="ml-2" /></Button></div>
         </form></Form>
       </section>
@@ -832,6 +815,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
     ['Taxable amount', money(invoice.taxableAmount)], ['GST amount', money(invoice.gstAmount)],
     ['Customer phone', invoice.customerPhone || 'Not added'], ['Source', sourceLabel(invoice.sourceChannel)],
     ['WhatsApp opt-in', invoice.whatsappOptIn ? `Yes${invoice.whatsappOptInAt ? ` · ${dateLabel(invoice.whatsappOptInAt)}` : ''}` : 'Not recorded'],
+    ['WhatsApp updates/offers consent', invoice.whatsappMarketingOptOutAt ? `Opted out · ${dateLabel(invoice.whatsappMarketingOptOutAt)}` : invoice.whatsappMarketingOptIn ? `Yes · ${invoice.whatsappMarketingOptInAt ? dateLabel(invoice.whatsappMarketingOptInAt) : 'time unavailable'} · ${invoice.whatsappMarketingConsentSource || 'Source unavailable'}` : 'Not recorded'],
   ];
   return <AppShell active="/invoices"><div className="page-enter mx-auto max-w-5xl">
     {error && <ErrorNotice message={error} />}{success && <div data-testid="status-invoice-action-success" className="mb-5 flex items-center gap-2 rounded-xl border border-[#c9dbca] bg-[#edf5eb] px-4 py-3 text-sm text-[#416e53]"><CheckCircle2 size={16} />{success}</div>}
@@ -840,6 +824,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
       <div className="space-y-5">
         <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5 md:p-6"><div className="flex items-center justify-between"><div><h2 className="font-display text-base font-bold">Invoice details</h2><p className="mt-1 text-xs text-[#859087]">Make corrections here before approval.</p></div><Pill>{sourceLabel(invoice.sourceChannel)}</Pill></div>
           <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">{summary.map(([label,value])=><div key={label}><p className="text-[10px] font-semibold uppercase tracking-[.11em] text-[#879188]">{label}</p><p className="mt-1.5 text-sm font-medium text-[#35584c]" data-testid={`detail-${label.toLowerCase().replaceAll(' ','-')}`}>{value}</p></div>)}</div>
+          {invoice.whatsappMarketingConsentText && <details className="mt-5 rounded-xl bg-[#f4f1e8] p-4" data-testid="details-whatsapp-marketing-consent"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Recorded consent statement</summary><p className="mt-3 text-xs leading-5 text-[#718077]">{invoice.whatsappMarketingConsentText}</p><p className="mt-2 text-[10px] text-[#849087]">Phone snapshot: {invoice.whatsappMarketingConsentPhone || 'Not available'}{invoice.whatsappMarketingOptOutAt ? ` · Opt-out source: ${invoice.whatsappMarketingOptOutSource || 'WhatsApp STOP'}` : ''}</p></details>}
           {invoice.sourceText && <details className="mt-6 rounded-xl bg-[#f4f1e8] p-4"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Original note</summary><p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#718077]">{invoice.sourceText}</p></details>}
           {(invoice.reminderStatus === 'sent' || invoice.reminderDeliveryMock) && <div className="mt-5 rounded-xl border border-[#dce5da] bg-[#f0f4eb] p-4" data-testid="panel-whatsapp-delivery"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-[#426653]">WhatsApp delivery status</p><p className="mt-1 text-[10px] leading-4 text-[#738276]">{invoice.reminderDeliveryMock ? 'Demo status only — no WhatsApp message was sent.' : 'Status updates come from Meta. The recipient controls whether read receipts are available.'}</p></div><button type="button" onClick={() => query.refetch()} disabled={query.isFetching} data-testid="button-refresh-whatsapp-status" className="rounded-lg border border-[#cbd9c8] bg-[#fbfaf5] px-3 py-2 text-[10px] font-bold text-[#4d6e59] disabled:opacity-50">{query.isFetching ? 'Refreshing…' : 'Refresh status'}</button></div><p className="mt-3 text-xs font-semibold text-[#355d49]" data-testid="text-whatsapp-delivery-status">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus) || 'Waiting for WhatsApp status'}</p></div>}
           {import.meta.env.DEV && invoice.status === 'approved' && invoice.whatsappOptIn && <div className="mt-5 rounded-xl border border-dashed border-[#ddc6a8] bg-[#fcf5e8] p-4" data-testid="panel-whatsapp-status-mock"><p className="text-xs font-bold text-[#80603e]">Development status mock</p><p className="mt-1 text-[10px] leading-4 text-[#8c7357]">Test the grey delivered state and blue read tick without sending a WhatsApp message.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'delivered' } }, { onSuccess: () => { invalidate(); setSuccess('Demo delivered status saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && ['delivered','read'].includes(invoice.reminderDeliveryStatus)) || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-delivered" className="rounded-lg border border-[#d9c6ae] bg-[#fffdf8] px-3 py-2 text-[10px] font-bold text-[#6f624f] disabled:opacity-50">Simulate delivered</button><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'read' } }, { onSuccess: () => { invalidate(); setSuccess('Demo read receipt saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus === 'read') || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-read" className="rounded-lg bg-[#286252] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">Simulate read · blue ticks</button></div></div>}

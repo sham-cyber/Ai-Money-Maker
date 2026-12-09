@@ -56,6 +56,7 @@ import {
   db,
   invoiceFollowupInvoices,
   invoiceFollowupWhatsappConnections,
+  invoiceFollowupWhatsappMarketingOptOuts,
   invoiceFollowupWhatsappPairingCodes,
   ownerApiCredentials,
   ownerApiSecuritySettings,
@@ -80,6 +81,7 @@ import {
   transcribeInvoiceAudioWithSIE,
   InvoiceDocumentSIEError,
 } from "../services/invoice-followup-sie";
+import { buildInvoiceWhatsAppMarketingConsent } from "../services/invoice-whatsapp-marketing-consent";
 import { detectInvoiceLanguage } from "../services/invoice-followup-language";
 import { validateInvoiceDocumentUpload } from "../services/invoice-followup-validation";
 import { isInboundWhatsAppConfigured } from "./whatsapp-webhook";
@@ -354,7 +356,47 @@ router.post("/invoice-followup/invoices", async (req, res) => {
     return;
   }
   const now = new Date();
+  const marketingConsent = buildInvoiceWhatsAppMarketingConsent({
+    optedIn: input.whatsappMarketingOptIn,
+    customerPhone: input.customerPhone,
+    requestIp: req.ip,
+    now,
+  });
+  if (!marketingConsent.ok) {
+    res.status(400).json({ error: marketingConsent.error });
+    return;
+  }
   try {
+    const businessPhoneNumberId =
+      process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+    const consentPhone =
+      marketingConsent.fields.whatsappMarketingConsentPhone;
+    if (
+      marketingConsent.fields.whatsappMarketingOptIn &&
+      businessPhoneNumberId &&
+      consentPhone
+    ) {
+      const [optOut] = await db
+        .select({ id: invoiceFollowupWhatsappMarketingOptOuts.id })
+        .from(invoiceFollowupWhatsappMarketingOptOuts)
+        .where(
+          and(
+            eq(
+              invoiceFollowupWhatsappMarketingOptOuts.businessPhoneNumberId,
+              businessPhoneNumberId,
+            ),
+            eq(invoiceFollowupWhatsappMarketingOptOuts.customerPhone, consentPhone),
+          ),
+        )
+        .limit(1);
+      if (optOut) {
+        res.status(409).json({
+          error:
+            "This customer previously sent STOP. Save the invoice with offers consent unchecked; a separate re-consent flow is required before recording another offers opt-in.",
+        });
+        return;
+      }
+    }
     const [created] = await db
       .insert(invoiceFollowupInvoices)
       .values({
@@ -372,6 +414,7 @@ router.post("/invoice-followup/invoices", async (req, res) => {
         sourceText: input.sourceText?.trim() || null,
         whatsappOptIn: input.whatsappOptIn,
         whatsappOptInAt: input.whatsappOptIn ? now : null,
+        ...marketingConsent.fields,
       })
       .returning();
     res

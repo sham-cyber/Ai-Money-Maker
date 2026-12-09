@@ -13,6 +13,8 @@ if (!rawPort) {
 }
 
 const port = Number(rawPort);
+const backgroundSchedulersEnabled =
+  process.env.API_BACKGROUND_SCHEDULERS !== "false";
 
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
@@ -25,7 +27,13 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  startInvoiceFollowupReminderScheduler();
-  startInvoiceFollowupWelcomeMessageScheduler();
-  startBusinessReportScheduler();
+  if (backgroundSchedulersEnabled) {
+    startInvoiceFollowupReminderScheduler();
+    startInvoiceFollowupWelcomeMessageScheduler();
+    startBusinessReportScheduler();
+  } else {
+    logger.info(
+      "Background schedulers disabled by API_BACKGROUND_SCHEDULERS=false",
+    );
+  }
 });
