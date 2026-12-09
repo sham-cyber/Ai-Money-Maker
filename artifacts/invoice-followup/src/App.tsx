@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { useTheme } from 'next-themes';
 import {
   useApproveInvoiceFollowupInvoice,
   useCancelInvoiceFollowupInvoice,
@@ -77,7 +78,7 @@ import {
   ArrowDownToLine, ArrowLeft, ArrowRight, Bell, CalendarDays, Check, CheckCircle2,
   CircleAlert, Clock3, FilePlus2, FileText, Filter, HandCoins, LayoutDashboard,
   Building2, LogOut, Menu, MessageCircle, MoreHorizontal, Phone, Plus, Search, Settings2, ShieldCheck,
-  Sparkles, WalletCards, X,
+  Sparkles, WalletCards, X, Moon, Sun,
   Instagram, Youtube, Send, MessageSquareText, ClipboardCheck, CircleCheck,
 } from 'lucide-react';
 import {
@@ -113,25 +114,25 @@ const appearance = {
   cssLayerName: 'clerk',
   options: { logoPlacement: 'inside' as const, logoLinkUrl: basePath || '/', logoImageUrl: `${window.location.origin}${basePath}/logo.svg` },
   variables: {
-    colorPrimary: '#2b695a', colorForeground: '#213d36', colorMutedForeground: '#697a73',
-    colorDanger: '#bd463f', colorBackground: '#fbfaf5', colorInput: '#fbfaf5',
-    colorInputForeground: '#213d36', colorNeutral: '#213d36', fontFamily: 'DM Sans',
+    colorPrimary: 'hsl(var(--primary))', colorForeground: 'hsl(var(--foreground))', colorMutedForeground: 'hsl(var(--muted-foreground))',
+    colorDanger: 'hsl(var(--destructive))', colorBackground: 'hsl(var(--background))', colorInput: 'hsl(var(--input))',
+    colorInputForeground: 'hsl(var(--foreground))', colorNeutral: 'hsl(var(--foreground))', fontFamily: 'DM Sans',
     borderRadius: '0.85rem',
   },
   elements: {
     rootBox: 'w-full flex justify-center',
-    cardBox: 'bg-[#fbfaf5] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl',
+    cardBox: 'bg-background rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl',
     card: '!shadow-none !border-0 !bg-transparent !rounded-none',
     footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    headerTitle: 'text-[#213d36] font-semibold', headerSubtitle: 'text-[#697a73]',
-    socialButtonsBlockButtonText: 'text-[#213d36]', formFieldLabel: 'text-[#213d36]',
-    footerActionLink: 'text-[#2b695a]', footerActionText: 'text-[#697a73]',
-    dividerText: 'text-[#697a73]', identityPreviewEditButton: 'text-[#2b695a]',
-    formFieldSuccessText: 'text-[#2b695a]', alertText: 'text-[#9c3933]',
+    headerTitle: 'text-foreground font-semibold', headerSubtitle: 'text-muted-foreground',
+    socialButtonsBlockButtonText: 'text-foreground', formFieldLabel: 'text-foreground',
+    footerActionLink: 'text-primary', footerActionText: 'text-muted-foreground',
+    dividerText: 'text-muted-foreground', identityPreviewEditButton: 'text-primary',
+    formFieldSuccessText: 'text-primary', alertText: 'text-destructive',
     logoBox: 'rounded-xl overflow-hidden', logoImage: 'w-10 h-10',
-    socialButtonsBlockButton: 'border-[#dedacf] rounded-xl', formButtonPrimary: 'rounded-xl text-[#fbf7ec] hover:text-white',
-    formFieldInput: 'rounded-xl border-[#dedacf]', footerAction: 'text-[#697a73]',
-    dividerLine: 'bg-[#dedacf]', alert: 'rounded-xl', otpCodeFieldInput: 'rounded-lg',
+    socialButtonsBlockButton: 'border-border rounded-xl', formButtonPrimary: 'rounded-xl text-primary-foreground',
+    formFieldInput: 'rounded-xl border-border', footerAction: 'text-muted-foreground',
+    dividerLine: 'bg-border', alert: 'rounded-xl', otpCodeFieldInput: 'rounded-lg',
     formFieldRow: 'gap-2', main: 'gap-4',
   },
 };
@@ -191,10 +192,24 @@ function ButtonLink({ href, children, variant = 'primary', testId }: { href: str
 }
 
 function Landing() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   return <main className="min-h-[100dvh] bg-[#f7f4eb] text-[#193e35]">
     <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
       <Brand />
-      <nav className="flex items-center gap-3"><Link href="/sign-in" data-testid="link-sign-in" className="px-3 py-2 text-sm font-semibold text-[#43665c]">Sign in</Link><ButtonLink href="/sign-up" testId="link-get-started">Start <ArrowRight size={16} /></ButtonLink></nav>
+      <nav className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+          aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+          title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+          data-testid="button-theme-toggle"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#d8d2c4] bg-[#fbfaf5] text-[#42675c] transition-colors hover:bg-[#f0eee5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#286252] focus-visible:ring-offset-2"
+        >
+          {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+        </button>
+        <Link href="/sign-in" data-testid="link-sign-in" className="px-3 py-2 text-sm font-semibold text-[#43665c]">Sign in</Link><ButtonLink href="/sign-up" testId="link-get-started">Start <ArrowRight size={16} /></ButtonLink>
+      </nav>
     </header>
     <section className="mx-auto max-w-7xl px-4 pb-8 pt-2 md:px-10 md:pb-10">
       <div className="page-enter">
