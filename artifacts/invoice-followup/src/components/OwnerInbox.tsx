@@ -24,6 +24,7 @@ import {
   LoaderCircle,
   MessageSquareText,
   Paperclip,
+  Phone,
   ReceiptText,
   Search,
   Send,
@@ -32,6 +33,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { CallExperiencePanel } from "./CallExperiencePanel";
 
 type ContactKey =
   | "owner"
@@ -152,6 +154,7 @@ export default function OwnerInbox() {
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const [inboxView, setInboxView] = useState<"chat" | "calls">("chat");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
@@ -465,6 +468,13 @@ export default function OwnerInbox() {
         @media(max-width:720px){.owner-inbox{position:relative;display:block;height:min(760px,calc(100dvh - 230px));min-height:500px;border-radius:18px}.oi-sidebar{height:100%;border-right:0}.oi-main{position:absolute;inset:0;display:none}.owner-inbox.oi-show-chat .oi-sidebar{display:none}.owner-inbox.oi-show-chat .oi-main{display:flex}.oi-chat-head{min-height:66px;padding:10px 13px}.oi-back{display:grid}.oi-chat-scroll{padding:14px 12px}.oi-compose-wrap{padding:10px 11px calc(11px + env(safe-area-inset-bottom))}.oi-sidebar-head{padding:18px 15px 12px}.oi-label{padding-left:16px}.oi-contact-list{padding:0 7px 12px}.oi-head-btn .oi-head-label{display:none}.oi-fields{grid-template-columns:1fr}.oi-field-wide{grid-column:auto}.oi-modal{padding:15px}.oi-side-foot{padding-bottom:calc(13px + env(safe-area-inset-bottom))}}
         @media(prefers-reduced-motion:reduce){.oi-skeleton{animation:none}}
       `}</style>
+      <style>{`
+        .oi-view-switch{display:inline-flex;align-items:center;gap:3px;border:1px solid #39473e;border-radius:11px;background:#111814;padding:3px}
+        .oi-view-switch button{display:inline-flex;min-height:30px;align-items:center;gap:6px;border:0;border-radius:8px;background:transparent;padding:0 9px;color:#9eaca2;font:inherit;font-size:10px;font-weight:750;cursor:pointer}
+        .oi-view-switch button[aria-pressed=true]{background:#2b3d31;color:#a7e8b7;box-shadow:inset 0 0 0 1px #46694d}
+        .oi-view-switch button:focus-visible{outline:2px solid #75d99a;outline-offset:2px}
+        @media(max-width:720px){.oi-view-switch button{padding-inline:7px}.oi-head-actions{gap:5px}.oi-chat-head{gap:8px;padding-inline:9px}}
+      `}</style>
 
       <aside className="oi-sidebar" aria-label="Inbox conversations">
         <div className="oi-sidebar-head">
@@ -517,7 +527,7 @@ export default function OwnerInbox() {
         <div className="oi-side-foot"><div className="oi-lock"><ShieldCheck size={13} />Private owner inbox</div><div style={{ marginTop: 5 }}>Notes stay in this app. They do not notify employees.</div></div>
       </aside>
 
-      <section className="oi-main" aria-label={`${activeContact.name} conversation`}>
+      <section className="oi-main" aria-label={`${activeContact.name} inbox`}>
         <header className="oi-chat-head">
           <button type="button" className="oi-back" aria-label="Back to conversations" onClick={() => setMobileChatOpen(false)}><ArrowLeft /></button>
           <Avatar contact={activeContact} small />
@@ -529,6 +539,10 @@ export default function OwnerInbox() {
             </div>
           </div>
           <div className="oi-head-actions">
+            <div className="oi-view-switch" role="group" aria-label="Inbox view">
+              <button type="button" aria-pressed={inboxView === "chat"} onClick={() => setInboxView("chat")} data-testid="tab-inbox-chat"><MessageSquareText size={14} />Chat</button>
+              <button type="button" aria-pressed={inboxView === "calls"} onClick={() => setInboxView("calls")} data-testid="tab-inbox-calls"><Phone size={14} />Calls</button>
+            </div>
             {activeKey === "owner" && (
               <>
                 <button type="button" className="oi-head-btn" onClick={() => { setExtracted(null); setScanError(""); scanInput.current?.click(); }} data-testid="button-scan-receipt">
@@ -541,6 +555,10 @@ export default function OwnerInbox() {
           </div>
         </header>
 
+        {inboxView === "calls" ? (
+          <CallExperiencePanel key={`${activeKey}-${activeContact.phone ?? ""}`} contactName={activeContact.name} phone={activeContact.phone} />
+        ) : (
+        <>
         <div className="oi-chat-scroll" key={activeKey} data-testid="inbox-conversation">
           <div className="oi-day">{activeKey === "owner" ? "PRIVATE OWNER DESK" : formatDate(today)}</div>
           {messageError && <div className="oi-error" role="alert">{messageError}<button type="button" onClick={() => void fetchConversation(activeKey)}>Retry</button></div>}
@@ -663,6 +681,8 @@ export default function OwnerInbox() {
           {scanFile && !manualOpen && <div className="oi-file-chip" style={{ marginTop: 8 }}>{scanFile.name}<button type="button" onClick={() => { setScanFile(null); if (scanInput.current) scanInput.current.value = ""; }} aria-label="Remove receipt"><X size={12} /></button><button type="button" className="oi-small-action" disabled={extractDocument.isPending || !aiAvailable} onClick={() => void scanReceipt()} data-testid="button-read-receipt">{extractDocument.isPending ? "Reading…" : aiAvailable ? "Read receipt" : "AI unavailable"}</button></div>}
           {activeKey === "owner" && (aiQuery.isError || (aiQuery.data && !aiAvailable)) && <div className="oi-report-meta" style={{ marginTop: 7 }} data-testid="status-ai-availability">{aiQuery.isError ? "AI status unavailable. Manual invoice entry remains available." : "AI is off or not ready. Manual invoice entry remains available."}</div>}
         </div>
+        </>
+        )}
       </section>
 
       {manualOpen && (

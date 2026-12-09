@@ -43,7 +43,7 @@ type TelegramStatus = {
 const comingSoon = [
   { title: "GST / e-invoice", icon: WalletCards, note: "Provider selection and GST workflow are not connected yet." },
   { title: "Airline / travel", icon: Plane, note: "Flight provider and booking permissions are not connected yet." },
-  { title: "Twilio calling", icon: MessageCircle, note: "Voice provider setup and calling permissions are not connected yet." },
+  { title: "Twilio calling", icon: MessageCircle, status: "Demo only", note: "Phone and video simulations are available in Owner inbox. Live calls require customer-owned Twilio setup; demo controls do not contact a provider." },
   { title: "Income tax", icon: Building2, note: "No Income Tax API provider has been selected." },
 ];
 
@@ -398,7 +398,7 @@ export function OwnerApiSettingsPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-dashed border-[#d9d3c6] bg-[#f3f1e8] p-5"><h2 className="font-display font-bold">Other provider APIs</h2><p className="mt-1 text-xs leading-5 text-[#839087]">These connections are not active yet, so no keys are collected or stored.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{comingSoon.map(({ title, icon: Icon, note }) => <div key={title} className="rounded-xl border border-[#e5e0d4] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-bold text-[#53695e]"><Icon size={15} />{title}</span><span className="rounded-full bg-[#f4e3d8] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#a45d42]">Coming soon</span></div><p className="mt-2 text-[10px] leading-4 text-[#849087]">{note}</p></div>)}</div></section>
+            <section className="rounded-2xl border border-dashed border-[#d9d3c6] bg-[#f3f1e8] p-5"><h2 className="font-display font-bold">Other provider APIs</h2><p className="mt-1 text-xs leading-5 text-[#839087]">These live provider connections are not active yet. Demo controls do not contact providers.</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{comingSoon.map(({ title, icon: Icon, note, status }) => <div key={title} className="rounded-xl border border-[#e5e0d4] bg-[#fbfaf5] p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-xs font-bold text-[#53695e]"><Icon size={15} />{title}</span><span className="rounded-full bg-[#f4e3d8] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#a45d42]">{status ?? "Coming soon"}</span></div><p className="mt-2 text-[10px] leading-4 text-[#849087]">{note}</p></div>)}</div></section>
         </div>
       )}
     </div>

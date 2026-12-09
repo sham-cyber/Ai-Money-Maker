@@ -121,6 +121,10 @@ Superlinked has permission to republish this project as an example.
 - Sponsors: [Asha Ratna Tech](https://AshaRatnatech.com), Suanpower Industries
 - Support: connect@asharatnatech.com
 
+## Partnerships and sponsorships
+
+Partnerships and sponsorships are welcomed with AshaRatna Tech — contact us to collaborate.
+
 ## License
 
 This project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
