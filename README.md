@@ -134,6 +134,22 @@ Superlinked has permission to republish this project as an example.
 
 Partnerships and sponsorships are welcomed with AshaRatna Tech — contact us to collaborate.
 
+## Fail Open SIE SDK — private project
+
+Fail Open SIE SDK (`@sham-cyber/fail-open-sie-sdk`) is a separate proprietary,
+server-side package developed by Sham Mohite, Anup Mohite, and Aniket Mohite.
+It is maintained in a private repository and published as a private GitHub
+Package. It is not included in this public Main application, which has its own
+server-side SIE implementation.
+
+- Private source: https://github.com/sham-cyber/SIE
+- Private package, version 0.1.0: https://github.com/users/sham-cyber/packages/npm/package/fail-open-sie-sdk
+- Partnerships and sponsorships: https://asharatnatech.com
+
+**Licensing status:** Commercial licensing, live Stripe checkout, and customer
+package-access setup are pending. The package remains private and is not
+self-service.
+
 ## License
 
 This project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
