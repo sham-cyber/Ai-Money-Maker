@@ -3,9 +3,11 @@ Input: Invoice images/PDFs and pasted text, social messages for review, and mana
 Action: With the owner’s AI switch enabled, Superlinked SIE extracts invoice fields and drafts summaries or suggestions for owner review.
 Proof: A separately approved SIE operator trial returned HTTP 200 with recorded tokens and timing; mock tests remain separate.
 
-# Ai Money Maker
+# Ai-Money-Maker
 
-Ai Money Maker is an AI-assisted business hub for Indian small businesses. It brings finance, marketing, calling, and manager-report workflows into one owner-controlled app. Invoice management is one Finance workflow, not the product’s overall goal.
+Ai-Money-Maker is an AI-assisted business hub for Indian small businesses. It brings finance, marketing, calling, and manager-report workflows into one owner-controlled app. Invoice management is one Finance workflow, not the product’s overall goal.
+
+**Product attribution:** Ai-Money-Maker is the original product conceived and developed by Sham Mohite for AshaRatna Tech. The repository’s Apache License 2.0 and copyright notice in [LICENSE](LICENSE) remain unchanged; this attribution does not alter those terms.
 
 ## Latest Superlinked SIE execution evidence
 
@@ -45,18 +47,20 @@ GST registry result. Main and its dependency graph were not changed.
 - Public app: https://ai-money-maker-100.replit.app/
 - Checked: December 3, 2026.
 - Replit reports a public autoscale deployment with a successful build.
-- A live request to the homepage returned HTTP 200 and the page title `Ai Money Maker`.
+- A live request to the homepage returned HTTP 200 and the page title `Ai-Money-Maker`.
 - Production telemetry for December 1, 21:58 UTC through December 2, 21:58 UTC showed 46 requests, one 4xx, and no 5xx datapoints. Logs recorded brief `/api` health-check 500s during startup, followed by the server listening and successful health-check/application requests.
 - The logs also included Google credentials deprecation and PostgreSQL SSL-mode warnings. These should be reviewed; this check does not establish that every app feature works.
 - Historical FraudGuard probes: earlier development attempts returned HTTP 403, a production-targeted wrapper probe returned HTTP 404 for `/api/v2/events`, and December 3 wrapper attempts returned HTTP 307 before receiver authentication. The recorded development counter at that time was 8/10; this is not a current counter reading. No live SIE model request was made.
 - **December 5 synthetic anomaly update:** three separately approved workspace-backend trials to production `/api/v2/anomalies` returned **503, 503, then 202 (`accepted: true`)**. No AI/provider calls or automatic retries occurred. [All reports and conclusion](docs/fraudguard/2026-12-05/README.md).
-- The receiver agent's committed report confirms FraudGuard was subsequently paused. Keep AI Money Maker's automatic sender gateway **OFF**. Storage, company-dashboard attribution and the published runtime's ordinary SDK path remain unverified. Historical development host/path mismatches above do not describe the accepted one-minute trial.
+- The receiver agent's committed report confirms FraudGuard was subsequently paused. Keep Ai-Money-Maker's automatic sender gateway **OFF**. Storage, company-dashboard attribution and the published runtime's ordinary SDK path remain unverified. Historical development host/path mismatches above do not describe the accepted one-minute trial.
 
 This is a deployment/availability check, not proof of live SIE extraction, WhatsApp delivery, or every workflow. Mock test results are synthetic and must not be presented as live provider activity.
 
 ## Current public-source update
 
-See [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md) for the December 5, 2026 work summary and Bifrost safety status. **The local anomaly window is 60 seconds.** A separately approved manual trial achieved HTTP 202 from the production receiver; it did not exercise the ordinary SDK pipeline or the published AI Money Maker server. [Trial evidence and limitations](docs/fraudguard/2026-12-05/README.md). Normal remote delivery remains disconnected/paused. This documentation publication does not enable sending or deploy either app.
+See [PUBLIC_UPDATE.md](PUBLIC_UPDATE.md) for the December 5, 2026 work summary and Bifrost safety status. **The local anomaly window is 60 seconds.** A separately approved manual trial achieved HTTP 202 from the production receiver; it did not exercise the ordinary SDK pipeline or the published Ai-Money-Maker server. [Trial evidence and limitations](docs/fraudguard/2026-12-05/README.md). Normal remote delivery remains disconnected/paused. This documentation publication does not enable sending or deploy either app.
+
+See [docs/whatsapp.md](docs/whatsapp.md) for the customer inbox setup, safety rules, and live Meta verification checklist.
 
 ## What the app does
 
@@ -176,10 +180,15 @@ request; Boss may add one more.
 Each request stops at 7 seconds with a 10-second
 backup stop, with no automatic retries or fallback model. Each direction is
 capped at 250 words. The result is stored with the authenticated owner and source
-report IDs and retrieved chunk IDs. The page is a local WhatsApp-style review surface; it does not send
-WhatsApp messages, accept incoming messages, place phone calls, or use the
-browser microphone. A request accepted by SIE cannot be recalled; turning AI off
-blocks new requests but does not undo a provider request already received.
+report IDs and retrieved chunk IDs. The BusinessBoss review surface remains
+app-only. A separate signed-in WhatsApp customer inbox stores messages received
+through the verified Meta webhook and allows manual text replies only inside the
+customer-initiated 24-hour window. It blocks replies after STOP and does not send
+automatically. OwnerInbox remains private in-app messaging and is never forwarded
+to WhatsApp. Live messaging stays unavailable until the owner configures Meta
+credentials, the WhatsApp number connection, and webhook verification.
+A request accepted by SIE cannot be recalled; turning AI off blocks new requests
+but does not undo a provider request already received.
 
 The separate **Ask about your business workflow** action first previews local
 keyword matches from those 36 workflow chunks, the signed-in owner's approved
