@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -143,6 +143,18 @@ const activeStatuses = new Set<InvoiceFollowupCall['status']>([
   'awaiting_owner_approval',
   'awaiting_setup',
 ]);
+
+type WhatsAppCustomerCallTask = {
+  id: number;
+  contactId: number;
+  businessPhoneNumberId: string;
+  customerPhone: string;
+  customerName: string | null;
+  scheduledAt: string;
+  status: 'scheduled' | 'completed' | 'cancelled';
+  completedAt: string | null;
+  outcome: string | null;
+};
 
 const callSetupGates = [
   { key: 'metaConfigured', label: 'Meta Calling' },
@@ -459,8 +471,32 @@ function CallRow({
 }
 
 export default function CallSchedulePage() {
-  useLocale();
+  const { locale } = useLocale();
+  const text = (english: string, hindi: string) =>
+    locale === "hi" ? hindi : english;
   const queryClient = useQueryClient();
+  const [whatsAppCallTasks, setWhatsAppCallTasks] = useState<WhatsAppCustomerCallTask[]>([]);
+  const [whatsAppTasksLoading, setWhatsAppTasksLoading] = useState(true);
+  const [whatsAppTasksError, setWhatsAppTasksError] = useState('');
+  const [busyWhatsAppTaskId, setBusyWhatsAppTaskId] = useState<number | null>(null);
+  const loadWhatsAppCallTasks = useCallback(async () => {
+    try {
+      const response = await fetch('/api/whatsapp/customer-inbox/call-tasks', {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error(text('Could not load customer call tasks.', 'ग्राहक कॉल कार्य लोड नहीं हो सके।'));
+      const payload = (await response.json()) as { items: WhatsAppCustomerCallTask[] };
+      setWhatsAppCallTasks(payload.items);
+      setWhatsAppTasksError('');
+    } catch {
+      setWhatsAppTasksError(text('Customer call tasks could not be loaded.', 'ग्राहक कॉल कार्य लोड नहीं हो सके।'));
+    } finally {
+      setWhatsAppTasksLoading(false);
+    }
+  }, [locale]);
+  useEffect(() => {
+    void loadWhatsAppCallTasks();
+  }, [loadWhatsAppCallTasks]);
   const callsQuery = useListInvoiceFollowupCalls({
     query: { queryKey: getListInvoiceFollowupCallsQueryKey() },
   });
@@ -585,6 +621,53 @@ export default function CallSchedulePage() {
     if (ok) setOutcomeCall(null);
   };
 
+  const updateWhatsAppCallTask = async (
+    task: WhatsAppCustomerCallTask,
+    action: 'cancel' | 'complete',
+  ) => {
+    if (
+      action === 'cancel' &&
+      !window.confirm(
+        locale === "hi"
+          ? `${task.customerName || task.customerPhone} का मैन्युअल कॉल कार्य रद्द करें?`
+          : `Cancel the manual call task for ${task.customerName || task.customerPhone}?`,
+      )
+    ) {
+      return;
+    }
+    const outcome =
+      action === 'complete'
+        ? window.prompt(text('Record the call outcome to mark this task complete:', 'कार्य पूरा करने के लिए कॉल का परिणाम लिखें:'))?.trim()
+        : undefined;
+    if (action === 'complete' && !outcome) return;
+    setBusyWhatsAppTaskId(task.id);
+    setMutationError('');
+    setMutationSuccess('');
+    try {
+      const response = await fetch(
+        `/api/whatsapp/customer-inbox/call-tasks/${task.id}/${action}`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          ...(action === 'complete' ? { body: JSON.stringify({ outcome }) } : {}),
+        },
+      );
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(payload.error || text('The customer call task could not be updated.', 'ग्राहक कॉल कार्य अपडेट नहीं हो सका।'));
+      await loadWhatsAppCallTasks();
+      setMutationSuccess(
+        action === 'cancel'
+          ? text('Customer call task cancelled.', 'ग्राहक कॉल कार्य रद्द किया गया।')
+          : text('Customer call outcome saved.', 'ग्राहक कॉल का परिणाम सहेजा गया।'),
+      );
+    } catch (error) {
+      setMutationError(error instanceof Error ? error.message : text('The customer call task could not be updated.', 'ग्राहक कॉल कार्य अपडेट नहीं हो सका।'));
+    } finally {
+      setBusyWhatsAppTaskId(null);
+    }
+  };
+
   const isLoading = callsQuery.isLoading || invoicesQuery.isLoading || readinessQuery.isLoading;
   const isFailed = callsQuery.isError || invoicesQuery.isError || readinessQuery.isError;
   const ready = readinessQuery.data;
@@ -684,6 +767,65 @@ export default function CallSchedulePage() {
                   onOutcome={setOutcomeCall}
                 />
               ))}</div>
+            )}
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]" data-testid="section-whatsapp-customer-call-tasks">
+            <div className="border-b border-[#ece8de] px-4 py-4 sm:px-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-base font-bold text-[#294a40]">{text('WhatsApp customer call tasks', 'WhatsApp ग्राहक कॉल कार्य')}</h2>
+                <span className="rounded-full bg-[#f0eee5] px-2 py-0.5 font-mono-ui text-[10px] text-[#718077]">{whatsAppCallTasks.length}</span>
+              </div>
+              <p className="mt-1 text-xs text-[#849087]">{text('These tasks came from the customer inbox. Calls open your device dialer only when you choose.', 'ये कार्य ग्राहक इनबॉक्स से आए हैं। कॉल तभी शुरू होगा जब आप डायलर खोलेंगे।')}</p>
+            </div>
+            {whatsAppTasksLoading ? (
+              <p className="px-5 py-8 text-center text-xs text-[#849087]">{text('Loading customer call tasks…', 'ग्राहक कॉल कार्य लोड हो रहे हैं…')}</p>
+            ) : whatsAppTasksError ? (
+              <div className="flex items-center justify-between gap-3 px-5 py-6 text-xs text-[#a04c3b]">
+                <span>{whatsAppTasksError}</span>
+                <Button variant="outline" onClick={() => void loadWhatsAppCallTasks()} className="h-8 rounded-lg text-[10px]">{text('Retry', 'फिर कोशिश करें')}</Button>
+              </div>
+            ) : !whatsAppCallTasks.length ? (
+              <p className="px-5 py-8 text-center text-xs text-[#849087]">{text('No customer call tasks scheduled.', 'कोई ग्राहक कॉल कार्य तय नहीं है।')}</p>
+            ) : (
+              <div className="divide-y divide-[#eeeadf]">
+                {whatsAppCallTasks.map((task) => (
+                  <article key={task.id} data-testid={`card-whatsapp-call-task-${task.id}`} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-bold text-[#294a40]">{task.customerName || `+${task.customerPhone}`}</h3>
+                        <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${task.status === 'scheduled' ? 'bg-[#e4efe5] text-[#3d7059]' : task.status === 'completed' ? 'bg-[#dcebe8] text-[#286252]' : 'bg-[#ebe9df] text-[#65736a]'}`}>
+                          {task.status === 'scheduled' ? text('Scheduled', 'तय') : task.status === 'completed' ? text('Completed', 'पूरा हुआ') : text('Cancelled', 'रद्द')}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-mono-ui text-[11px] text-[#61766b]">+{task.customerPhone}</p>
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#64786e]"><Clock3 size={13} />{dateTime(task.scheduledAt)}</p>
+                      {task.outcome && <p className="mt-2 rounded-lg bg-[#edf2e9] px-3 py-2 text-xs leading-5 text-[#506d5e]">{task.outcome}</p>}
+                    </div>
+                    {task.status === 'scheduled' && (
+                      <div className="flex flex-wrap gap-2">
+                        <a href={phoneHref(task.customerPhone)} className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#286252] px-3 text-xs font-bold text-[#fbf7ec]"><Phone size={14} />{text('Call contact', 'संपर्क को कॉल करें')}</a>
+                        <Button
+                          variant="outline"
+                          disabled={busyWhatsAppTaskId === task.id}
+                          onClick={() => void updateWhatsAppCallTask(task, 'complete')}
+                          className="h-9 rounded-xl text-xs"
+                        >
+                          <CheckCircle2 size={14} />{text('Mark complete', 'पूरा चिह्नित करें')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={busyWhatsAppTaskId === task.id}
+                          onClick={() => void updateWhatsAppCallTask(task, 'cancel')}
+                          className="h-9 rounded-xl text-xs"
+                        >
+                          <X size={13} />{text('Cancel', 'रद्द करें')}
+                        </Button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
             )}
           </section>
 

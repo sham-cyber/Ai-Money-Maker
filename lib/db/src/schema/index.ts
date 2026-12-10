@@ -42,3 +42,6 @@ export * from "./fraudguard-sender-state";
 export * from "./fraudguard-sender-delivery-log";
 export * from "./fraudguard-anomaly-windows";
 export * from "./owner-inbox";
+export * from "./whatsapp-customer-contacts";
+export * from "./whatsapp-customer-call-tasks";
+export * from "./whatsapp-customer-messages";

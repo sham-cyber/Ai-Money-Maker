@@ -35,6 +35,7 @@ function createScheduler(
   initialStatus: FakeStatus = "scheduled",
   send: (row: WelcomeMessageDispatchRow) => Promise<string> = async () =>
     "provider-message-id",
+  optedOut = false,
 ) {
   const message: FakeMessage = {
     id: 41,
@@ -68,6 +69,7 @@ function createScheduler(
       ];
     },
     readConfig: async () => ({ config: testConfig }),
+    isOptedOut: async () => optedOut,
     send: async (row) => {
       sendCount += 1;
       return send(row);
@@ -117,6 +119,16 @@ test("a cancelled welcome is not claimed or sent", async () => {
   await dispatchDueWelcomeMessages(scheduler.dependencies, dispatchTime);
 
   assert.equal(scheduler.message.status, "cancelled");
+  assert.equal(scheduler.sendCount, 0);
+});
+
+test("a STOP opt-out blocks a scheduled template before provider send", async () => {
+  const scheduler = createScheduler("scheduled", undefined, true);
+
+  await dispatchDueWelcomeMessages(scheduler.dependencies, dispatchTime);
+
+  assert.equal(scheduler.message.status, "failed");
+  assert.match(scheduler.message.lastError ?? "", /opted out/);
   assert.equal(scheduler.sendCount, 0);
 });
 

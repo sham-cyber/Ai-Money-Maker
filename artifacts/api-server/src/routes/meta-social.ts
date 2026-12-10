@@ -187,6 +187,10 @@ router.get(
             error instanceof MetaSocialIntegrationError
               ? error.kind
               : "unexpected",
+          ...(error instanceof MetaSocialIntegrationError &&
+          error.metaApiFailure
+            ? { metaApiFailure: error.metaApiFailure }
+            : {}),
         },
         "Meta account authorization did not finish",
       );

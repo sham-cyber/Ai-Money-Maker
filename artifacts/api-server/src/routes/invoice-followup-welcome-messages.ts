@@ -10,7 +10,10 @@ import {
   ListInvoiceFollowupWelcomeMessagesResponse,
 } from "@workspace/api-zod";
 import { db, invoiceFollowupWelcomeMessages } from "@workspace/db";
-import { getWhatsAppWelcomeMessageReadiness } from "../services/invoice-followup-welcome-messages";
+import {
+  getWhatsAppWelcomeMessageReadiness,
+  isWelcomeRecipientOptedOut,
+} from "../services/invoice-followup-welcome-messages";
 import { normalizeWhatsAppPhoneNumber } from "../services/invoice-followup-reminders";
 
 const router = Router();
@@ -108,6 +111,12 @@ router.post(
     }
 
     const ownerId = ownerIdFrom(res);
+    if (await isWelcomeRecipientOptedOut(ownerId, recipientPhone)) {
+      res.status(409).json({
+        error: "This recipient opted out. Do not schedule another WhatsApp message.",
+      });
+      return;
+    }
     const readiness = await getWhatsAppWelcomeMessageReadiness(ownerId);
     const [created] = await db
       .insert(invoiceFollowupWelcomeMessages)

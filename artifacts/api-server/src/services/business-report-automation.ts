@@ -34,6 +34,7 @@ import {
   assessBusinessManagerReply,
 } from "./business-report-sie";
 import { SIEMessageLimitError } from "./sie-ai-guardrails";
+import { getMetaApiFailure } from "./meta-api-errors";
 
 const POLL_MS = 10_000;
 const CLAIM_LIMIT = 10;
@@ -172,7 +173,12 @@ async function sendTemplate(
       signal: AbortSignal.timeout(15_000),
     },
   );
-  if (!response.ok) {
+  const metaApiFailure = await getMetaApiFailure(response);
+  if (metaApiFailure) {
+    logger.warn(
+      { operation: "business_manager_template", metaApiFailure },
+      "WhatsApp Graph API request failed",
+    );
     throw new Error("WhatsApp did not accept the approved manager template.");
   }
   const result = (await response.json()) as {

@@ -43,9 +43,6 @@ import {
   ScheduleInvoiceFollowupReminderBody,
   ScheduleInvoiceFollowupReminderParams,
   ScheduleInvoiceFollowupReminderResponse,
-  SimulateInvoiceFollowupWhatsAppStatusBody,
-  SimulateInvoiceFollowupWhatsAppStatusParams,
-  SimulateInvoiceFollowupWhatsAppStatusResponse,
   UpdateInvoiceFollowupInvoiceBody,
   UpdateInvoiceFollowupInvoiceParams,
   UpdateInvoiceFollowupInvoiceResponse,
@@ -714,84 +711,6 @@ router.post(
       return;
     }
     res.json(ScheduleInvoiceFollowupReminderResponse.parse(updated));
-  },
-);
-
-router.post(
-  "/invoice-followup/invoices/:invoiceId/simulate-whatsapp-status",
-  async (req, res): Promise<void> => {
-    if (process.env.NODE_ENV !== "development") {
-      res.status(404).json({ error: "Not found." });
-      return;
-    }
-    const params = parseInput(
-      SimulateInvoiceFollowupWhatsAppStatusParams,
-      req.params,
-      res,
-    );
-    const input = parseInput(SimulateInvoiceFollowupWhatsAppStatusBody, req.body, res);
-    if (!params || !input) {
-      return;
-    }
-
-    const invoice = await findInvoice(ownerIdFrom(res), params.invoiceId);
-    if (!invoice) {
-      res.status(404).json({ error: "Invoice not found." });
-      return;
-    }
-    if (invoice.status !== "approved" || !invoice.whatsappOptIn) {
-      res.status(409).json({
-        error: "Approve the invoice and record WhatsApp opt-in before simulating a receipt.",
-      });
-      return;
-    }
-    if (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== "unknown") {
-      res.status(409).json({
-        error: "A real WhatsApp status already exists; mock status cannot replace it.",
-      });
-      return;
-    }
-
-    const ranks = { unknown: 0, sent: 1, failed: 2, delivered: 3, read: 4 } as const;
-    if (ranks[input.status] < ranks[invoice.reminderDeliveryStatus]) {
-      res.status(409).json({ error: "Mock delivery status cannot move backwards." });
-      return;
-    }
-    if (ranks[input.status] === ranks[invoice.reminderDeliveryStatus]) {
-      res.json(SimulateInvoiceFollowupWhatsAppStatusResponse.parse(invoice));
-      return;
-    }
-
-    const now = new Date();
-    const [updated] = await db
-      .update(invoiceFollowupInvoices)
-      .set({
-        reminderDeliveryStatus: input.status,
-        reminderDeliveryMock: true,
-        reminderDeliveredAt:
-          input.status === "delivered" || input.status === "read"
-            ? invoice.reminderDeliveredAt ?? now
-            : invoice.reminderDeliveredAt,
-        reminderReadAt: input.status === "read" ? now : invoice.reminderReadAt,
-        reminderLastError:
-          input.status === "failed"
-            ? "Mock status: WhatsApp reported that this reminder could not be delivered."
-            : null,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(invoiceFollowupInvoices.ownerId, ownerIdFrom(res)),
-          eq(invoiceFollowupInvoices.id, params.invoiceId),
-        ),
-      )
-      .returning();
-
-    if (!updated) {
-      res.status(404).json({ error: "Invoice not found." });
-      return;
-    }
-    res.json(SimulateInvoiceFollowupWhatsAppStatusResponse.parse(updated));
   },
 );
 

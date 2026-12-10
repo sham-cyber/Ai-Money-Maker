@@ -13,6 +13,7 @@ import businessVoiceRouter from "./business-voice";
 import businessProductsRouter from "./business-products";
 import ownerApiSettingsRouter from "./owner-api-settings";
 import ownerInboxRouter from "./owner-inbox";
+import whatsappCustomerInboxRouter from "./whatsapp-customer-inbox";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(businessProductsRouter);
 router.use(businessVoiceRouter);
 router.use(ownerApiSettingsRouter);
 router.use(ownerInboxRouter);
+router.use(whatsappCustomerInboxRouter);
 
 export default router;

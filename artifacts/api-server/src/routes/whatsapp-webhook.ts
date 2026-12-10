@@ -11,6 +11,8 @@ import {
   invoiceFollowupWhatsappWebhookEvents,
   metaSocialConnections,
   socialInquiries,
+  whatsappCustomerContacts,
+  whatsappCustomerMessages,
 } from "@workspace/db";
 import { normalizeWhatsAppPhoneNumber } from "../services/invoice-followup-reminders";
 import { isWhatsAppMarketingStopMessage } from "../services/invoice-whatsapp-marketing-consent";
@@ -29,7 +31,10 @@ import {
 } from "../services/invoice-followup-settings";
 import { prepareInboundSIEMessage } from "../services/sie-ai-guardrails";
 import { getOwnerCredential } from "../services/owner-api-vault";
-import { processWhatsAppStatusPayload } from "../services/invoice-followup-webhooks";
+import {
+  processWhatsAppCustomerInboxStatusPayload,
+  processWhatsAppStatusPayload,
+} from "../services/invoice-followup-webhooks";
 import { handleBusinessManagerWhatsAppMessage } from "../services/business-report-automation";
 import {
   isMetaWebhookSignatureValid,
@@ -42,6 +47,7 @@ import {
   getMetaAppSecret,
   getMetaWebhookVerifyToken,
 } from "../services/meta-social-integration";
+import { getMetaApiFailure } from "../services/meta-api-errors";
 
 const router = Router();
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
@@ -144,7 +150,12 @@ async function downloadWhatsAppMedia(
       signal: AbortSignal.timeout(15_000),
     },
   );
-  if (!metadataResponse.ok) {
+  const metadataFailure = await getMetaApiFailure(metadataResponse);
+  if (metadataFailure) {
+    logger.warn(
+      { operation: "whatsapp_media_metadata", metaApiFailure: metadataFailure },
+      "WhatsApp Graph API media lookup failed",
+    );
     throw new Error("WhatsApp media metadata could not be retrieved.");
   }
   const metadata = (await metadataResponse.json()) as {
@@ -170,7 +181,12 @@ async function downloadWhatsAppMedia(
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(30_000),
   });
-  if (!mediaResponse.ok) {
+  const mediaFailure = await getMetaApiFailure(mediaResponse);
+  if (mediaFailure) {
+    logger.warn(
+      { operation: "whatsapp_media_download", metaApiFailure: mediaFailure },
+      "WhatsApp media download failed",
+    );
     throw new Error("WhatsApp invoice media could not be downloaded.");
   }
   const declaredLength = Number(mediaResponse.headers.get("content-length"));
@@ -527,6 +543,68 @@ async function captureMetaSocialMessages(payload: unknown): Promise<number> {
     if (externalEventId.length > 200) {
       continue;
     }
+    let capturedMessage = false;
+    if (message.channel === "whatsapp" && message.senderPhone) {
+      const customerPhone = normalizeWhatsAppPhoneNumber(message.senderPhone);
+      if (customerPhone) {
+        const customerName =
+          message.senderLabel
+            ?.replace(/[\u0000-\u001f\u007f]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 80) || null;
+        const now = new Date();
+        await db
+          .insert(whatsappCustomerContacts)
+          .values({
+            ownerId: connection.ownerId,
+            businessPhoneNumberId: message.providerAccountId,
+            customerPhone,
+            customerName,
+            archivedAt: null,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [
+              whatsappCustomerContacts.ownerId,
+              whatsappCustomerContacts.businessPhoneNumberId,
+              whatsappCustomerContacts.customerPhone,
+            ],
+            set: {
+              ...(customerName ? { customerName } : {}),
+              archivedAt: null,
+              updatedAt: now,
+            },
+          });
+        if (isWhatsAppMarketingStopMessage(message.messageText)) {
+          await db
+            .insert(invoiceFollowupWhatsappMarketingOptOuts)
+            .values({
+              businessPhoneNumberId: message.providerAccountId,
+              customerPhone,
+              source: "inbound_whatsapp_stop",
+              sourceMessageId: message.eventId,
+            })
+            .onConflictDoNothing();
+        }
+        const [storedMessage] = await db
+          .insert(whatsappCustomerMessages)
+          .values({
+            ownerId: connection.ownerId,
+            businessPhoneNumberId: message.providerAccountId,
+            customerPhone,
+            customerName,
+            direction: "inbound",
+            body: message.messageText.slice(0, 12_000),
+            providerMessageId: message.eventId,
+            status: "received",
+            statusAt: new Date(),
+          })
+          .onConflictDoNothing()
+          .returning({ id: whatsappCustomerMessages.id });
+        capturedMessage = Boolean(storedMessage);
+      }
+    }
     const [created] = await db
       .insert(socialInquiries)
       .values({
@@ -539,7 +617,7 @@ async function captureMetaSocialMessages(payload: unknown): Promise<number> {
       })
       .onConflictDoNothing()
       .returning({ id: socialInquiries.id });
-    if (created) {
+    if (created || capturedMessage) {
       captured += 1;
     }
   }
@@ -643,6 +721,8 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     const statusEventsProcessed = expectedPhoneNumberId
       ? await processWhatsAppStatusPayload(payload, expectedPhoneNumberId)
       : 0;
+    const customerInboxStatusEventsProcessed =
+      await processWhatsAppCustomerInboxStatusPayload(payload);
     const socialMessagesProcessed = await captureMetaSocialMessages(payload);
     let messagesProcessed = 0;
     for (const message of messages) {
@@ -656,7 +736,10 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     const result = ReceiveWhatsAppWebhookResponse.parse({
       ok: true,
       processed:
-        statusEventsProcessed + socialMessagesProcessed + messagesProcessed,
+        statusEventsProcessed +
+        customerInboxStatusEventsProcessed +
+        socialMessagesProcessed +
+        messagesProcessed,
     });
     req.log.info({ processed: result.processed }, "WhatsApp webhook accepted");
     res.json(result);

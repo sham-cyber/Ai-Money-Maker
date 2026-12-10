@@ -1,4 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
+import {
+  safeMetaApiFailure,
+  type SafeMetaApiFailure,
+} from "./meta-api-errors";
 
 const CALLBACK_PATH = "/api/integrations/meta/callback";
 const DEFAULT_GRAPH_API_VERSION = "v23.0";
@@ -21,7 +25,10 @@ export type MetaSocialAsset = {
 };
 
 export class MetaSocialIntegrationError extends Error {
-  constructor(readonly kind: "not_configured" | "provider_error" | "no_assets") {
+  constructor(
+    readonly kind: "not_configured" | "provider_error" | "no_assets",
+    readonly metaApiFailure?: SafeMetaApiFailure,
+  ) {
     super(kind);
     this.name = "MetaSocialIntegrationError";
   }
@@ -125,7 +132,10 @@ async function graphGet<T>(
     | (T & { error?: unknown })
     | null;
   if (!response.ok || !result || result.error) {
-    throw new MetaSocialIntegrationError("provider_error");
+    throw new MetaSocialIntegrationError(
+      "provider_error",
+      safeMetaApiFailure(response.status, result),
+    );
   }
   return result;
 }
@@ -152,7 +162,10 @@ async function graphPost(
     | { success?: unknown; error?: unknown }
     | null;
   if (!response.ok || result?.error || result?.success === false) {
-    throw new MetaSocialIntegrationError("provider_error");
+    throw new MetaSocialIntegrationError(
+      "provider_error",
+      safeMetaApiFailure(response.status, result),
+    );
   }
 }
 
@@ -197,7 +210,10 @@ async function exchangeAuthorizationCode(
     typeof result.access_token !== "string" ||
     result.error
   ) {
-    throw new MetaSocialIntegrationError("provider_error");
+    throw new MetaSocialIntegrationError(
+      "provider_error",
+      safeMetaApiFailure(response.status, result),
+    );
   }
   return result.access_token;
 }

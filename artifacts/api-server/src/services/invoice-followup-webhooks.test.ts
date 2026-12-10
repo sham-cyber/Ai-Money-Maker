@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getWelcomeStatusUpdate } from "./invoice-followup-webhooks";
+import {
+  extractWhatsAppCustomerInboxStatusEvents,
+  getWelcomeStatusUpdate,
+} from "./invoice-followup-webhooks";
 
 const deliveredAt = new Date("2026-12-01T09:01:00.000Z");
 const readAt = new Date("2026-12-01T09:02:00.000Z");
@@ -78,4 +81,35 @@ test("welcome callbacks cannot update records that have not been accepted", () =
     ),
     null,
   );
+});
+
+test("customer inbox status extraction matches business number and validates event data", () => {
+  const events = extractWhatsAppCustomerInboxStatusEvents({
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        changes: [
+          {
+            field: "messages",
+            value: {
+              metadata: { phone_number_id: "123456789012345" },
+              statuses: [
+                { id: "wamid.outbound", status: "delivered", timestamp: "1796624460" },
+                { id: "invalid", status: "queued", timestamp: "1796624460" },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.deepEqual(events, [
+    {
+      businessPhoneNumberId: "123456789012345",
+      messageId: "wamid.outbound",
+      status: "delivered",
+      timestamp: new Date(1_796_624_460_000),
+    },
+  ]);
 });

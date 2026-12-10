@@ -36,6 +36,7 @@ test("extracts WhatsApp text and notes inbound messages without captions", () =>
       businessAccountId: "waba-1",
       eventId: "wamid.1",
       senderLabel: "Ari",
+      senderPhone: "15551234567",
       messageText: "Can you send a quote?",
     },
     {
@@ -44,6 +45,7 @@ test("extracts WhatsApp text and notes inbound messages without captions", () =>
       businessAccountId: "waba-1",
       eventId: "wamid.2",
       senderLabel: "Ari",
+      senderPhone: "15550001111",
       messageText: "Received a WhatsApp audio message without text or a caption.",
     },
   ]);
@@ -102,6 +104,7 @@ test("extracts Instagram messages and comments but skips echoes and own comments
       providerAccountId: "ig-account",
       eventId: "mid.1",
       senderLabel: "Instagram customer",
+      senderPhone: null,
       messageText: "Hello",
     },
     {
@@ -109,6 +112,7 @@ test("extracts Instagram messages and comments but skips echoes and own comments
       providerAccountId: "ig-account",
       eventId: "mid.attachment",
       senderLabel: "Instagram customer",
+      senderPhone: null,
       messageText:
         "Received an Instagram message with an attachment or unsupported content.",
     },
@@ -117,6 +121,7 @@ test("extracts Instagram messages and comments but skips echoes and own comments
       providerAccountId: "ig-account",
       eventId: "comment.1",
       senderLabel: "@ari",
+      senderPhone: null,
       messageText: "How much is this?",
     },
   ]);

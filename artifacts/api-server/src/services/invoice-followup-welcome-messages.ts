@@ -1,12 +1,15 @@
 import { and, asc, eq, lte, gt } from "drizzle-orm";
 import {
   db,
+  invoiceFollowupWhatsappMarketingOptOuts,
   invoiceFollowupWelcomeMessages,
   type InvoiceFollowupWelcomeMessage,
 } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { normalizeWhatsAppPhoneNumber } from "./invoice-followup-reminders";
 import { getOwnerCredential } from "./owner-api-vault";
+import { getMetaApiFailure } from "./meta-api-errors";
+import { parseOwnerWhatsAppCredentials } from "./whatsapp-customer-inbox";
 
 const WELCOME_POLL_MS = 10_000;
 const WELCOME_BATCH_SIZE = 10;
@@ -30,6 +33,10 @@ export type WelcomeMessageSchedulerDependencies = {
   readConfig: (ownerId: string) => Promise<{
     config: WelcomeWhatsAppConfig | null;
   }>;
+  isOptedOut: (
+    row: WelcomeMessageDispatchRow,
+    config: WelcomeWhatsAppConfig,
+  ) => Promise<boolean>;
   send: (
     row: WelcomeMessageDispatchRow,
     config: WelcomeWhatsAppConfig,
@@ -119,6 +126,38 @@ export async function getWhatsAppWelcomeMessageReadiness(ownerId: string) {
   return { ready: config !== null, missing, message };
 }
 
+async function isPhoneNumberOptedOut(
+  businessPhoneNumberId: string,
+  recipientPhone: string,
+): Promise<boolean> {
+  const phone = normalizeWhatsAppPhoneNumber(recipientPhone);
+  if (!phone) return false;
+  const [optOut] = await db
+    .select({ id: invoiceFollowupWhatsappMarketingOptOuts.id })
+    .from(invoiceFollowupWhatsappMarketingOptOuts)
+    .where(
+      and(
+        eq(
+          invoiceFollowupWhatsappMarketingOptOuts.businessPhoneNumberId,
+          businessPhoneNumberId,
+        ),
+        eq(invoiceFollowupWhatsappMarketingOptOuts.customerPhone, phone),
+      ),
+    )
+    .limit(1);
+  return Boolean(optOut);
+}
+
+export async function isWelcomeRecipientOptedOut(
+  ownerId: string,
+  recipientPhone: string,
+): Promise<boolean> {
+  const saved = await getOwnerCredential(ownerId, "whatsapp");
+  const credentials = parseOwnerWhatsAppCredentials(saved);
+  if (!credentials) return false;
+  return isPhoneNumberOptedOut(credentials.phoneNumberId, recipientPhone);
+}
+
 async function sendWelcomeTemplate(
   row: WelcomeMessageDispatchRow,
   config: WelcomeWhatsAppConfig,
@@ -156,7 +195,12 @@ async function sendWelcomeTemplate(
     },
   );
 
-  if (!response.ok) {
+  const metaApiFailure = await getMetaApiFailure(response);
+  if (metaApiFailure) {
+    logger.warn(
+      { operation: "welcome_template", metaApiFailure },
+      "WhatsApp Graph API request failed",
+    );
     throw new Error("WhatsApp rejected the scheduled welcome message.");
   }
 
@@ -233,6 +277,8 @@ const productionSchedulerDependencies: WelcomeMessageSchedulerDependencies = {
     const { config } = await readWelcomeConfig(ownerId);
     return { config };
   },
+  isOptedOut: (row, config) =>
+    isPhoneNumberOptedOut(config.phoneNumberId, row.recipientPhone),
   send: sendWelcomeTemplate,
   markNoSend: async (id, reason, now) => {
     await db
@@ -303,6 +349,24 @@ export async function dispatchDueWelcomeMessages(
       await dependencies.markNoSend(
         row.id,
         "WhatsApp credentials or an approved template were missing at the scheduled time. No message was sent.",
+        new Date(),
+      );
+      continue;
+    }
+
+    try {
+      if (await dependencies.isOptedOut(row, config)) {
+        await dependencies.markNoSend(
+          row.id,
+          "The recipient opted out. No WhatsApp message was sent.",
+          new Date(),
+        );
+        continue;
+      }
+    } catch {
+      await dependencies.markNoSend(
+        row.id,
+        "The recipient’s opt-out status could not be checked. No message was sent.",
         new Date(),
       );
       continue;

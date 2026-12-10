@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   db,
   invoiceFollowupInvoices,
   invoiceFollowupWelcomeMessages,
+  whatsappCustomerMessages,
 } from "@workspace/db";
 
 type WhatsAppDeliveryStatus = "sent" | "delivered" | "read" | "failed";
@@ -11,6 +12,10 @@ type StatusEvent = {
   messageId: string;
   status: WhatsAppDeliveryStatus;
   timestamp: Date;
+};
+
+type CustomerStatusEvent = StatusEvent & {
+  businessPhoneNumberId: string;
 };
 
 type WelcomeDeliveryStatus = Extract<
@@ -88,6 +93,43 @@ function extractStatusEvents(
         if (event) {
           events.push(event);
         }
+      }
+    }
+  }
+  return events;
+}
+
+export function extractWhatsAppCustomerInboxStatusEvents(
+  payload: unknown,
+): CustomerStatusEvent[] {
+  if (!isRecord(payload) || payload.object !== "whatsapp_business_account") {
+    return [];
+  }
+  const events: CustomerStatusEvent[] = [];
+  if (!Array.isArray(payload.entry)) return events;
+
+  for (const entry of payload.entry) {
+    if (!isRecord(entry) || !Array.isArray(entry.changes)) continue;
+    for (const change of entry.changes) {
+      if (
+        !isRecord(change) ||
+        change.field !== "messages" ||
+        !isRecord(change.value) ||
+        !isRecord(change.value.metadata) ||
+        !Array.isArray(change.value.statuses)
+      ) {
+        continue;
+      }
+      const businessPhoneNumberId = change.value.metadata.phone_number_id;
+      if (
+        typeof businessPhoneNumberId !== "string" ||
+        !/^\d{6,30}$/.test(businessPhoneNumberId)
+      ) {
+        continue;
+      }
+      for (const candidate of change.value.statuses) {
+        const event = parseStatusEvent(candidate);
+        if (event) events.push({ ...event, businessPhoneNumberId });
       }
     }
   }
@@ -229,5 +271,52 @@ export async function processWhatsAppStatusPayload(
     }
   }
 
+  return processed;
+}
+
+export async function processWhatsAppCustomerInboxStatusPayload(
+  payload: unknown,
+): Promise<number> {
+  let processed = 0;
+  for (const event of extractWhatsAppCustomerInboxStatusEvents(payload)) {
+    const [message] = await db
+      .select({
+        id: whatsappCustomerMessages.id,
+        status: whatsappCustomerMessages.status,
+      })
+      .from(whatsappCustomerMessages)
+      .where(
+        and(
+          eq(
+            whatsappCustomerMessages.businessPhoneNumberId,
+            event.businessPhoneNumberId,
+          ),
+          eq(whatsappCustomerMessages.providerMessageId, event.messageId),
+        ),
+      )
+      .limit(1);
+    if (!message) {
+      continue;
+    }
+    const currentRank =
+      message.status === "sent" ||
+      message.status === "delivered" ||
+      message.status === "read" ||
+      message.status === "failed"
+        ? statusRank[message.status]
+        : 0;
+    if (statusRank[event.status] <= currentRank) continue;
+    await db
+      .update(whatsappCustomerMessages)
+      .set({
+        status: event.status,
+        statusAt: event.timestamp,
+        updatedAt: new Date(),
+      })
+      .where(
+        eq(whatsappCustomerMessages.id, message.id),
+      );
+    processed += 1;
+  }
   return processed;
 }

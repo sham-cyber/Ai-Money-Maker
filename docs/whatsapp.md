@@ -4,13 +4,11 @@
 
 ## Status
 
-The WhatsApp customer inbox, webhook handling, owner-scoped storage, manual replies, contact management, manual call tasks, and scheduled approved-template messages are implemented in the current workspace source.
+The public Main source now includes the WhatsApp customer inbox, webhook handling, owner-scoped storage, manual replies, contact management, manual call tasks, and scheduled approved-template messages.
 
 The code has passed the workspace TypeScript checks, 144 API tests, and frontend production build. These checks do not prove a live Meta connection. No real WhatsApp message or call was sent during these checks.
 
-This first public commit is intentionally documentation and branding only; it excludes the WhatsApp runtime code and database schema. It is not a live or deployable WhatsApp integration. The full feature needs a later public commit that includes both the runtime code and its database schema.
-
-Live Meta verification also requires the owner's WhatsApp credentials, Meta webhook configuration, and a signed inbound-message test. The current development database has the new contact and call-task tables; production database changes have not been applied.
+The public source includes the runtime and database schema, but Meta has not been connected or live-tested. The development database has the new contact and call-task tables; production database changes have not been applied.
 
 ## Message and call behavior
 

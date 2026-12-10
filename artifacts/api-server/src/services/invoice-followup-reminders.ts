@@ -2,6 +2,7 @@ import { and, asc, eq, isNotNull, lte } from "drizzle-orm";
 import { db, invoiceFollowupInvoices } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { getOwnerCredential } from "./owner-api-vault";
+import { getMetaApiFailure } from "./meta-api-errors";
 
 const REMINDER_POLL_MS = 45_000;
 const REMINDER_BATCH_SIZE = 10;
@@ -206,7 +207,12 @@ async function sendTemplateReminder(
     },
   );
 
-  if (!response.ok) {
+  const metaApiFailure = await getMetaApiFailure(response);
+  if (metaApiFailure) {
+    logger.warn(
+      { operation: "invoice_reminder_template", metaApiFailure },
+      "WhatsApp Graph API request failed",
+    );
     throw new Error("WhatsApp rejected the scheduled reminder.");
   }
 

@@ -25,7 +25,6 @@ import {
   useListInvoiceFollowupInvoices,
   useMarkInvoiceFollowupPaid,
   useScheduleInvoiceFollowupReminder,
-  useSimulateInvoiceFollowupWhatsAppStatus,
   useUpdateInvoiceFollowupInvoice,
   useUpdateInvoiceFollowupSIESetting,
   useListSocialInquiries,
@@ -101,6 +100,7 @@ import CompanionPage from '@/pages/CompanionPage';
 import BusinessPage from '@/pages/BusinessPage';
 import BusinessBossPage from '@/pages/BusinessBossPage';
 import { OwnerApiSettingsPage } from '@/pages/OwnerApiSettingsPage';
+import { WhatsAppCustomerInboxPage } from '@/pages/WhatsAppCustomerInboxPage';
 import { LanguageSelector, LocaleProvider, localeTag, translate, translateTemplate, useLocale } from '@/lib/locale';
 
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
@@ -145,14 +145,24 @@ const dateLabel = (value?: string | null) => value ? new Intl.DateTimeFormat(loc
 const shortDate = (value?: string | null) => value ? new Intl.DateTimeFormat(localeTag(), { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value)) : '—';
 const dateTimeLabel = (value?: string | null) => value ? `${new Intl.DateTimeFormat(localeTag(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value))} IST` : 'Not set';
 const statusLabel = (status: string) => ({ draft: 'Draft', approved: 'Approved', reported_paid: 'Owner reported paid', cancelled: 'Cancelled' }[status] || status.replaceAll('_', ' '));
-const reminderDeliveryLabel = (status: string, mock: boolean, reminderStatus: string) => {
+const reminderDeliveryLabel = (
+  status: string,
+  mockOrReminderStatus: boolean | string,
+  maybeReminderStatus?: string,
+) => {
+  const isHistoricalSimulation = typeof mockOrReminderStatus === "boolean" && mockOrReminderStatus;
+  if (isHistoricalSimulation) return "";
+  const reminderStatus =
+    typeof mockOrReminderStatus === "string"
+      ? mockOrReminderStatus
+      : maybeReminderStatus ?? "";
   const label = ({
     sent: 'Sent · waiting for WhatsApp',
     delivered: 'Delivered',
     read: 'Read · blue ticks',
     failed: 'Delivery failed',
   } as Record<string, string>)[status] || (reminderStatus === 'sent' ? 'Sent · waiting for status' : '');
-  return label ? `${mock ? 'Demo · ' : ''}${label}` : '';
+  return label;
 };
 async function fileToBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -309,6 +319,7 @@ function AppShell({ children, active }: { children: ReactNode; active: string })
     { href: '/invoices', label: 'Invoices', icon: FileText },
     { href: '/calls', label: 'Call schedule', icon: Phone },
     { href: '/welcome-messages', label: 'Welcome messages', icon: MessageCircle },
+    { href: '/whatsapp-inbox', label: 'WhatsApp inbox', icon: MessageCircle },
     { href: '/social-inquiries', label: 'Social inquiries', icon: MessageSquareText },
     { href: '/companion', label: 'AI Companion', icon: Sparkles },
     { href: '/owner/api-settings', label: 'API & keys', icon: ShieldCheck },
@@ -364,7 +375,8 @@ function InvoiceRows({ invoices, compact = false }: { invoices?: Invoice[]; comp
 }
 
 function Dashboard() {
-  useLocale();
+  const { locale } = useLocale();
+  const [showWhatsAppInbox, setShowWhatsAppInbox] = useState(false);
   const { user } = useUser();
   const client = useQueryClient();
   const aiSettingKey = [...getGetInvoiceFollowupSIESettingQueryKey(), user?.id ?? 'signed-out'];
@@ -412,6 +424,32 @@ function Dashboard() {
   };
   return <>
   <AppShell active="/dashboard"><div className="page-enter">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-[#78857c]">
+        {locale === 'hi' ? 'अपना कार्यक्षेत्र चुनें' : 'Choose your workspace view'}
+      </p>
+      <div role="tablist" aria-label={locale === 'hi' ? 'डैशबोर्ड दृश्य' : 'Dashboard view'} className="inline-flex rounded-xl border border-[#d8d2c4] bg-[#fbfaf5] p-1">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!showWhatsAppInbox}
+          onClick={() => setShowWhatsAppInbox(false)}
+          className={`rounded-lg px-3 py-2 text-xs font-bold ${!showWhatsAppInbox ? 'bg-[#286252] text-white' : 'text-[#557268]'}`}
+        >
+          {locale === 'hi' ? 'ओवरव्यू' : 'Overview'}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={showWhatsAppInbox}
+          onClick={() => setShowWhatsAppInbox(true)}
+          className={`rounded-lg px-3 py-2 text-xs font-bold ${showWhatsAppInbox ? 'bg-[#286252] text-white' : 'text-[#557268]'}`}
+        >
+          {locale === 'hi' ? 'WhatsApp ग्राहक' : 'WhatsApp customers'}
+        </button>
+      </div>
+    </div>
+    {showWhatsAppInbox ? <WhatsAppCustomerInboxPage /> : <>
     <BusinessHub
       active="owner"
       aiEnabled={aiEnabled}
@@ -427,6 +465,7 @@ function Dashboard() {
       onToggleAI={aiSettingQuery.isError ? undefined : toggleAI}
     />
     <OwnerInbox />
+    </>}
   </div></AppShell>
   <Dialog open={aiPinDialogOpen} onOpenChange={(open) => { if (!open) setAiPin(''); setAiPinDialogOpen(open); }}>
     <DialogContent className="border-[#ded8cc] bg-[#fbfaf5] text-[#193e35] sm:max-w-sm">
@@ -787,7 +826,6 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
   const approve = useApproveInvoiceFollowupInvoice();
   const update = useUpdateInvoiceFollowupInvoice();
   const schedule = useScheduleInvoiceFollowupReminder();
-  const simulateStatus = useSimulateInvoiceFollowupWhatsAppStatus();
   const cancelReminder = useCancelInvoiceFollowupReminder();
   const paid = useMarkInvoiceFollowupPaid();
   const cancel = useCancelInvoiceFollowupInvoice();
@@ -801,7 +839,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
     setError(''); setSuccess('');
     fn({ onSuccess: () => { invalidate(); setSuccess(done); }, onError: () => setError('That change could not be saved. Please try again.') });
   };
-  const isBusy = approve.isPending || update.isPending || schedule.isPending || simulateStatus.isPending || cancelReminder.isPending || paid.isPending || cancel.isPending;
+  const isBusy = approve.isPending || update.isPending || schedule.isPending || cancelReminder.isPending || paid.isPending || cancel.isPending;
   if (query.isLoading) return <AppShell active="/invoices"><LoadingState /></AppShell>;
   if (query.isError || !invoice) return <AppShell active="/invoices"><QueryError retry={() => query.refetch()} /></AppShell>;
   const draftUpdate = (data: Parameters<typeof update.mutate>[0]['data']) => update.mutate({ invoiceId, data }, { onSuccess: () => { invalidate(); setSuccess('Invoice details updated.'); }, onError: () => setError('Could not save the updated details.') });
@@ -850,8 +888,7 @@ function InvoiceDetail({ invoiceId }: { invoiceId: number }) {
           <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">{summary.map(([label,value])=><div key={label}><p className="text-[10px] font-semibold uppercase tracking-[.11em] text-[#879188]">{label}</p><p className="mt-1.5 text-sm font-medium text-[#35584c]" data-testid={`detail-${label.toLowerCase().replaceAll(' ','-')}`}>{value}</p></div>)}</div>
           {invoice.whatsappMarketingConsentText && <details className="mt-5 rounded-xl bg-[#f4f1e8] p-4" data-testid="details-whatsapp-marketing-consent"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Recorded consent statement</summary><p data-user-content="true" className="mt-3 text-xs leading-5 text-[#718077]">{invoice.whatsappMarketingConsentText}</p><p className="mt-2 text-[10px] text-[#849087]">Phone snapshot: <span data-user-content="true">{invoice.whatsappMarketingConsentPhone || 'Not available'}</span>{invoice.whatsappMarketingOptOutAt ? <> · Opt-out source: <span data-user-content="true">{invoice.whatsappMarketingOptOutSource || 'WhatsApp STOP'}</span></> : ''}</p></details>}
           {invoice.sourceText && <details className="mt-6 rounded-xl bg-[#f4f1e8] p-4"><summary className="cursor-pointer text-xs font-bold text-[#587166]">Original note</summary><p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#718077]">{invoice.sourceText}</p></details>}
-          {(invoice.reminderStatus === 'sent' || invoice.reminderDeliveryMock) && <div className="mt-5 rounded-xl border border-[#dce5da] bg-[#f0f4eb] p-4" data-testid="panel-whatsapp-delivery"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-[#426653]">WhatsApp delivery status</p><p className="mt-1 text-[10px] leading-4 text-[#738276]">{invoice.reminderDeliveryMock ? 'Demo status only — no WhatsApp message was sent.' : 'Status updates come from Meta. The recipient controls whether read receipts are available.'}</p></div><button type="button" onClick={() => query.refetch()} disabled={query.isFetching} data-testid="button-refresh-whatsapp-status" className="rounded-lg border border-[#cbd9c8] bg-[#fbfaf5] px-3 py-2 text-[10px] font-bold text-[#4d6e59] disabled:opacity-50">{query.isFetching ? 'Refreshing…' : 'Refresh status'}</button></div><p className="mt-3 text-xs font-semibold text-[#355d49]" data-testid="text-whatsapp-delivery-status">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderDeliveryMock, invoice.reminderStatus) || 'Waiting for WhatsApp status'}</p></div>}
-          {import.meta.env.DEV && invoice.status === 'approved' && invoice.whatsappOptIn && <div className="mt-5 rounded-xl border border-dashed border-[#ddc6a8] bg-[#fcf5e8] p-4" data-testid="panel-whatsapp-status-mock"><p className="text-xs font-bold text-[#80603e]">Development status mock</p><p className="mt-1 text-[10px] leading-4 text-[#8c7357]">Test the grey delivered state and blue read tick without sending a WhatsApp message.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'delivered' } }, { onSuccess: () => { invalidate(); setSuccess('Demo delivered status saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && ['delivered','read'].includes(invoice.reminderDeliveryStatus)) || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-delivered" className="rounded-lg border border-[#d9c6ae] bg-[#fffdf8] px-3 py-2 text-[10px] font-bold text-[#6f624f] disabled:opacity-50">Simulate delivered</button><button type="button" onClick={() => simulateStatus.mutate({ invoiceId, data: { status: 'read' } }, { onSuccess: () => { invalidate(); setSuccess('Demo read receipt saved. No WhatsApp message was sent.'); }, onError: error => setError(apiErrorMessage(error) || 'Could not save the demo status.') })} disabled={isBusy || (invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus === 'read') || (!invoice.reminderDeliveryMock && invoice.reminderDeliveryStatus !== 'unknown')} data-testid="button-mock-read" className="rounded-lg bg-[#286252] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50">Simulate read · blue ticks</button></div></div>}
+          {invoice.reminderStatus === 'sent' && <div className="mt-5 rounded-xl border border-[#dce5da] bg-[#f0f4eb] p-4" data-testid="panel-whatsapp-delivery"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold text-[#426653]">WhatsApp delivery status</p><p className="mt-1 text-[10px] leading-4 text-[#738276]">Status updates come from Meta. The recipient controls whether read receipts are available.</p></div><button type="button" onClick={() => query.refetch()} disabled={query.isFetching} data-testid="button-refresh-whatsapp-status" className="rounded-lg border border-[#cbd9c8] bg-[#fbfaf5] px-3 py-2 text-[10px] font-bold text-[#4d6e59] disabled:opacity-50">{query.isFetching ? 'Refreshing…' : 'Refresh status'}</button></div><p className="mt-3 text-xs font-semibold text-[#355d49]" data-testid="text-whatsapp-delivery-status">{reminderDeliveryLabel(invoice.reminderDeliveryStatus, invoice.reminderStatus) || 'Waiting for WhatsApp status'}</p></div>}
           {invoice.paymentReportedAt && <div className="mt-5 rounded-xl border border-[#d9e4d6] bg-[#edf3ea] p-4" data-testid="status-owner-reported-paid"><p className="flex items-center gap-2 text-xs font-bold text-[#4d7658]"><CheckCircle2 size={15} /> Owner reported paid · {dateLabel(invoice.paymentReportedAt)}</p><p className="mt-1 text-[10px] text-[#718575]">This is your report, not a payment verification.</p>{invoice.paymentNote && <p className="mt-2 text-xs text-[#5c7563]">{invoice.paymentNote}</p>}</div>}
         </section>
         {showSchedule && <section className="rounded-2xl border border-[#e3cbb9] bg-[#fbf4ec] p-5"><div className="flex items-start justify-between"><div><h2 className="font-display font-bold">Choose the reminder moment</h2><p className="mt-1 max-w-md text-xs leading-5 text-[#846e5d]">Schedule only for a date and time you choose. If setup is pending, the reminder is saved but sends stay paused.</p></div><button onClick={() => setShowSchedule(false)} data-testid="button-close-schedule" className="rounded-lg p-1 text-[#806b5d]"><X size={17} /></button></div>
@@ -919,7 +956,7 @@ function SettingsPage() {
           <div className="mt-3 rounded-xl border border-[#e6dfd2] bg-[#f7f4ec] p-4" data-testid="text-meta-template-variables"><p className="text-xs font-bold text-[#53695e]">Approved template body variables</p><ol className="mt-2 grid gap-2 text-[10px] leading-4 text-[#77847a] sm:grid-cols-2"><li><span className="font-mono-ui text-[#c36f53]">01</span> Customer name</li><li><span className="font-mono-ui text-[#c36f53]">02</span> Invoice number</li><li><span className="font-mono-ui text-[#c36f53]">03</span> Total amount</li><li><span className="font-mono-ui text-[#c36f53]">04</span> Due date</li></ol></div>
           <p className="mt-4 text-[11px] leading-5 text-[#858b80]">You can still schedule while setup is pending. A scheduled reminder will not be sent until both requirements are configured. Never share API credentials in this browser.</p>
         </div></section>
-      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="section-whatsapp-status-webhook"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display font-bold">Delivery and read receipts</h2><p className="mt-1 text-xs leading-5 text-[#839087]">Meta sends status updates for sent, delivered, and read messages.</p></div><Pill tone={query.data?.webhookReady ? 'green' : 'orange'} testId="status-whatsapp-webhook">{query.data?.webhookReady ? 'Live status enabled' : 'Mock only · setup pending'}</Pill></div><div className="mt-4 rounded-xl bg-[#f5f2e9] p-4"><p className="text-xs font-semibold text-[#4b6358]">Meta callback path</p><code className="mt-1 block text-[11px] text-[#426d5d]" data-testid="text-whatsapp-webhook-path">{query.data?.webhookPath}</code>{!query.data?.webhookReady && <><p className="mt-3 text-[10px] leading-4 text-[#826e5b]">To enable real receipts, add these values under Replit Secrets and subscribe the Meta app to the messages webhook:</p><div className="mt-2 flex flex-wrap gap-2">{(query.data?.webhookMissing || []).map(key => <span key={key} className="rounded-full bg-[#f1e2d5] px-2.5 py-1 font-mono-ui text-[9px] text-[#946646]" data-testid={`missing-whatsapp-webhook-${key}`}>{key}</span>)}</div></>}<p className="mt-3 text-[10px] leading-4 text-[#849087]">Development mock buttons on an invoice let you test delivery and blue-read status without sending a message.</p></div></section>
+      <section className="rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5] p-5" data-testid="section-whatsapp-status-webhook"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display font-bold">Delivery and read receipts</h2><p className="mt-1 text-xs leading-5 text-[#839087]">Meta sends status updates for sent, delivered, and read messages.</p></div><Pill tone={query.data?.webhookReady ? 'green' : 'orange'} testId="status-whatsapp-webhook">{query.data?.webhookReady ? 'Live status enabled' : 'Setup pending'}</Pill></div><div className="mt-4 rounded-xl bg-[#f5f2e9] p-4"><p className="text-xs font-semibold text-[#4b6358]">Meta callback path</p><code className="mt-1 block text-[11px] text-[#426d5d]" data-testid="text-whatsapp-webhook-path">{query.data?.webhookPath}</code>{!query.data?.webhookReady && <><p className="mt-3 text-[10px] leading-4 text-[#826e5b]">To enable real receipts, add these values under Replit Secrets and subscribe the Meta app to the messages webhook:</p><div className="mt-2 flex flex-wrap gap-2">{(query.data?.webhookMissing || []).map(key => <span key={key} className="rounded-full bg-[#f1e2d5] px-2.5 py-1 font-mono-ui text-[9px] text-[#946646]" data-testid={`missing-whatsapp-webhook-${key}`}>{key}</span>)}</div></>}</div></section>
       <section className="overflow-hidden rounded-2xl border border-[#e4dfd3] bg-[#fbfaf5]">
         <div className="border-b border-[#ece8de] px-5 py-5">
           <div className="flex items-center gap-3">
@@ -1488,6 +1525,7 @@ function SignedInCapture() { return <Protected><CapturePage /></Protected>; }
 function SignedInSettings() { return <Protected><SettingsPage /></Protected>; }
 function SignedInOwnerApiSettings() { return <Protected><AppShell active="/owner/api-settings"><OwnerApiSettingsPage /></AppShell></Protected>; }
 function SignedInSocialInquiries() { return <Protected><SocialInquiriesPage /></Protected>; }
+function SignedInWhatsAppInbox() { return <Protected><AppShell active="/whatsapp-inbox"><WhatsAppCustomerInboxPage /></AppShell></Protected>; }
 function SignedInCalls() { return <Protected><AppShell active="/calls"><CallSchedulePage /></AppShell></Protected>; }
 function SignedInWelcomeMessages() { return <Protected><AppShell active="/welcome-messages"><WelcomeMessagesPage /></AppShell></Protected>; }
 function SignedInCompanion() { return <Protected><AppShell active="/companion"><CompanionPage /></AppShell></Protected>; }
@@ -1603,6 +1641,7 @@ function ClerkProviderWithRoutes() {
           <Route path="/welcome-messages" component={SignedInWelcomeMessages} />
           <Route path="/settings" component={SignedInSettings} />
           <Route path="/owner/api-settings" component={SignedInOwnerApiSettings} />
+          <Route path="/whatsapp-inbox" component={SignedInWhatsAppInbox} />
           <Route path="/social-inquiries" component={SignedInSocialInquiries} />
           <Route path="/companion" component={SignedInCompanion} />
           <Route component={NotFound} />

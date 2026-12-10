@@ -4,6 +4,7 @@ export type MetaSocialWebhookMessage = {
   businessAccountId?: string;
   eventId: string;
   senderLabel: string | null;
+  senderPhone: string | null;
   messageText: string;
 };
 
@@ -90,6 +91,7 @@ function collectWhatsAppMessages(
           businessAccountId,
           eventId,
           senderLabel: profileName || sender,
+          senderPhone: sender,
           messageText,
         });
       }
@@ -143,6 +145,7 @@ function collectInstagramMessages(
           providerAccountId: accountId,
           eventId,
           senderLabel: "Instagram customer",
+          senderPhone: null,
           messageText,
         });
       }
@@ -177,6 +180,7 @@ function collectInstagramMessages(
         providerAccountId: accountId,
         eventId,
         senderLabel: username ? `@${username}` : "Instagram customer",
+          senderPhone: null,
         messageText,
       });
     }
