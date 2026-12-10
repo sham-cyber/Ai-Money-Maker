@@ -857,6 +857,9 @@ export const getInvoiceFollowupSIESettingResponseCallsUsedTodayMax = 250;
 export const getInvoiceFollowupSIESettingResponseCallsRemainingTodayMin = 0;
 export const getInvoiceFollowupSIESettingResponseCallsRemainingTodayMax = 220;
 
+export const getInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin = 0;
+
+
 export const getInvoiceFollowupSIESettingResponseCallsPerDayLimitMin = 220;
 export const getInvoiceFollowupSIESettingResponseCallsPerDayLimitMax = 220;
 
@@ -878,6 +881,8 @@ export const GetInvoiceFollowupSIESettingResponse = zod.object({
   "totalUsageSeconds": zod.int().min(getInvoiceFollowupSIESettingResponseTotalUsageSecondsMin),
   "callsUsedToday": zod.int().min(getInvoiceFollowupSIESettingResponseCallsUsedTodayMin).max(getInvoiceFollowupSIESettingResponseCallsUsedTodayMax),
   "callsRemainingToday": zod.int().min(getInvoiceFollowupSIESettingResponseCallsRemainingTodayMin).max(getInvoiceFollowupSIESettingResponseCallsRemainingTodayMax),
+  "callsRemainingThisHour": zod.int().min(getInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin).optional(),
+  "callsPerHourLimit": zod.int().min(1).optional(),
   "callsPerDayLimit": zod.int().min(getInvoiceFollowupSIESettingResponseCallsPerDayLimitMin).max(getInvoiceFollowupSIESettingResponseCallsPerDayLimitMax),
   "hardStopCallsPerDayLimit": zod.int().min(getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin).max(getInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax),
   "modelUsage": zod.array(zod.object({
@@ -921,6 +926,9 @@ export const updateInvoiceFollowupSIESettingResponseCallsUsedTodayMax = 250;
 export const updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMin = 0;
 export const updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMax = 220;
 
+export const updateInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin = 0;
+
+
 export const updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMin = 220;
 export const updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMax = 220;
 
@@ -942,6 +950,8 @@ export const UpdateInvoiceFollowupSIESettingResponse = zod.object({
   "totalUsageSeconds": zod.int().min(updateInvoiceFollowupSIESettingResponseTotalUsageSecondsMin),
   "callsUsedToday": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsUsedTodayMin).max(updateInvoiceFollowupSIESettingResponseCallsUsedTodayMax),
   "callsRemainingToday": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMin).max(updateInvoiceFollowupSIESettingResponseCallsRemainingTodayMax),
+  "callsRemainingThisHour": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsRemainingThisHourMin).optional(),
+  "callsPerHourLimit": zod.int().min(1).optional(),
   "callsPerDayLimit": zod.int().min(updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMin).max(updateInvoiceFollowupSIESettingResponseCallsPerDayLimitMax),
   "hardStopCallsPerDayLimit": zod.int().min(updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMin).max(updateInvoiceFollowupSIESettingResponseHardStopCallsPerDayLimitMax),
   "modelUsage": zod.array(zod.object({
@@ -2581,5 +2591,295 @@ export const DeleteBusinessVoiceRecordingParams = zod.object({
 })
 
 export const DeleteBusinessVoiceRecordingResponse = zod.void()
+
+
+/**
+ * @summary List the signed-in owner's active or archived WhatsApp contacts
+ */
+export const ListWhatsAppCustomerInboxConversationsQueryParams = zod.object({
+  "includeArchived": zod.coerce.boolean().optional()
+})
+
+export const ListWhatsAppCustomerInboxConversationsResponse = zod.object({
+  "conversations": zod.array(zod.object({
+  "contactId": zod.int().nullable(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "latestMessage": zod.union([zod.object({
+  "id": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "direction": zod.enum(['inbound', 'outbound']),
+  "body": zod.string(),
+  "status": zod.enum(['received', 'sending', 'sent', 'delivered', 'read', 'failed', 'uncertain']),
+  "createdAt": zod.coerce.date(),
+  "statusAt": zod.coerce.date().nullable(),
+  "errorCode": zod.int().nullable(),
+  "errorSubcode": zod.int().nullable()
+}),zod.null()]),
+  "latestInboundAt": zod.coerce.date().nullable(),
+  "replyWindowExpiresAt": zod.coerce.date().nullable(),
+  "replyAllowed": zod.boolean(),
+  "optedOut": zod.boolean()
+})),
+  "businessPhoneNumbers": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "messageLimitWords": zod.int(),
+  "note": zod.string()
+})
+
+
+/**
+ * @summary Add or restore an owner-scoped WhatsApp customer contact
+ */
+export const saveWhatsAppCustomerContactBodyBusinessPhoneNumberIdRegExp = new RegExp('^\\d{6,30}$');
+export const saveWhatsAppCustomerContactBodyCustomerPhoneMin = 6;
+export const saveWhatsAppCustomerContactBodyCustomerPhoneMax = 32;
+
+export const saveWhatsAppCustomerContactBodyCustomerNameMax = 120;
+
+
+
+export const SaveWhatsAppCustomerContactBody = zod.object({
+  "businessPhoneNumberId": zod.string().regex(saveWhatsAppCustomerContactBodyBusinessPhoneNumberIdRegExp),
+  "customerPhone": zod.string().min(saveWhatsAppCustomerContactBodyCustomerPhoneMin).max(saveWhatsAppCustomerContactBodyCustomerPhoneMax),
+  "customerName": zod.string().max(saveWhatsAppCustomerContactBodyCustomerNameMax).nullish()
+})
+
+export const SaveWhatsAppCustomerContactResponse = zod.object({
+  "contact": zod.object({
+  "id": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Archive or restore one owner-scoped customer contact
+ */
+
+
+
+export const ArchiveWhatsAppCustomerContactParams = zod.object({
+  "contactId": zod.coerce.number().int().min(1)
+})
+
+export const ArchiveWhatsAppCustomerContactBody = zod.object({
+  "archived": zod.boolean()
+})
+
+export const ArchiveWhatsAppCustomerContactResponse = zod.object({
+  "contact": zod.object({
+  "id": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Delete a contact, saved chat history and call tasks
+ */
+
+
+
+export const DeleteWhatsAppCustomerContactParams = zod.object({
+  "contactId": zod.coerce.number().int().min(1)
+})
+
+export const DeleteWhatsAppCustomerContactResponse = zod.object({
+  "deleted": zod.boolean(),
+  "optOutBlockPreserved": zod.boolean()
+})
+
+
+/**
+ * @summary List the signed-in owner's manual customer call tasks
+ */
+export const ListWhatsAppCustomerCallTasksResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "scheduledAt": zod.coerce.date(),
+  "status": zod.enum(['scheduled', 'completed', 'cancelled']),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "total": zod.int()
+})
+
+
+/**
+ * @summary Schedule a manual call task without placing a call
+ */
+
+
+
+export const CreateWhatsAppCustomerCallTaskParams = zod.object({
+  "contactId": zod.coerce.number().int().min(1)
+})
+
+export const CreateWhatsAppCustomerCallTaskBody = zod.object({
+  "scheduledAt": zod.coerce.date()
+})
+
+export const CreateWhatsAppCustomerCallTaskResponse = zod.object({
+  "task": zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "scheduledAt": zod.coerce.date(),
+  "status": zod.enum(['scheduled', 'completed', 'cancelled']),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Cancel an open manual customer call task
+ */
+
+
+
+export const CancelWhatsAppCustomerCallTaskParams = zod.object({
+  "taskId": zod.coerce.number().int().min(1)
+})
+
+export const CancelWhatsAppCustomerCallTaskResponse = zod.object({
+  "task": zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "scheduledAt": zod.coerce.date(),
+  "status": zod.enum(['scheduled', 'completed', 'cancelled']),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Record the outcome of a manual customer call
+ */
+
+
+
+export const CompleteWhatsAppCustomerCallTaskParams = zod.object({
+  "taskId": zod.coerce.number().int().min(1)
+})
+
+export const completeWhatsAppCustomerCallTaskBodyOutcomeMax = 1000;
+
+
+
+export const CompleteWhatsAppCustomerCallTaskBody = zod.object({
+  "outcome": zod.string().min(1).max(completeWhatsAppCustomerCallTaskBodyOutcomeMax)
+})
+
+export const CompleteWhatsAppCustomerCallTaskResponse = zod.object({
+  "task": zod.object({
+  "id": zod.int(),
+  "contactId": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "scheduledAt": zod.coerce.date(),
+  "status": zod.enum(['scheduled', 'completed', 'cancelled']),
+  "completedAt": zod.coerce.date().nullable(),
+  "outcome": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary List messages from one owner-scoped customer conversation
+ */
+export const listWhatsAppCustomerInboxMessagesQueryBusinessPhoneNumberIdRegExp = new RegExp('^\\d{6,30}$');
+export const listWhatsAppCustomerInboxMessagesQueryCustomerPhoneRegExp = new RegExp('^\\d{6,15}$');
+
+
+export const ListWhatsAppCustomerInboxMessagesQueryParams = zod.object({
+  "businessPhoneNumberId": zod.coerce.string().regex(listWhatsAppCustomerInboxMessagesQueryBusinessPhoneNumberIdRegExp),
+  "customerPhone": zod.coerce.string().regex(listWhatsAppCustomerInboxMessagesQueryCustomerPhoneRegExp)
+})
+
+export const ListWhatsAppCustomerInboxMessagesResponse = zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "direction": zod.enum(['inbound', 'outbound']),
+  "body": zod.string(),
+  "status": zod.enum(['received', 'sending', 'sent', 'delivered', 'read', 'failed', 'uncertain']),
+  "createdAt": zod.coerce.date(),
+  "statusAt": zod.coerce.date().nullable(),
+  "errorCode": zod.int().nullable(),
+  "errorSubcode": zod.int().nullable()
+}))
+})
+
+
+/**
+ * @summary Send one manually approved text reply in an open 24-hour session
+ */
+export const sendWhatsAppCustomerInboxReplyBodyBusinessPhoneNumberIdRegExp = new RegExp('^\\d{6,30}$');
+export const sendWhatsAppCustomerInboxReplyBodyCustomerPhoneRegExp = new RegExp('^\\d{6,15}$');
+export const sendWhatsAppCustomerInboxReplyBodyBodyMax = 2000;
+
+
+
+export const SendWhatsAppCustomerInboxReplyBody = zod.object({
+  "businessPhoneNumberId": zod.string().regex(sendWhatsAppCustomerInboxReplyBodyBusinessPhoneNumberIdRegExp),
+  "customerPhone": zod.string().regex(sendWhatsAppCustomerInboxReplyBodyCustomerPhoneRegExp),
+  "requestId": zod.uuid(),
+  "body": zod.string().min(1).max(sendWhatsAppCustomerInboxReplyBodyBodyMax)
+})
+
+export const SendWhatsAppCustomerInboxReplyResponse = zod.object({
+  "message": zod.object({
+  "id": zod.int(),
+  "businessPhoneNumberId": zod.string(),
+  "customerPhone": zod.string(),
+  "customerName": zod.string().nullable(),
+  "direction": zod.enum(['inbound', 'outbound']),
+  "body": zod.string(),
+  "status": zod.enum(['received', 'sending', 'sent', 'delivered', 'read', 'failed', 'uncertain']),
+  "createdAt": zod.coerce.date(),
+  "statusAt": zod.coerce.date().nullable(),
+  "errorCode": zod.int().nullable(),
+  "errorSubcode": zod.int().nullable()
+})
+})
 
 

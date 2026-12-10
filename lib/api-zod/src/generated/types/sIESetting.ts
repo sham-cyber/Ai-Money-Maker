@@ -26,6 +26,10 @@ export interface SIESetting {
      * @maximum 220
      */
   callsRemainingToday: number;
+  /** @minimum 0 */
+  callsRemainingThisHour?: number;
+  /** @minimum 1 */
+  callsPerHourLimit?: number;
   /**
      * @minimum 220
      * @maximum 220

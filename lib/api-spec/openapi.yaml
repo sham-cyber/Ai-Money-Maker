@@ -18,6 +18,8 @@ tags:
     description: Owner-reviewed messages captured from social channels
   - name: meta-social
     description: Owner-authorized Instagram and WhatsApp message intake
+  - name: whatsapp-customer-inbox
+    description: Owner-private, manually sent WhatsApp customer replies
   - name: youtube
     description: Owner-authorized read-only YouTube comment imports
   - name: whatsapp-webhook
@@ -1822,6 +1824,271 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /whatsapp/customer-inbox/conversations:
+    get:
+      operationId: listWhatsAppCustomerInboxConversations
+      tags: [whatsapp-customer-inbox]
+      summary: List the signed-in owner's active or archived WhatsApp contacts
+      parameters:
+        - in: query
+          name: includeArchived
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Owner-scoped conversations and reply-window state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerConversationsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /whatsapp/customer-inbox/contacts:
+    post:
+      operationId: saveWhatsAppCustomerContact
+      tags: [whatsapp-customer-inbox]
+      summary: Add or restore an owner-scoped WhatsApp customer contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppCustomerContactInput"
+      responses:
+        "201":
+          description: Saved contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerContactResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /whatsapp/customer-inbox/contacts/{contactId}:
+    parameters:
+      - in: path
+        name: contactId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: archiveWhatsAppCustomerContact
+      tags: [whatsapp-customer-inbox]
+      summary: Archive or restore one owner-scoped customer contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppCustomerContactArchiveInput"
+      responses:
+        "200":
+          description: Updated contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerContactResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteWhatsAppCustomerContact
+      tags: [whatsapp-customer-inbox]
+      summary: Delete a contact, saved chat history and call tasks
+      responses:
+        "200":
+          description: Contact deleted; STOP opt-out remains
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                  optOutBlockPreserved:
+                    type: boolean
+                required: [deleted, optOutBlockPreserved]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /whatsapp/customer-inbox/call-tasks:
+    get:
+      operationId: listWhatsAppCustomerCallTasks
+      tags: [whatsapp-customer-inbox]
+      summary: List the signed-in owner's manual customer call tasks
+      responses:
+        "200":
+          description: Owner-scoped manual customer call tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerCallTaskList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /whatsapp/customer-inbox/contacts/{contactId}/call-tasks:
+    parameters:
+      - in: path
+        name: contactId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      operationId: createWhatsAppCustomerCallTask
+      tags: [whatsapp-customer-inbox]
+      summary: Schedule a manual call task without placing a call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppCustomerCallTaskScheduleInput"
+      responses:
+        "201":
+          description: Manual call task scheduled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerCallTaskResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /whatsapp/customer-inbox/call-tasks/{taskId}/cancel:
+    parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      operationId: cancelWhatsAppCustomerCallTask
+      tags: [whatsapp-customer-inbox]
+      summary: Cancel an open manual customer call task
+      responses:
+        "200":
+          description: Task cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerCallTaskResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /whatsapp/customer-inbox/call-tasks/{taskId}/complete:
+    parameters:
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      operationId: completeWhatsAppCustomerCallTask
+      tags: [whatsapp-customer-inbox]
+      summary: Record the outcome of a manual customer call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppCustomerCallTaskCompleteInput"
+      responses:
+        "200":
+          description: Completed task with owner-entered outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerCallTaskResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /whatsapp/customer-inbox/messages:
+    get:
+      operationId: listWhatsAppCustomerInboxMessages
+      tags: [whatsapp-customer-inbox]
+      summary: List messages from one owner-scoped customer conversation
+      parameters:
+        - in: query
+          name: businessPhoneNumberId
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{6,30}$"
+        - in: query
+          name: customerPhone
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{6,15}$"
+      responses:
+        "200":
+          description: Conversation messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerMessagesResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: sendWhatsAppCustomerInboxReply
+      tags: [whatsapp-customer-inbox]
+      summary: Send one manually approved text reply in an open 24-hour session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsAppCustomerReplyInput"
+      responses:
+        "201":
+          description: Reply accepted by Meta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppCustomerMessageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Request origin is not allowed
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "502":
+          description: Provider rejected the message or delivery is unconfirmed
+        "503":
+          description: Owner credentials are unavailable
 components:
   parameters:
     InvoiceId:
@@ -2110,6 +2377,248 @@ components:
     WhatsAppWebhookPayload:
       type: object
       additionalProperties: true
+    WhatsAppCustomerMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        businessPhoneNumberId:
+          type: string
+        customerPhone:
+          type: string
+        customerName:
+          type: [string, "null"]
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        body:
+          type: string
+        status:
+          type: string
+          enum: [received, sending, sent, delivered, read, failed, uncertain]
+        createdAt:
+          type: string
+          format: date-time
+        statusAt:
+          type: [string, "null"]
+          format: date-time
+        errorCode:
+          type: [integer, "null"]
+        errorSubcode:
+          type: [integer, "null"]
+      required:
+        - id
+        - businessPhoneNumberId
+        - customerPhone
+        - customerName
+        - direction
+        - body
+        - status
+        - createdAt
+        - statusAt
+        - errorCode
+        - errorSubcode
+    WhatsAppCustomerConversation:
+      type: object
+      properties:
+        contactId:
+          type: [integer, "null"]
+        businessPhoneNumberId:
+          type: string
+        customerPhone:
+          type: string
+        customerName:
+          type: [string, "null"]
+        archivedAt:
+          type: [string, "null"]
+          format: date-time
+        latestMessage:
+          anyOf:
+            - $ref: "#/components/schemas/WhatsAppCustomerMessage"
+            - type: "null"
+        latestInboundAt:
+          type: [string, "null"]
+          format: date-time
+        replyWindowExpiresAt:
+          type: [string, "null"]
+          format: date-time
+        replyAllowed:
+          type: boolean
+        optedOut:
+          type: boolean
+      required:
+        - contactId
+        - businessPhoneNumberId
+        - customerPhone
+        - customerName
+        - archivedAt
+        - latestMessage
+        - latestInboundAt
+        - replyWindowExpiresAt
+        - replyAllowed
+        - optedOut
+    WhatsAppCustomerConversationsResponse:
+      type: object
+      properties:
+        conversations:
+          type: array
+          items:
+            $ref: "#/components/schemas/WhatsAppCustomerConversation"
+        businessPhoneNumbers:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+            required: [id, label]
+        messageLimitWords:
+          type: integer
+        note:
+          type: string
+      required: [conversations, businessPhoneNumbers, messageLimitWords, note]
+    WhatsAppCustomerContact:
+      type: object
+      properties:
+        id:
+          type: integer
+        businessPhoneNumberId:
+          type: string
+        customerPhone:
+          type: string
+        customerName:
+          type: [string, "null"]
+        archivedAt:
+          type: [string, "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, businessPhoneNumberId, customerPhone, customerName, archivedAt, createdAt, updatedAt]
+    WhatsAppCustomerContactInput:
+      type: object
+      properties:
+        businessPhoneNumberId:
+          type: string
+          pattern: "^\\d{6,30}$"
+        customerPhone:
+          type: string
+          minLength: 6
+          maxLength: 32
+        customerName:
+          type: [string, "null"]
+          maxLength: 120
+      required: [businessPhoneNumberId, customerPhone]
+    WhatsAppCustomerContactArchiveInput:
+      type: object
+      properties:
+        archived:
+          type: boolean
+      required: [archived]
+    WhatsAppCustomerContactResponse:
+      type: object
+      properties:
+        contact:
+          $ref: "#/components/schemas/WhatsAppCustomerContact"
+      required: [contact]
+    WhatsAppCustomerCallTask:
+      type: object
+      properties:
+        id:
+          type: integer
+        contactId:
+          type: integer
+        businessPhoneNumberId:
+          type: string
+        customerPhone:
+          type: string
+        customerName:
+          type: [string, "null"]
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [scheduled, completed, cancelled]
+        completedAt:
+          type: [string, "null"]
+          format: date-time
+        outcome:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, contactId, businessPhoneNumberId, customerPhone, customerName, scheduledAt, status, completedAt, outcome, createdAt, updatedAt]
+    WhatsAppCustomerCallTaskList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WhatsAppCustomerCallTask"
+        total:
+          type: integer
+      required: [items, total]
+    WhatsAppCustomerCallTaskScheduleInput:
+      type: object
+      properties:
+        scheduledAt:
+          type: string
+          format: date-time
+      required: [scheduledAt]
+    WhatsAppCustomerCallTaskCompleteInput:
+      type: object
+      properties:
+        outcome:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: [outcome]
+    WhatsAppCustomerCallTaskResponse:
+      type: object
+      properties:
+        task:
+          $ref: "#/components/schemas/WhatsAppCustomerCallTask"
+      required: [task]
+    WhatsAppCustomerMessagesResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/WhatsAppCustomerMessage"
+      required: [messages]
+    WhatsAppCustomerReplyInput:
+      type: object
+      properties:
+        businessPhoneNumberId:
+          type: string
+          pattern: "^\\d{6,30}$"
+        customerPhone:
+          type: string
+          pattern: "^\\d{6,15}$"
+        requestId:
+          type: string
+          format: uuid
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required: [businessPhoneNumberId, customerPhone, requestId, body]
+    WhatsAppCustomerMessageResponse:
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/WhatsAppCustomerMessage"
+      required: [message]
     WhatsAppIntakeStatus:
       type: object
       properties:
@@ -2576,6 +3085,12 @@ components:
           type: integer
           minimum: 0
           maximum: 220
+        callsRemainingThisHour:
+          type: integer
+          minimum: 0
+        callsPerHourLimit:
+          type: integer
+          minimum: 1
         callsPerDayLimit:
           type: integer
           minimum: 220

@@ -66,6 +66,7 @@ import type {
   CompleteMetaSocialAuthorizationParams,
   CompleteYouTubeAuthorizationParams,
   ConflictResponse,
+  DeleteWhatsAppCustomerContact200,
   ExportInvoiceFollowupInvoicesCsvParams,
   FraudGuardEventsStopState,
   FraudGuardEventsStopUpdate,
@@ -82,6 +83,8 @@ import type {
   InvoiceList,
   InvoiceUpdateInput,
   ListInvoiceFollowupInvoicesParams,
+  ListWhatsAppCustomerInboxConversationsParams,
+  ListWhatsAppCustomerInboxMessagesParams,
   MarkInvoicePaidInput,
   MetaSocialAuthorization,
   MetaSocialConnectionStatus,
@@ -101,6 +104,17 @@ import type {
   TelegramWebhookUpdate,
   UnauthorizedResponse,
   VerifyWhatsAppWebhookParams,
+  WhatsAppCustomerCallTaskCompleteInput,
+  WhatsAppCustomerCallTaskList,
+  WhatsAppCustomerCallTaskResponse,
+  WhatsAppCustomerCallTaskScheduleInput,
+  WhatsAppCustomerContactArchiveInput,
+  WhatsAppCustomerContactInput,
+  WhatsAppCustomerContactResponse,
+  WhatsAppCustomerConversationsResponse,
+  WhatsAppCustomerMessageResponse,
+  WhatsAppCustomerMessagesResponse,
+  WhatsAppCustomerReplyInput,
   WhatsAppIntakeStatus,
   WhatsAppPairingCode,
   WhatsAppSetupStatus,
@@ -7755,5 +7769,913 @@ export const useDeleteBusinessVoiceRecording = <TError = ErrorType<UnauthorizedR
         TContext
       > => {
       return useMutation(getDeleteBusinessVoiceRecordingMutationOptions(options), queryClient);
+    }
+
+export const getListWhatsAppCustomerInboxConversationsUrl = (params?: ListWhatsAppCustomerInboxConversationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/whatsapp/customer-inbox/conversations?${stringifiedParams}` : `/api/whatsapp/customer-inbox/conversations`
+}
+
+/**
+ * @summary List the signed-in owner's active or archived WhatsApp contacts
+ */
+export const listWhatsAppCustomerInboxConversations = async (params?: ListWhatsAppCustomerInboxConversationsParams, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerConversationsResponse> => {
+
+  return customFetch<WhatsAppCustomerConversationsResponse>(getListWhatsAppCustomerInboxConversationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWhatsAppCustomerInboxConversationsQueryKey = (params?: ListWhatsAppCustomerInboxConversationsParams,) => {
+    return [
+    `/api/whatsapp/customer-inbox/conversations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListWhatsAppCustomerInboxConversationsQueryOptions = <TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError = ErrorType<UnauthorizedResponse>>(params?: ListWhatsAppCustomerInboxConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWhatsAppCustomerInboxConversationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>> = ({ signal }) => listWhatsAppCustomerInboxConversations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWhatsAppCustomerInboxConversationsQueryResult = NonNullable<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>>
+export type ListWhatsAppCustomerInboxConversationsQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useListWhatsAppCustomerInboxConversations<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError = ErrorType<UnauthorizedResponse>>(
+ params: undefined |  ListWhatsAppCustomerInboxConversationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>,
+          TError,
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWhatsAppCustomerInboxConversations<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError = ErrorType<UnauthorizedResponse>>(
+ params?: ListWhatsAppCustomerInboxConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>,
+          TError,
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWhatsAppCustomerInboxConversations<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError = ErrorType<UnauthorizedResponse>>(
+ params?: ListWhatsAppCustomerInboxConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the signed-in owner's active or archived WhatsApp contacts
+ */
+
+export function useListWhatsAppCustomerInboxConversations<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError = ErrorType<UnauthorizedResponse>>(
+ params?: ListWhatsAppCustomerInboxConversationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxConversations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWhatsAppCustomerInboxConversationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveWhatsAppCustomerContactUrl = () => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/contacts`
+}
+
+/**
+ * @summary Add or restore an owner-scoped WhatsApp customer contact
+ */
+export const saveWhatsAppCustomerContact = async (whatsAppCustomerContactInput: WhatsAppCustomerContactInput, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerContactResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WhatsAppCustomerContactResponse>(getSaveWhatsAppCustomerContactUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(whatsAppCustomerContactInput)
+  }
+);}
+
+
+
+
+
+export const getSaveWhatsAppCustomerContactMutationKey = () => ['saveWhatsAppCustomerContact'] as const;
+
+export const getSaveWhatsAppCustomerContactMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveWhatsAppCustomerContact>>, TError,SaveWhatsAppCustomerContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveWhatsAppCustomerContact>>, TError,SaveWhatsAppCustomerContactMutationVariables, TContext> => {
+
+const mutationKey = getSaveWhatsAppCustomerContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveWhatsAppCustomerContact>>, SaveWhatsAppCustomerContactMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveWhatsAppCustomerContact(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveWhatsAppCustomerContactMutationResult = NonNullable<Awaited<ReturnType<typeof saveWhatsAppCustomerContact>>>
+    export type SaveWhatsAppCustomerContactMutationBody = BodyType<WhatsAppCustomerContactInput>
+    export type SaveWhatsAppCustomerContactMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | ConflictResponse>
+    export type SaveWhatsAppCustomerContactMutationVariables = {data: BodyType<WhatsAppCustomerContactInput>}
+
+    /**
+ * @summary Add or restore an owner-scoped WhatsApp customer contact
+ */
+export const useSaveWhatsAppCustomerContact = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveWhatsAppCustomerContact>>, TError,SaveWhatsAppCustomerContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveWhatsAppCustomerContact>>,
+        TError,
+        SaveWhatsAppCustomerContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveWhatsAppCustomerContactMutationOptions(options), queryClient);
+    }
+
+export const getArchiveWhatsAppCustomerContactUrl = (contactId: number,) => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/contacts/${contactId}`
+}
+
+/**
+ * @summary Archive or restore one owner-scoped customer contact
+ */
+export const archiveWhatsAppCustomerContact = async (contactId: number,
+    whatsAppCustomerContactArchiveInput: WhatsAppCustomerContactArchiveInput, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerContactResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WhatsAppCustomerContactResponse>(getArchiveWhatsAppCustomerContactUrl(contactId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(whatsAppCustomerContactArchiveInput)
+  }
+);}
+
+
+
+
+
+export const getArchiveWhatsAppCustomerContactMutationKey = () => ['archiveWhatsAppCustomerContact'] as const;
+
+export const getArchiveWhatsAppCustomerContactMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveWhatsAppCustomerContact>>, TError,ArchiveWhatsAppCustomerContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof archiveWhatsAppCustomerContact>>, TError,ArchiveWhatsAppCustomerContactMutationVariables, TContext> => {
+
+const mutationKey = getArchiveWhatsAppCustomerContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveWhatsAppCustomerContact>>, ArchiveWhatsAppCustomerContactMutationVariables> = (props) => {
+          const {contactId,data} = props ?? {};
+
+          return  archiveWhatsAppCustomerContact(contactId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ArchiveWhatsAppCustomerContactMutationResult = NonNullable<Awaited<ReturnType<typeof archiveWhatsAppCustomerContact>>>
+    export type ArchiveWhatsAppCustomerContactMutationBody = BodyType<WhatsAppCustomerContactArchiveInput>
+    export type ArchiveWhatsAppCustomerContactMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>
+    export type ArchiveWhatsAppCustomerContactMutationVariables = {contactId: number;data: BodyType<WhatsAppCustomerContactArchiveInput>}
+
+    /**
+ * @summary Archive or restore one owner-scoped customer contact
+ */
+export const useArchiveWhatsAppCustomerContact = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof archiveWhatsAppCustomerContact>>, TError,ArchiveWhatsAppCustomerContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof archiveWhatsAppCustomerContact>>,
+        TError,
+        ArchiveWhatsAppCustomerContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getArchiveWhatsAppCustomerContactMutationOptions(options), queryClient);
+    }
+
+export const getDeleteWhatsAppCustomerContactUrl = (contactId: number,) => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/contacts/${contactId}`
+}
+
+/**
+ * @summary Delete a contact, saved chat history and call tasks
+ */
+export const deleteWhatsAppCustomerContact = async (contactId: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteWhatsAppCustomerContact200> => {
+
+  return customFetch<DeleteWhatsAppCustomerContact200>(getDeleteWhatsAppCustomerContactUrl(contactId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteWhatsAppCustomerContactMutationKey = () => ['deleteWhatsAppCustomerContact'] as const;
+
+export const getDeleteWhatsAppCustomerContactMutationOptions = <TError = ErrorType<UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsAppCustomerContact>>, TError,DeleteWhatsAppCustomerContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsAppCustomerContact>>, TError,DeleteWhatsAppCustomerContactMutationVariables, TContext> => {
+
+const mutationKey = getDeleteWhatsAppCustomerContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteWhatsAppCustomerContact>>, DeleteWhatsAppCustomerContactMutationVariables> = (props) => {
+          const {contactId} = props ?? {};
+
+          return  deleteWhatsAppCustomerContact(contactId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteWhatsAppCustomerContactMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWhatsAppCustomerContact>>>
+
+    export type DeleteWhatsAppCustomerContactMutationError = ErrorType<UnauthorizedResponse | void | NotFoundResponse>
+    export type DeleteWhatsAppCustomerContactMutationVariables = {contactId: number}
+
+    /**
+ * @summary Delete a contact, saved chat history and call tasks
+ */
+export const useDeleteWhatsAppCustomerContact = <TError = ErrorType<UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsAppCustomerContact>>, TError,DeleteWhatsAppCustomerContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteWhatsAppCustomerContact>>,
+        TError,
+        DeleteWhatsAppCustomerContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteWhatsAppCustomerContactMutationOptions(options), queryClient);
+    }
+
+export const getListWhatsAppCustomerCallTasksUrl = () => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/call-tasks`
+}
+
+/**
+ * @summary List the signed-in owner's manual customer call tasks
+ */
+export const listWhatsAppCustomerCallTasks = async ( options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerCallTaskList> => {
+
+  return customFetch<WhatsAppCustomerCallTaskList>(getListWhatsAppCustomerCallTasksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWhatsAppCustomerCallTasksQueryKey = () => {
+    return [
+    `/api/whatsapp/customer-inbox/call-tasks`
+    ] as const;
+    }
+
+
+export const getListWhatsAppCustomerCallTasksQueryOptions = <TData = Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWhatsAppCustomerCallTasksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>> = ({ signal }) => listWhatsAppCustomerCallTasks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWhatsAppCustomerCallTasksQueryResult = NonNullable<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>>
+export type ListWhatsAppCustomerCallTasksQueryError = ErrorType<UnauthorizedResponse>
+
+
+export function useListWhatsAppCustomerCallTasks<TData = Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>,
+          TError,
+          Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWhatsAppCustomerCallTasks<TData = Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>,
+          TError,
+          Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWhatsAppCustomerCallTasks<TData = Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the signed-in owner's manual customer call tasks
+ */
+
+export function useListWhatsAppCustomerCallTasks<TData = Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerCallTasks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWhatsAppCustomerCallTasksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateWhatsAppCustomerCallTaskUrl = (contactId: number,) => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/contacts/${contactId}/call-tasks`
+}
+
+/**
+ * @summary Schedule a manual call task without placing a call
+ */
+export const createWhatsAppCustomerCallTask = async (contactId: number,
+    whatsAppCustomerCallTaskScheduleInput: WhatsAppCustomerCallTaskScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerCallTaskResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WhatsAppCustomerCallTaskResponse>(getCreateWhatsAppCustomerCallTaskUrl(contactId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(whatsAppCustomerCallTaskScheduleInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWhatsAppCustomerCallTaskMutationKey = () => ['createWhatsAppCustomerCallTask'] as const;
+
+export const getCreateWhatsAppCustomerCallTaskMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWhatsAppCustomerCallTask>>, TError,CreateWhatsAppCustomerCallTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWhatsAppCustomerCallTask>>, TError,CreateWhatsAppCustomerCallTaskMutationVariables, TContext> => {
+
+const mutationKey = getCreateWhatsAppCustomerCallTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWhatsAppCustomerCallTask>>, CreateWhatsAppCustomerCallTaskMutationVariables> = (props) => {
+          const {contactId,data} = props ?? {};
+
+          return  createWhatsAppCustomerCallTask(contactId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWhatsAppCustomerCallTaskMutationResult = NonNullable<Awaited<ReturnType<typeof createWhatsAppCustomerCallTask>>>
+    export type CreateWhatsAppCustomerCallTaskMutationBody = BodyType<WhatsAppCustomerCallTaskScheduleInput>
+    export type CreateWhatsAppCustomerCallTaskMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>
+    export type CreateWhatsAppCustomerCallTaskMutationVariables = {contactId: number;data: BodyType<WhatsAppCustomerCallTaskScheduleInput>}
+
+    /**
+ * @summary Schedule a manual call task without placing a call
+ */
+export const useCreateWhatsAppCustomerCallTask = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWhatsAppCustomerCallTask>>, TError,CreateWhatsAppCustomerCallTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWhatsAppCustomerCallTask>>,
+        TError,
+        CreateWhatsAppCustomerCallTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWhatsAppCustomerCallTaskMutationOptions(options), queryClient);
+    }
+
+export const getCancelWhatsAppCustomerCallTaskUrl = (taskId: number,) => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/call-tasks/${taskId}/cancel`
+}
+
+/**
+ * @summary Cancel an open manual customer call task
+ */
+export const cancelWhatsAppCustomerCallTask = async (taskId: number, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerCallTaskResponse> => {
+
+  return customFetch<WhatsAppCustomerCallTaskResponse>(getCancelWhatsAppCustomerCallTaskUrl(taskId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelWhatsAppCustomerCallTaskMutationKey = () => ['cancelWhatsAppCustomerCallTask'] as const;
+
+export const getCancelWhatsAppCustomerCallTaskMutationOptions = <TError = ErrorType<UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelWhatsAppCustomerCallTask>>, TError,CancelWhatsAppCustomerCallTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelWhatsAppCustomerCallTask>>, TError,CancelWhatsAppCustomerCallTaskMutationVariables, TContext> => {
+
+const mutationKey = getCancelWhatsAppCustomerCallTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelWhatsAppCustomerCallTask>>, CancelWhatsAppCustomerCallTaskMutationVariables> = (props) => {
+          const {taskId} = props ?? {};
+
+          return  cancelWhatsAppCustomerCallTask(taskId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelWhatsAppCustomerCallTaskMutationResult = NonNullable<Awaited<ReturnType<typeof cancelWhatsAppCustomerCallTask>>>
+
+    export type CancelWhatsAppCustomerCallTaskMutationError = ErrorType<UnauthorizedResponse | void | NotFoundResponse>
+    export type CancelWhatsAppCustomerCallTaskMutationVariables = {taskId: number}
+
+    /**
+ * @summary Cancel an open manual customer call task
+ */
+export const useCancelWhatsAppCustomerCallTask = <TError = ErrorType<UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelWhatsAppCustomerCallTask>>, TError,CancelWhatsAppCustomerCallTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelWhatsAppCustomerCallTask>>,
+        TError,
+        CancelWhatsAppCustomerCallTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelWhatsAppCustomerCallTaskMutationOptions(options), queryClient);
+    }
+
+export const getCompleteWhatsAppCustomerCallTaskUrl = (taskId: number,) => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/call-tasks/${taskId}/complete`
+}
+
+/**
+ * @summary Record the outcome of a manual customer call
+ */
+export const completeWhatsAppCustomerCallTask = async (taskId: number,
+    whatsAppCustomerCallTaskCompleteInput: WhatsAppCustomerCallTaskCompleteInput, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerCallTaskResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WhatsAppCustomerCallTaskResponse>(getCompleteWhatsAppCustomerCallTaskUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(whatsAppCustomerCallTaskCompleteInput)
+  }
+);}
+
+
+
+
+
+export const getCompleteWhatsAppCustomerCallTaskMutationKey = () => ['completeWhatsAppCustomerCallTask'] as const;
+
+export const getCompleteWhatsAppCustomerCallTaskMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeWhatsAppCustomerCallTask>>, TError,CompleteWhatsAppCustomerCallTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeWhatsAppCustomerCallTask>>, TError,CompleteWhatsAppCustomerCallTaskMutationVariables, TContext> => {
+
+const mutationKey = getCompleteWhatsAppCustomerCallTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeWhatsAppCustomerCallTask>>, CompleteWhatsAppCustomerCallTaskMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  completeWhatsAppCustomerCallTask(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteWhatsAppCustomerCallTaskMutationResult = NonNullable<Awaited<ReturnType<typeof completeWhatsAppCustomerCallTask>>>
+    export type CompleteWhatsAppCustomerCallTaskMutationBody = BodyType<WhatsAppCustomerCallTaskCompleteInput>
+    export type CompleteWhatsAppCustomerCallTaskMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>
+    export type CompleteWhatsAppCustomerCallTaskMutationVariables = {taskId: number;data: BodyType<WhatsAppCustomerCallTaskCompleteInput>}
+
+    /**
+ * @summary Record the outcome of a manual customer call
+ */
+export const useCompleteWhatsAppCustomerCallTask = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeWhatsAppCustomerCallTask>>, TError,CompleteWhatsAppCustomerCallTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeWhatsAppCustomerCallTask>>,
+        TError,
+        CompleteWhatsAppCustomerCallTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteWhatsAppCustomerCallTaskMutationOptions(options), queryClient);
+    }
+
+export const getListWhatsAppCustomerInboxMessagesUrl = (params: ListWhatsAppCustomerInboxMessagesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/whatsapp/customer-inbox/messages?${stringifiedParams}` : `/api/whatsapp/customer-inbox/messages`
+}
+
+/**
+ * @summary List messages from one owner-scoped customer conversation
+ */
+export const listWhatsAppCustomerInboxMessages = async (params: ListWhatsAppCustomerInboxMessagesParams, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerMessagesResponse> => {
+
+  return customFetch<WhatsAppCustomerMessagesResponse>(getListWhatsAppCustomerInboxMessagesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWhatsAppCustomerInboxMessagesQueryKey = (params?: ListWhatsAppCustomerInboxMessagesParams,) => {
+    return [
+    `/api/whatsapp/customer-inbox/messages`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListWhatsAppCustomerInboxMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(params: ListWhatsAppCustomerInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWhatsAppCustomerInboxMessagesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>> = ({ signal }) => listWhatsAppCustomerInboxMessages(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWhatsAppCustomerInboxMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>>
+export type ListWhatsAppCustomerInboxMessagesQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+
+
+export function useListWhatsAppCustomerInboxMessages<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: ListWhatsAppCustomerInboxMessagesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>,
+          TError,
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWhatsAppCustomerInboxMessages<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: ListWhatsAppCustomerInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>,
+          TError,
+          Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWhatsAppCustomerInboxMessages<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: ListWhatsAppCustomerInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List messages from one owner-scoped customer conversation
+ */
+
+export function useListWhatsAppCustomerInboxMessages<TData = Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: ListWhatsAppCustomerInboxMessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWhatsAppCustomerInboxMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWhatsAppCustomerInboxMessagesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSendWhatsAppCustomerInboxReplyUrl = () => {
+
+
+
+
+  return `/api/whatsapp/customer-inbox/messages`
+}
+
+/**
+ * @summary Send one manually approved text reply in an open 24-hour session
+ */
+export const sendWhatsAppCustomerInboxReply = async (whatsAppCustomerReplyInput: WhatsAppCustomerReplyInput, options?: Parameters<typeof customFetch>[1]): Promise<WhatsAppCustomerMessageResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WhatsAppCustomerMessageResponse>(getSendWhatsAppCustomerInboxReplyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(whatsAppCustomerReplyInput)
+  }
+);}
+
+
+
+
+
+export const getSendWhatsAppCustomerInboxReplyMutationKey = () => ['sendWhatsAppCustomerInboxReply'] as const;
+
+export const getSendWhatsAppCustomerInboxReplyMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsAppCustomerInboxReply>>, TError,SendWhatsAppCustomerInboxReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendWhatsAppCustomerInboxReply>>, TError,SendWhatsAppCustomerInboxReplyMutationVariables, TContext> => {
+
+const mutationKey = getSendWhatsAppCustomerInboxReplyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendWhatsAppCustomerInboxReply>>, SendWhatsAppCustomerInboxReplyMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendWhatsAppCustomerInboxReply(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendWhatsAppCustomerInboxReplyMutationResult = NonNullable<Awaited<ReturnType<typeof sendWhatsAppCustomerInboxReply>>>
+    export type SendWhatsAppCustomerInboxReplyMutationBody = BodyType<WhatsAppCustomerReplyInput>
+    export type SendWhatsAppCustomerInboxReplyMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | ConflictResponse>
+    export type SendWhatsAppCustomerInboxReplyMutationVariables = {data: BodyType<WhatsAppCustomerReplyInput>}
+
+    /**
+ * @summary Send one manually approved text reply in an open 24-hour session
+ */
+export const useSendWhatsAppCustomerInboxReply = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | ConflictResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsAppCustomerInboxReply>>, TError,SendWhatsAppCustomerInboxReplyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendWhatsAppCustomerInboxReply>>,
+        TError,
+        SendWhatsAppCustomerInboxReplyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendWhatsAppCustomerInboxReplyMutationOptions(options), queryClient);
     }
 

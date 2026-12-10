@@ -151,6 +151,178 @@ export interface WhatsAppWebhookAck {
 
 export interface WhatsAppWebhookPayload { [key: string]: unknown }
 
+export type WhatsAppCustomerMessageDirection = typeof WhatsAppCustomerMessageDirection[keyof typeof WhatsAppCustomerMessageDirection];
+
+
+export const WhatsAppCustomerMessageDirection = {
+  inbound: 'inbound',
+  outbound: 'outbound',
+} as const;
+
+export type WhatsAppCustomerMessageStatus = typeof WhatsAppCustomerMessageStatus[keyof typeof WhatsAppCustomerMessageStatus];
+
+
+export const WhatsAppCustomerMessageStatus = {
+  received: 'received',
+  sending: 'sending',
+  sent: 'sent',
+  delivered: 'delivered',
+  read: 'read',
+  failed: 'failed',
+  uncertain: 'uncertain',
+} as const;
+
+export interface WhatsAppCustomerMessage {
+  id: number;
+  businessPhoneNumberId: string;
+  customerPhone: string;
+  /** @nullable */
+  customerName: string | null;
+  direction: WhatsAppCustomerMessageDirection;
+  body: string;
+  status: WhatsAppCustomerMessageStatus;
+  createdAt: string;
+  /** @nullable */
+  statusAt: string | null;
+  /** @nullable */
+  errorCode: number | null;
+  /** @nullable */
+  errorSubcode: number | null;
+}
+
+export interface WhatsAppCustomerConversation {
+  /** @nullable */
+  contactId: number | null;
+  businessPhoneNumberId: string;
+  customerPhone: string;
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  archivedAt: string | null;
+  latestMessage: WhatsAppCustomerMessage | null;
+  /** @nullable */
+  latestInboundAt: string | null;
+  /** @nullable */
+  replyWindowExpiresAt: string | null;
+  replyAllowed: boolean;
+  optedOut: boolean;
+}
+
+export type WhatsAppCustomerConversationsResponseBusinessPhoneNumbersItem = {
+  id: string;
+  label: string;
+};
+
+export interface WhatsAppCustomerConversationsResponse {
+  conversations: WhatsAppCustomerConversation[];
+  businessPhoneNumbers: WhatsAppCustomerConversationsResponseBusinessPhoneNumbersItem[];
+  messageLimitWords: number;
+  note: string;
+}
+
+export interface WhatsAppCustomerContact {
+  id: number;
+  businessPhoneNumberId: string;
+  customerPhone: string;
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WhatsAppCustomerContactInput {
+  /** @pattern ^\d{6,30}$ */
+  businessPhoneNumberId: string;
+  /**
+     * @minLength 6
+     * @maxLength 32
+     */
+  customerPhone: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  customerName?: string | null;
+}
+
+export interface WhatsAppCustomerContactArchiveInput {
+  archived: boolean;
+}
+
+export interface WhatsAppCustomerContactResponse {
+  contact: WhatsAppCustomerContact;
+}
+
+export type WhatsAppCustomerCallTaskStatus = typeof WhatsAppCustomerCallTaskStatus[keyof typeof WhatsAppCustomerCallTaskStatus];
+
+
+export const WhatsAppCustomerCallTaskStatus = {
+  scheduled: 'scheduled',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface WhatsAppCustomerCallTask {
+  id: number;
+  contactId: number;
+  businessPhoneNumberId: string;
+  customerPhone: string;
+  /** @nullable */
+  customerName: string | null;
+  scheduledAt: string;
+  status: WhatsAppCustomerCallTaskStatus;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  outcome: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WhatsAppCustomerCallTaskList {
+  items: WhatsAppCustomerCallTask[];
+  total: number;
+}
+
+export interface WhatsAppCustomerCallTaskScheduleInput {
+  scheduledAt: string;
+}
+
+export interface WhatsAppCustomerCallTaskCompleteInput {
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  outcome: string;
+}
+
+export interface WhatsAppCustomerCallTaskResponse {
+  task: WhatsAppCustomerCallTask;
+}
+
+export interface WhatsAppCustomerMessagesResponse {
+  messages: WhatsAppCustomerMessage[];
+}
+
+export interface WhatsAppCustomerReplyInput {
+  /** @pattern ^\d{6,30}$ */
+  businessPhoneNumberId: string;
+  /** @pattern ^\d{6,15}$ */
+  customerPhone: string;
+  requestId: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  body: string;
+}
+
+export interface WhatsAppCustomerMessageResponse {
+  message: WhatsAppCustomerMessage;
+}
+
 export interface WhatsAppIntakeStatus {
   connected: boolean;
   /** @nullable */
@@ -655,6 +827,10 @@ export interface SIESetting {
      * @maximum 220
      */
   callsRemainingToday: number;
+  /** @minimum 0 */
+  callsRemainingThisHour?: number;
+  /** @minimum 1 */
+  callsPerHourLimit?: number;
   /**
      * @minimum 220
      * @maximum 220
@@ -1639,5 +1815,25 @@ export type VerifyWhatsAppWebhookParams = {
 'hub.mode': string;
 'hub.verify_token': string;
 'hub.challenge': string;
+};
+
+export type ListWhatsAppCustomerInboxConversationsParams = {
+includeArchived?: boolean;
+};
+
+export type DeleteWhatsAppCustomerContact200 = {
+  deleted: boolean;
+  optOutBlockPreserved: boolean;
+};
+
+export type ListWhatsAppCustomerInboxMessagesParams = {
+/**
+ * @pattern ^\d{6,30}$
+ */
+businessPhoneNumberId: string;
+/**
+ * @pattern ^\d{6,15}$
+ */
+customerPhone: string;
 };
 
