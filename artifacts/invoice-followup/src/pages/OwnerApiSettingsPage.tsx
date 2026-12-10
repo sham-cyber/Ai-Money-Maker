@@ -334,7 +334,7 @@ export function OwnerApiSettingsPage() {
                 <p className="mt-1 text-xs leading-5 text-[#845446]">The receiver rejected the sender authorization with HTTP 401/403. FraudGuard has been paused for this server process. Correct the sender key before restarting; this page does not send a test event.</p>
               )}
               {settings.fraudGuard?.enabled && (
-                <p className="mt-1 text-xs leading-5 text-[#845446]">The required settings are present; the sender key is configured but unverified. The current pushed receiver accepts the Ai Money Maker source label, but its event handler has no aggregate-anomaly fields. Therefore remote delivery is paused and this app sends no FraudGuard event.</p>
+                <p className="mt-1 text-xs leading-5 text-[#845446]">The required settings are present; the sender key is configured but unverified. The current pushed receiver accepts the Ai-Money-Maker source label, but its event handler has no aggregate-anomaly fields. Therefore remote delivery is paused and this app sends no FraudGuard event.</p>
               )}
               {settings.fraudGuard?.invalidSettings.length ? (
                 <p className="mt-1 text-xs leading-5 text-[#845446]">Check these server settings in Replit Secrets: {settings.fraudGuard.invalidSettings.join(", ")}. Values are never shown here.</p>

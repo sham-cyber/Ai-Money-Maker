@@ -13,7 +13,7 @@ if ('serviceWorker' in navigator) {
         scope: import.meta.env.BASE_URL,
       })
       .catch((error: unknown) => {
-        console.error('Ai Money Maker service worker registration failed', error);
+        console.error('Ai-Money-Maker service worker registration failed', error);
       });
   };
 

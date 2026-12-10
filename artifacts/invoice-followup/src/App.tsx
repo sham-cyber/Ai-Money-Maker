@@ -185,7 +185,7 @@ function Mark({ small = false }: { small?: boolean }) {
 }
 
 function Brand({ light = false }: { light?: boolean }) {
-  return <Link href="/" aria-label="Ai Money Maker" data-testid="link-brand" className={`flex items-center gap-3 font-display text-lg font-extrabold tracking-tight ${light ? 'text-[#f8f2e7]' : 'text-[#183e35]'}`}><Mark />Ai Money Maker</Link>;
+  return <Link href="/" aria-label="Ai-Money-Maker" data-testid="link-brand" className={`flex items-center gap-3 font-display text-lg font-extrabold tracking-tight ${light ? 'text-[#f8f2e7]' : 'text-[#183e35]'}`}><Mark />Ai-Money-Maker</Link>;
 }
 
 function ButtonLink({ href, children, variant = 'primary', testId }: { href: string; children: ReactNode; variant?: 'primary' | 'outline'; testId: string }) {

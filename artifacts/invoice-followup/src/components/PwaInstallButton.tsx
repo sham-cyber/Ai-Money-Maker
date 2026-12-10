@@ -71,7 +71,7 @@ export function PwaInstallButton() {
       if (choice.outcome === 'accepted') setInstalled(true);
       else setShowInstructions(true);
     } catch (error) {
-      console.error('Ai Money Maker installation prompt failed', error);
+      console.error('Ai-Money-Maker installation prompt failed', error);
       setShowInstructions(true);
     } finally {
       setInstallPrompt(null);
@@ -86,8 +86,8 @@ export function PwaInstallButton() {
         type="button"
         className="pwa-install-tab"
         onClick={install}
-        aria-label="Install Ai Money Maker"
-        title="Install Ai Money Maker"
+        aria-label="Install Ai-Money-Maker"
+        title="Install Ai-Money-Maker"
         data-testid="button-install-app"
       >
         <Download size={16} strokeWidth={2.5} aria-hidden="true" />

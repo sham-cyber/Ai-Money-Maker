@@ -482,7 +482,7 @@ export default function OwnerInbox() {
         <div className="oi-sidebar-head">
           <div className="oi-brand-row">
             <span className="oi-mark"><MessageSquareText size={19} /></span>
-            <div><div className="oi-brand">Ai Money Maker</div><div className="oi-kicker">Owner business desk</div></div>
+            <div><div className="oi-brand">Ai-Money-Maker</div><div className="oi-kicker">Owner business desk</div></div>
           </div>
           <label className="oi-search">
             <Search size={15} aria-hidden="true" />
