@@ -8,7 +8,15 @@ The public Main source now includes the WhatsApp customer inbox, webhook handlin
 
 The code has passed the workspace TypeScript checks, 144 API tests, and frontend production build. These checks do not prove a live Meta connection. No real WhatsApp message or call was sent during these checks.
 
-The public source includes the runtime and database schema, but Meta has not been connected or live-tested. The development database has the new contact and call-task tables; production database changes have not been applied.
+The public source includes the runtime and database schema, but Meta has not been connected to the customer inbox. The development database has the new contact and call-task tables; production database changes have not been applied.
+
+### Read-only Meta API availability check — 2026-12-11
+
+- The `GRAPH_API` test credential returned HTTP 401 with OAuth error 190 (expired access-token session).
+- The `Whatsapp_API` credential returned HTTP 200 for `GET /me` and reported the WhatsApp messaging and management permissions.
+- Looking up the configured phone-number ID with `Whatsapp_API` returned HTTP 400 with Graph error 100, so access to that sender number is not confirmed.
+- No WhatsApp message was sent, and the webhook was not tested.
+- These environment-secret checks do not connect the customer inbox. The inbox uses each signed-in owner's encrypted credentials from Owner API Settings.
 
 ## Message and call behavior
 
