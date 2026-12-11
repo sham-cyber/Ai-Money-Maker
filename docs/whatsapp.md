@@ -10,13 +10,14 @@ The code has passed the workspace TypeScript checks, 144 API tests, and frontend
 
 The public source includes the runtime and database schema, but Meta has not been connected to the customer inbox. The development database has the new contact and call-task tables; production database changes have not been applied.
 
-### Read-only WhatsApp API availability check — 2026-12-11
+### Development-only WhatsApp API credential check — 2026-12-11
 
-- Meta accepted the `Whatsapp_API` credential for `GET /me`; `GET /me/permissions` returned both `whatsapp_business_management` and `whatsapp_business_messaging`.
-- The configured phone-number ID secret contained a trailing invisible U+2069 formatting character. The raw lookup returned HTTP 400 (Graph error 100).
-- Using the digits-only phone-number ID, the metadata lookup returned HTTP 200; Meta returned a verified name and `GREEN` quality rating.
-- This verifies read access to the WhatsApp sender-number metadata, not message delivery. No WhatsApp message was sent, and the webhook was not tested.
-- Store the phone-number ID as plain ASCII digits. These environment-secret checks do not connect the customer inbox, which uses each signed-in owner's encrypted credentials from Owner API Settings.
+This check used the development Replit secrets and read-only Meta requests. It does not describe production credentials or deployment status.
+
+- Meta accepted `WHATSAPP_API`; the token returned both `whatsapp_business_management` and `whatsapp_business_messaging` permissions.
+- The configured phone-number ID included an invisible U+2069 character. The test removed non-digits before requesting metadata; Meta then returned HTTP 200, a verified name, and `GREEN` quality rating.
+- This verifies development-token access to the sender-number metadata, not message delivery. No WhatsApp message was sent, the webhook was not tested, and production was not checked.
+- Save the phone-number ID as plain ASCII digits. These environment-secret checks do not connect the customer inbox, which uses each signed-in owner's encrypted credentials from Owner API Settings.
 - These environment-secret checks do not connect the customer inbox. The inbox uses each signed-in owner's encrypted credentials from Owner API Settings.
 
 ## Message and call behavior
