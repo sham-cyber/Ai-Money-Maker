@@ -10,12 +10,13 @@ The code has passed the workspace TypeScript checks, 144 API tests, and frontend
 
 The public source includes the runtime and database schema, but Meta has not been connected to the customer inbox. The development database has the new contact and call-task tables; production database changes have not been applied.
 
-### Read-only Meta API availability check — 2026-12-11
+### Read-only WhatsApp API availability check — 2026-12-11
 
-- The `GRAPH_API` test credential returned HTTP 401 with OAuth error 190 (expired access-token session).
-- The `Whatsapp_API` credential returned HTTP 200 for `GET /me` and reported the WhatsApp messaging and management permissions.
-- Looking up the configured phone-number ID with `Whatsapp_API` returned HTTP 400 with Graph error 100, so access to that sender number is not confirmed.
-- No WhatsApp message was sent, and the webhook was not tested.
+- Meta accepted the `Whatsapp_API` credential for `GET /me`; `GET /me/permissions` returned both `whatsapp_business_management` and `whatsapp_business_messaging`.
+- The configured phone-number ID secret contained a trailing invisible U+2069 formatting character. The raw lookup returned HTTP 400 (Graph error 100).
+- Using the digits-only phone-number ID, the metadata lookup returned HTTP 200; Meta returned a verified name and `GREEN` quality rating.
+- This verifies read access to the WhatsApp sender-number metadata, not message delivery. No WhatsApp message was sent, and the webhook was not tested.
+- Store the phone-number ID as plain ASCII digits. These environment-secret checks do not connect the customer inbox, which uses each signed-in owner's encrypted credentials from Owner API Settings.
 - These environment-secret checks do not connect the customer inbox. The inbox uses each signed-in owner's encrypted credentials from Owner API Settings.
 
 ## Message and call behavior
