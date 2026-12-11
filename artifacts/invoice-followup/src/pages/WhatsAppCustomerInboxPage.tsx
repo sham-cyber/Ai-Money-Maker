@@ -48,10 +48,29 @@ type Conversation = {
 
 type BusinessPhoneNumber = { id: string; label: string };
 
+type WhatsAppConnectionStatus =
+  | "checking"
+  | "connected"
+  | "not_configured"
+  | "invalid_credentials"
+  | "reauthorize"
+  | "unavailable"
+  | "unreachable";
+
 const copy = {
   en: {
     title: "WhatsApp customer inbox",
     subtitle: "Real customer messages received through your connected Meta webhook.",
+    connectionStatus: {
+      checking: "Checking WhatsApp connection",
+      connected: "WhatsApp API verified",
+      not_configured: "WhatsApp not configured",
+      invalid_credentials: "Check WhatsApp credentials",
+      reauthorize: "WhatsApp token needs attention",
+      unavailable: "WhatsApp status unavailable",
+      unreachable: "Meta API unreachable",
+    },
+    connectionHint: "Read-only credential and number check; message delivery is not tested.",
     emptyTitle: "No customer messages yet",
     emptyBody: "Connect your WhatsApp number in Meta settings and point its verified webhook at this app.",
     connectMeta: "Connect Meta account",
@@ -119,6 +138,16 @@ const copy = {
   hi: {
     title: "WhatsApp ग्राहक इनबॉक्स",
     subtitle: "आपके Meta webhook से मिले वास्तविक ग्राहक संदेश।",
+    connectionStatus: {
+      checking: "WhatsApp कनेक्शन जाँच रहे हैं",
+      connected: "WhatsApp API सत्यापित",
+      not_configured: "WhatsApp सेटअप नहीं है",
+      invalid_credentials: "WhatsApp क्रेडेंशियल जाँचें",
+      reauthorize: "WhatsApp टोकन जाँचें",
+      unavailable: "WhatsApp स्थिति उपलब्ध नहीं",
+      unreachable: "Meta API उपलब्ध नहीं",
+    },
+    connectionHint: "यह केवल क्रेडेंशियल और नंबर की जाँच है; संदेश भेजने की जाँच नहीं है।",
     emptyTitle: "अभी कोई ग्राहक संदेश नहीं",
     emptyBody: "Meta सेटिंग में WhatsApp नंबर जोड़ें और सत्यापित webhook को इस ऐप से जोड़ें।",
     connectMeta: "Meta खाता जोड़ें",
@@ -233,6 +262,8 @@ export function WhatsAppCustomerInboxPage() {
   const [selectedKey, setSelectedKey] = useState("");
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [businessPhoneNumbers, setBusinessPhoneNumbers] = useState<BusinessPhoneNumber[]>([]);
+  const [whatsAppConnectionStatus, setWhatsAppConnectionStatus] =
+    useState<WhatsAppConnectionStatus>("checking");
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -263,6 +294,15 @@ export function WhatsAppCustomerInboxPage() {
     [conversations, selectedKey],
   );
   const wordCount = draft.trim().split(/\s+/u).filter(Boolean).length;
+  const connectionDotClass =
+    whatsAppConnectionStatus === "connected"
+      ? "bg-[#25D366] shadow-[0_0_0_4px_rgba(37,211,102,0.14)]"
+      : whatsAppConnectionStatus === "checking"
+        ? "animate-pulse bg-[#9ca8a0]"
+        : whatsAppConnectionStatus === "reauthorize" ||
+            whatsAppConnectionStatus === "invalid_credentials"
+          ? "bg-[#d07156]"
+          : "bg-[#d4a54a]";
 
   const loadConversations = useCallback(async () => {
     try {
@@ -293,6 +333,35 @@ export function WhatsAppCustomerInboxPage() {
     }
   }, [showArchived, text.loadError]);
 
+  const loadWhatsAppConnectionStatus = useCallback(async () => {
+    setWhatsAppConnectionStatus("checking");
+    try {
+      const response = await fetch("/api/whatsapp/customer-inbox/status", {
+        credentials: "include",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error("WhatsApp status check failed");
+      const payload = (await response.json()) as {
+        status?: Exclude<WhatsAppConnectionStatus, "checking">;
+      };
+      const allowedStatuses: WhatsAppConnectionStatus[] = [
+        "connected",
+        "not_configured",
+        "invalid_credentials",
+        "reauthorize",
+        "unavailable",
+        "unreachable",
+      ];
+      setWhatsAppConnectionStatus(
+        payload.status && allowedStatuses.includes(payload.status)
+          ? payload.status
+          : "unavailable",
+      );
+    } catch {
+      setWhatsAppConnectionStatus("unreachable");
+    }
+  }, []);
+
   const loadMessages = useCallback(async (conversation: Conversation) => {
     setLoadingMessages(true);
     try {
@@ -315,9 +384,10 @@ export function WhatsAppCustomerInboxPage() {
 
   useEffect(() => {
     void loadConversations();
+    void loadWhatsAppConnectionStatus();
     const timer = window.setInterval(() => void loadConversations(), 15_000);
     return () => window.clearInterval(timer);
-  }, [loadConversations]);
+  }, [loadConversations, loadWhatsAppConnectionStatus]);
 
   useEffect(() => {
     setMessages([]);
@@ -559,6 +629,21 @@ export function WhatsAppCustomerInboxPage() {
             {text.title}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#78857c]">{text.subtitle}</p>
+          <div
+            className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#e6e1d6] bg-[#fbfaf5] px-3 py-1.5 text-xs font-semibold text-[#52665a]"
+            role="status"
+            aria-live="polite"
+            title={text.connectionHint}
+            data-testid="status-whatsapp-api-connection"
+          >
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${connectionDotClass}`}
+              aria-hidden="true"
+              data-testid="status-whatsapp-api-dot"
+            />
+            <span>{text.connectionStatus[whatsAppConnectionStatus]}</span>
+            <span className="sr-only">{text.connectionHint}</span>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -571,7 +656,12 @@ export function WhatsAppCustomerInboxPage() {
           </button>
           <button
             type="button"
-            onClick={() => void loadConversations()}
+            onClick={() => {
+              void Promise.all([
+                loadConversations(),
+                loadWhatsAppConnectionStatus(),
+              ]);
+            }}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#d8d2c4] bg-[#fbfaf5] px-3 py-2 text-xs font-semibold text-[#42675c]"
           >
             <RefreshCw size={14} /> {text.refresh}

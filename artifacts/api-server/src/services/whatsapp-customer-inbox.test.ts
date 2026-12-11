@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   customerReplyWordCount,
+  checkOwnerWhatsAppConnection,
   isCustomerReplyWindowOpen,
   normalizeCustomerReply,
   parseOwnerWhatsAppCredentials,
@@ -23,6 +24,63 @@ test("parses only a complete owner-scoped WhatsApp credential pair", () => {
     null,
   );
   assert.equal(parseOwnerWhatsAppCredentials("not-json"), null);
+});
+
+test("checks WhatsApp metadata with a read-only owner-token request", async () => {
+  let receivedUrl = "";
+  let receivedInit: RequestInit | undefined;
+  const status = await checkOwnerWhatsAppConnection({
+    credentials: { accessToken: "owner-token", phoneNumberId: "123456789" },
+    apiVersion: "v23.0",
+    fetcher: async (input, init) => {
+      receivedUrl = String(input);
+      receivedInit = init;
+      return new Response(JSON.stringify({ id: "123456789" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  });
+
+  assert.equal(status, "connected");
+  assert.equal(
+    receivedUrl,
+    "https://graph.facebook.com/v23.0/123456789?fields=id",
+  );
+  assert.equal(receivedInit?.method, "GET");
+  assert.equal(
+    (receivedInit?.headers as Record<string, string>).Authorization,
+    "Bearer owner-token",
+  );
+});
+
+test("does not report a disconnected or mismatched WhatsApp sender as active", async () => {
+  const rejected = await checkOwnerWhatsAppConnection({
+    credentials: { accessToken: "owner-token", phoneNumberId: "123456789" },
+    apiVersion: "v23.0",
+    fetcher: async () => new Response("{}", { status: 401 }),
+  });
+  const mismatched = await checkOwnerWhatsAppConnection({
+    credentials: { accessToken: "owner-token", phoneNumberId: "123456789" },
+    apiVersion: "v23.0",
+    fetcher: async () =>
+      new Response(JSON.stringify({ id: "987654321" }), { status: 200 }),
+  });
+
+  assert.equal(rejected, "reauthorize");
+  assert.equal(mismatched, "unavailable");
+});
+
+test("reports Meta network failures without exposing credentials", async () => {
+  const status = await checkOwnerWhatsAppConnection({
+    credentials: { accessToken: "owner-token", phoneNumberId: "123456789" },
+    apiVersion: "v23.0",
+    fetcher: async () => {
+      throw new Error("network failure");
+    },
+  });
+
+  assert.equal(status, "unreachable");
 });
 
 test("allows free-form replies only inside the customer-initiated 24-hour window", () => {

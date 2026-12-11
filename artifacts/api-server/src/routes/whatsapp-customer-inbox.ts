@@ -20,6 +20,7 @@ import { getOwnerCredential } from "../services/owner-api-vault";
 import { normalizeWhatsAppPhoneNumber } from "../services/invoice-followup-reminders";
 import {
   customerReplyWordCount,
+  checkOwnerWhatsAppConnection,
   isCustomerReplyWindowOpen,
   normalizeCustomerReply,
   parseOwnerWhatsAppCredentials,
@@ -65,6 +66,41 @@ router.use("/whatsapp/customer-inbox", requireUser);
 function ownerIdFrom(res: Response): string {
   return res.locals.ownerId as string;
 }
+
+router.get(
+  "/whatsapp/customer-inbox/status",
+  async (_req, res): Promise<void> => {
+    const ownerId = ownerIdFrom(res);
+    res.setHeader("Cache-Control", "no-store");
+
+    let rawCredentials: string | null;
+    try {
+      rawCredentials = await getOwnerCredential(ownerId, "whatsapp");
+    } catch {
+      res.json({ status: "unavailable" });
+      return;
+    }
+
+    if (!rawCredentials) {
+      res.json({ status: "not_configured" });
+      return;
+    }
+
+    const credentials = parseOwnerWhatsAppCredentials(rawCredentials);
+    if (!credentials) {
+      res.json({ status: "invalid_credentials" });
+      return;
+    }
+
+    const apiVersion =
+      process.env.META_GRAPH_API_VERSION?.trim() || "v23.0";
+    const status = await checkOwnerWhatsAppConnection({
+      credentials,
+      apiVersion,
+    });
+    res.json({ status });
+  },
+);
 
 function isSameOrigin(req: Request): boolean {
   const origin = req.get("origin");

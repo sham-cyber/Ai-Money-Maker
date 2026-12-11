@@ -9,6 +9,14 @@ export type OwnerWhatsAppCredentials = {
   phoneNumberId: string;
 };
 
+export type WhatsAppConnectionStatus =
+  | "connected"
+  | "not_configured"
+  | "invalid_credentials"
+  | "reauthorize"
+  | "unavailable"
+  | "unreachable";
+
 export function parseOwnerWhatsAppCredentials(
   secret: string | null,
 ): OwnerWhatsAppCredentials | null {
@@ -33,6 +41,48 @@ export function parseOwnerWhatsAppCredentials(
     };
   } catch {
     return null;
+  }
+}
+
+export async function checkOwnerWhatsAppConnection(input: {
+  credentials: OwnerWhatsAppCredentials;
+  apiVersion: string;
+  fetcher?: typeof fetch;
+}): Promise<WhatsAppConnectionStatus> {
+  if (!/^v\d+\.\d+$/.test(input.apiVersion)) return "unavailable";
+
+  try {
+    const response = await (input.fetcher ?? fetch)(
+      `https://graph.facebook.com/${input.apiVersion}/${encodeURIComponent(input.credentials.phoneNumberId)}?fields=id`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${input.credentials.accessToken}`,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(8_000),
+      },
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      return "reauthorize";
+    }
+    if (!response.ok) return "unavailable";
+
+    const payload: unknown = await response.json().catch(() => null);
+    const phoneNumberId =
+      typeof payload === "object" &&
+      payload !== null &&
+      "id" in payload &&
+      typeof payload.id === "string"
+        ? payload.id
+        : "";
+
+    return phoneNumberId === input.credentials.phoneNumberId
+      ? "connected"
+      : "unavailable";
+  } catch {
+    return "unreachable";
   }
 }
 
